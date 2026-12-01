@@ -6,18 +6,14 @@
 
 ---
 
-## 1. Approches d'architecture considérées
+## 1. Architecture retenue
 
-Deux architectures ont été évaluées pour couvrir 2 à ~200 joueurs, l'ingestion multi-chat, le miroir web temps réel et la diffusion vidéo 24/7 :
+La plateforme repose sur un **monolithe modulaire FastAPI (`asyncio`)** déployé en **3 conteneurs Docker** (`backend`, `frontend`, `streamer`) :
 
-| Critère | Approche A (Retenue) — Monolithe modulaire FastAPI + 3 conteneurs Docker | Approche B — Event-Driven découplé (Workers Chat + Redis + Engine) |
-|---|---|---|
-| **Topologie** | 3 conteneurs : `backend` (FastAPI asyncio), `frontend` (Nginx), `streamer` (Chromium+Xvfb+FFmpeg). | 6+ conteneurs : 1 worker par plateforme chat + Redis PubSub/Streams + `backend` + `frontend` + `streamer`. |
-| **Latence & simplicité** | État en mémoire dans un seul event loop `asyncio`, fan-out WebSocket direct (< 50 ms), debug local trivial. | Saut réseau supplémentaire via Redis, sérialisation inter-services, orchestration Docker plus lourde. |
-| **Isolation des scrapers chat** | Isolation par tâches `asyncio` supervisées (restart exponentiel + circuit-breaker). Suffisant si les libs sont bien encadrées. | Isolation par processus/conteneur si une lib non-officielle fuit de la mémoire ou bloque l'event loop. |
-| **Capacité** | Large marge pour 2–200 joueurs (un process FastAPI gère facilement 500–1000 WebSockets et centaines de msg/s). | Dimensionné pour du multi-stream horizontal (hors scope MVP). |
-
-**Décision retenue : Approche A.** Elle maximise la vélocité de l'équipe de 3 tout en restant proprement modulaire (les interfaces `ChatAdapter` et `GameModule` permettront d'extraire un worker ou Redis plus tard sans réécrire le moteur).
+- **Topologie** : 3 services (`backend` FastAPI `asyncio`, `frontend` Nginx/Caddy, `streamer` Chromium + Xvfb + PulseAudio + FFmpeg).
+- **Latence & simplicité** : État live maintenu en mémoire dans un seul event loop `asyncio` avec fan-out WebSocket direct (< 50 ms) et persistance SQLAlchemy en fin de manche.
+- **Isolation des adapters chat** : Chaque connecteur externe tourne dans sa propre tâche `asyncio` supervisée (reconnexion exponentielle et isolation des erreurs).
+- **Capacité** : Dimensionnée avec marge pour 2 à ~200 joueurs simultanés (un process FastAPI gère facilement 500–1000 WebSockets et plusieurs centaines de messages par seconde), tout en gardant des interfaces modulaires (`ChatAdapter`, `GameModule`).
 
 ---
 
