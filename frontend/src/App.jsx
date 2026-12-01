@@ -1,22 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import ChatSimulator from './components/ChatSimulator'
+import StreamCanvas from './components/StreamCanvas'
 import './App.css'
 
-function App() {
-  const [status, setStatus] = useState('…')
+// ?clean -> only the stream screen (for OBS browser sources)
+const clean = new URLSearchParams(window.location.search).has('clean')
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d) => setStatus(d.status))
-      .catch(() => setStatus('unreachable'))
-  }, [])
+export default function App() {
+  const [stats, setStats] = useState(null)
+  const [catalog, setCatalog] = useState(null)
 
   return (
-    <main>
-      <h1>yt-shorts-games</h1>
-      <p>API: {status}</p>
-    </main>
+    <div className={clean ? 'app clean' : 'app'}>
+      <main className="stage">
+        <StreamCanvas onStats={setStats} onCatalog={setCatalog} />
+      </main>
+      {!clean && <ChatSimulator stats={stats} catalog={catalog} />}
+    </div>
   )
 }
-
-export default App
