@@ -1,0 +1,39 @@
+{
+  "name": "vertical-live-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --host 127.0.0.1 --port 5190 --strictPort",
+    "dev:relay": "node --watch server/index.mjs",
+    "build": "tsc -b && vite build",
+    "start": "node server/index.mjs --serve",
+    "headless": "node scripts/headless.mjs",
+    "youtube:auth": "node scripts/youtube-auth.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:media": "node scripts/test-media.mjs",
+    "test:receiver": "node scripts/receive-rtmp.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.4.0",
+    "google-auth-library": "^11.3.3",
+    "playwright": "^1.64.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.180.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.180.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.1.0"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+recordings/
+.env
+.env.*
+!.env.example
+!.env.stream.example
+*.tsbuildinfo
+artifacts/
+*.log
+secrets/
