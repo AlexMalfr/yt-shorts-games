@@ -1,7 +1,8 @@
 # DESIGN.md — Architecture Technique de la Plateforme
 
 > **Projet** : `yt-shorts-games` (Plateforme de mini-jeux interactifs en live vertical 24/7).  
-> [PROJECT.md](PROJECT.md) décrit le code en place et [PRODUCT.md](PRODUCT.md) fixe le périmètre produit. Ce document décrit l’architecture cible et le contrat des mini-jeux.
+> **Socle existant dans le dépôt** : `backend/` (FastAPI, Uvicorn, SQLAlchemy 2.0, Pydantic Settings, SQLite — seul `/api/health` est implémenté) et `frontend/` (React 19, Vite 8, oxlint — template de base).  
+> **Référence produit** : Voir [PRODUCT.md](PRODUCT.md). Le game design interne des mini-jeux (PvZ-like, Quiz) est hors scope ; ce document spécifie la plateforme et le contrat que chaque mini-jeu implémente.
 
 ---
 
@@ -136,49 +137,11 @@ stateDiagram-v2
 - **Phase `TIEBREAKER`** : si `GameResult.is_tie` est vrai, l'orchestrateur lance un micro-défi générique (par défaut : **« Hype Rush »** sur 12 s — l'équipe ou le joueur en lice qui cumule le plus d'actions/messages uniques remporte le tie-breaker).
 - **Phase `RESULTS`** : appelle `ScoringService.commit_match(...)` pour persister la manche et mettre à jour les scores globaux en DB, puis diffuse le podium pendant 10 s avant de passer à l'intermission suivante.
 
-### 3.4 Contrat d'un Mini-Jeu (`GameModule`)
-Tout mini-jeu est un module Python autonome qui implémente cette interface (et possède un composant React homologue identifié par `game_id`). Un mini-jeu de test minimal (`games/demo/`) pourra être inclus pour valider le contrat de bout en bout avant/pendant le développement des modules PvZ-like et Quiz.
+### 3.4 Contrat d'un Mini-Jeu (`GameModule`) & Commandes
+Tout mini-jeu est un module Python autonome enregistré via `@register_game` (et associé à un composant React TypeScript via `registerGameStage` avec le même `game_id`).  
+Les commandes sont déclarées de manière déclarative via `@command(...)` (avec gardes d'équipe, cooldown par commande, `hide_from_feed` et parsing/typage automatique des arguments) plus un `@fallback_handler` optionnel pour le texte libre. Les handlers et `on_tick()` sont strictement synchrones, avec un hook `async def setup(ctx)` optionnel avant le démarrage de la manche.
 
-```python
-class ActionFeedback(BaseModel):
-    accepted: bool
-    hide_from_feed: bool = False  # True pour ne pas afficher le message dans recent_feed (ex. réponse de Quiz)
-    sfx_id: str | None = None
-
-class GameModule(ABC):
-    game_id: str                  # ex. "pvz", "quiz"
-    display_name: str             # ex. "Plantes vs Zombies"
-    mode: Literal["team", "solo"]
-    duration_sec: int = 120
-    grace_period_sec: float = 0.0 # Optionnel : fenêtre de tolérance fin de manche pour latence chat (choix par défaut proposé)
-    allow_manual_team: bool = True
-    commands_help: list[str]      # Rappel court affiché dans le HUD bas
-
-    @abstractmethod
-    def on_start(self, ctx: GameContext) -> None: ...
-
-    @abstractmethod
-    def on_player_join(self, player: ActivePlayer) -> None: ...
-
-    @abstractmethod
-    def on_message(self, player: ActivePlayer, text: str) -> ActionFeedback | None: ...
-
-    @abstractmethod
-    def on_tick(self, dt: float, elapsed: float) -> bool:
-        """Retourne True si la partie doit se terminer prématurément."""
-
-    @abstractmethod
-    def get_public_state(self) -> dict:
-        """État JSON sérialisable partagé (/stream et /play)."""
-
-    def get_player_state(self, player_id: str) -> dict | None:
-        """Optionnel (choix par défaut proposé) : état privé envoyé dans `me.game_state` sur /play (ex. déjà répondu, cooldown perso)."""
-        return None
-
-    @abstractmethod
-    def get_results(self) -> GameResult:
-        """Vainqueur(s), is_tie, scores normalisés (0–100) par joueur."""
-```
+> **Spécification complète du SDK** (tous les types Python/Pydantic, les décorateurs `@command`/`@fallback_handler`, l'ordre de priorité de routage, les types TypeScript `GameStageProps` et un exemple complet) : voir [GAME_SDK.md](GAME_SDK.md).
 
 `GameContext` fournit au module un accès contrôlé aux joueurs actifs, au `TeamManager` (si `mode == "team"`) et au générateur d'effets sonores (`emit_sfx(sfx_id)`).  
 *(Note latence — choix par défaut proposé)* : L'équité face aux 3–10 s de latence YouTube/TikTok est assurée prioritairement par le design des mini-jeux (fenêtres de vote/tours non-réflexes) et optionnellement par `grace_period_sec`, sans brider artificiellement la réactivité (< 100 ms) de `/play`.
@@ -207,15 +170,15 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
       "id": "pvz",
       "name": "Plantes vs Zombies",
       "mode": "team",
-      "commands_help": ["!p A2", "!z 3"],
+      "commands": [{ "name": "plant", "usage": "!p A2", "team": "team_a", "cooldown_sec": 2.0 }],
       "state": { "...": "spécifique au GameModule" }
     },
     "teams": {
       "strategy": "ALPHA_SPLIT",
-      "team_a": { "name": "Plantes", "rule": "A–M", "count": 24, "members_preview": [] },
-      "team_b": { "name": "Zombies", "rule": "N–Z", "count": 23, "members_preview": [] }
+      "team_a": { "id": "team_a", "name": "Plantes", "color_hex": "#22c55e", "rule": "A–M", "count": 24, "members_preview": [] },
+      "team_b": { "id": "team_b", "name": "Zombies", "color_hex": "#a855f7", "rule": "N–Z", "count": 23, "members_preview": [] }
     },
-    "recent_feed": [{ "username": "Lucas", "avatar_url": "...", "text": "!p B2" }],
+    "recent_feed": [{ "username": "Lucas", "avatar_url": "...", "platform": "youtube", "text": "!p B2" }],
     "sfx_events": ["spawn_plant"]
   }
   ```
@@ -223,7 +186,7 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
   - *Client → Serveur* :
     - `{ "type": "hello", "session_id": "uuid", "username": "Julien", "avatar_seed": "julien-1" }` (identification invité zéro friction).
     - `{ "type": "chat", "text": "!p B2" }` ou `{ "type": "ready" }`.
-  - *Serveur → Client* : mêmes `state_update` que `/ws/stream` + un bloc personnel `me` (`player_id`, `team`, `score_in_match`, `global_score`, `cooldown_ms`).
+  - *Serveur → Client* : mêmes `state_update` que `/ws/stream` + un bloc personnel `me` (`player_key`, `username`, `team`, `score_in_match`, `global_score`, `cooldowns_ms`, `game_state` — voir [GAME_SDK.md](GAME_SDK.md)).
 
 ### 4.2 API REST (`/api/*`)
 
@@ -299,11 +262,11 @@ erDiagram
 
 ## 6. Architecture Frontend (`frontend/src/`)
 
-- **Routing** : `react-router-dom` avec 5 routes : `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
-- **Hook temps réel partagé (`useGameSocket`)** : gère la connexion WebSocket, la reconnexion automatique avec backoff silencieux (pas de modale d'erreur sur `/stream`), et expose l'état courant.
-- **Registre de rendu (`GameStage`)** : mappe `game.id` → composant React du mini-jeu (rendu libre : DOM/CSS, SVG ou `<canvas>` selon les besoins du jeu) dans un conteneur **carré 1:1** strict. `GameStage` accepte un callback optionnel `onCommand?: (cmd: string) => void` et `playerState?: dict` :
-  - Sur `/stream`, `onCommand` est absent → rendu 100 % passif / lecture seule.
-  - Sur `/play`, `onCommand` est branché sur `/ws/play` → le composant du jeu peut rendre ses éléments cliquables (ex. cases de grille, boutons A/B/C/D) et émettre exactement les mêmes commandes texte normalisées que le chat.
+- **Langage & Routing** : **TypeScript strict (`.ts`/`.tsx`)** (migration du template Vite initial) + `react-router-dom` avec 5 routes : `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
+- **Hook temps réel partagé (`useGameSocket`)** : gère la connexion WebSocket typée (`StateUpdatePayload`), la reconnexion automatique avec backoff silencieux (pas de modale d'erreur sur `/stream`), et expose l'état courant.
+- **Registre de rendu (`GameStage`)** : mappe `game.id` → composant React du mini-jeu (`GameStageProps<TState, TPlayerState>`, voir [GAME_SDK.md](GAME_SDK.md#L224-L315)) dans un conteneur **carré 1:1** strict :
+  - Sur `/stream`, `onCommand` est absent (`isStreamView = true`) → rendu 100 % passif / lecture seule.
+  - Sur `/play`, `onCommand` est branché sur `/ws/play` (`isStreamView = false`) → le composant du jeu peut rendre ses éléments cliquables (ex. cases de grille, boutons A/B/C/D) et émettre exactement les mêmes commandes texte normalisées que le chat.
 - **Spécificités `/stream`** :
   - Viewport verrouillé en **1080×1920** (scalable en dev via CSS transform).
   - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
