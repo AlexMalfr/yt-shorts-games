@@ -1,8 +1,7 @@
 # DESIGN.md — Architecture Technique de la Plateforme
 
 > **Projet** : `yt-shorts-games` (Plateforme de mini-jeux interactifs en live vertical 24/7).  
-> **Socle existant dans le dépôt** : `backend/` (FastAPI, Uvicorn, SQLAlchemy 2.0, Pydantic Settings, SQLite — seul `/api/health` est implémenté) et `frontend/` (React 19, Vite 8, oxlint — template de base).  
-> **Référence produit** : Voir [PRODUCT.md](file:///home/julien/source/polytech/yt-shorts-games/PRODUCT.md). Le game design interne des mini-jeux (PvZ-like, Quiz) est hors scope ; ce document spécifie la plateforme et le contrat que chaque mini-jeu implémente.
+> [PROJECT.md](PROJECT.md) décrit le code en place et [PRODUCT.md](PRODUCT.md) fixe le périmètre produit. Ce document décrit l’architecture cible et le contrat des mini-jeux.
 
 ---
 
@@ -10,7 +9,7 @@
 
 La plateforme repose sur un **monolithe modulaire FastAPI (`asyncio`)** déployé en **3 conteneurs Docker** (`backend`, `frontend`, `streamer`) :
 
-- **Topologie** : 3 services (`backend` FastAPI `asyncio`, `frontend` Nginx/Caddy, `streamer` Chromium + Xvfb + PulseAudio + FFmpeg).
+- **Topologie** : 3 services (`backend` FastAPI `asyncio`, `frontend` Nginx/Caddy, `streamer` Chromium headless + FFmpeg).
 - **Latence & simplicité** : État live maintenu en mémoire dans un seul event loop `asyncio` avec fan-out WebSocket direct (< 50 ms) et persistance SQLAlchemy en fin de manche.
 - **Isolation des adapters chat** : Chaque connecteur externe tourne dans sa propre tâche `asyncio` supervisée (reconnexion exponentielle et isolation des erreurs).
 - **Capacité** : Dimensionnée avec marge pour 2 à ~200 joueurs simultanés (un process FastAPI gère facilement 500–1000 WebSockets et plusieurs centaines de messages par seconde), tout en gardant des interfaces modulaires (`ChatAdapter`, `GameModule`).
@@ -36,7 +35,7 @@ flowchart LR
     subgraph Docker["Docker Compose (Serveur 24/7)"]
         FE["frontend (Nginx)<br/>SPA React + Proxy /api & /ws"]
         BE["backend (FastAPI asyncio)<br/>ChatHub · Orchestrator · Games · DB"]
-        ST["streamer<br/>Xvfb 1080×1920 + Chromium<br/>+ PulseAudio + FFmpeg"]
+        ST["streamer<br/>Chromium headless + FFmpeg<br/>Canvas 1080×1920"]
         DB[("SQLite WAL /<br/>PostgreSQL")]
     end
 
@@ -106,9 +105,10 @@ class NormalizedChatEvent(BaseModel):
 ```
 
 **Priorité des adapters MVP :**
-- **YouTube Live** (`youtube.py`) et **Twitch IRC** (`twitch.py`) : prioritaires et livrés en MVP.
+- **YouTube Live** (`youtube.py`) est prioritaire pour le MVP.
 - **TikTok Live** (`tiktok.py`) : best-effort (activable via la même interface `ChatAdapter`).
 - **WebChat** (`web.py`) et **BotSimulator** (`simulator.py`) : natifs dès le MVP.
+- **Twitch IRC** (`twitch.py`) reste une extension possible.
 
 **Responsabilités du `ChatIngestionHub` :**
 - **Gestion dynamique à chaud (hot-swap)** : les adapters externes peuvent être démarrés, arrêtés ou reconfigurés **à chaud depuis `/admin`** (ex. changer un `youtube_video_id` ou une chaîne Twitch à chaque nouveau live) sans redémarrer `backend` ni couper les manches ou WebSockets en cours.
@@ -226,11 +226,17 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
   - *Serveur → Client* : mêmes `state_update` que `/ws/stream` + un bloc personnel `me` (`player_id`, `team`, `score_in_match`, `global_score`, `cooldown_ms`).
 
 ### 4.2 API REST (`/api/*`)
+
+FastAPI génère le [schéma OpenAPI des routes implémentées](openapi.json). Les routes suivantes décrivent le contrat cible. Les deux routes de configuration des sorties RTMP sont déjà disponibles.
+
 - `GET /api/health` — État de santé du serveur, de la DB et des adapters chat.
 - `GET /api/leaderboard?period=all|daily&limit=50&offset=0&q=` — Classement paginé et recherchable.
 - `GET /api/players/{player_id}` — Profil joueur (stats agrégées, rang, badges, 20 dernières manches).
 - `GET /api/matches?limit=20` — Historique récent des manches jouées.
 - `POST /api/admin/next-game` *(Bearer `ADMIN_TOKEN`)* — Forcer la transition vers le jeu suivant (ou un `game_id` précis).
+- `GET /api/admin/streams` *(Bearer `ADMIN_TOKEN`)* — Lister les destinations RTMP de YouTube et TikTok, leur activation souhaitée et la présence d’une clé.
+- `PUT /api/admin/streams/{platform}` *(Bearer `ADMIN_TOKEN`)* — Gérer l’adresse, l’activation et la clé d’une destination. La clé est chiffrée en SQLite et le contrat la définit en écriture seule.
+- `GET /api/admin/streams/status` *(Bearer `ADMIN_TOKEN`)* — Lire l’état des encodeurs et la présence du worker.
 - `PUT /api/admin/adapters/{platform}` *(Bearer `ADMIN_TOKEN`)* — Connecter, déconnecter ou reconfigurer à chaud un adapter externe (`youtube` : `video_id`, `twitch` : `channel`, `tiktok` : `unique_id`) sans redémarrer le backend.
 - `POST /api/admin/simulator` *(Bearer `ADMIN_TOKEN`)* — Démarrer/arrêter/configurer les bots simulés (`count`: 0–200, `rate_per_sec`, `unranked`: true par défaut).
 - `POST /api/admin/ban` *(Bearer `ADMIN_TOKEN`)* — Bannir/débannir un `(platform, platform_user_id)`.
@@ -301,7 +307,7 @@ erDiagram
 - **Spécificités `/stream`** :
   - Viewport verrouillé en **1080×1920** (scalable en dev via CSS transform).
   - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
-  - **Audio** : moteur Web Audio API léger jouant les `sfx_events` (et éventuellement une boucle musicale libre de droits en sourdine) capturés par PulseAudio dans le conteneur `streamer`.
+  - **Audio**. Les futurs effets sonores et la musique d’antenne peuvent utiliser la destination Web Audio fournie par le service de diffusion via l’événement `broadcastaudio`.
   - **Avatars / PP** : composant `<PlayerAvatar />` avec fallback SVG déterministe (initiales + couleur dérivée du pseudo) en cas d'erreur de chargement ou de blocage CORS des URLs externes.
 - **Spécificités `/play`** :
   - Mobile-first : affiche `GameStage` en mode interactif (`onCommand`) en haut/centre, un bandeau compact (mon équipe, mon score, timer) et en bas un champ chat libre + bouton `Ready`.
@@ -315,12 +321,10 @@ Le déploiement sur **VPS dédié 24/7** (avec nom de domaine et HTTPS/WSS pour 
 
 1. **`backend`** : image Python 3.12-slim + Uvicorn (`--workers 1`, indispensable car l'état live est en mémoire). Monte le volume DB (SQLite WAL) ou se connecte à PostgreSQL (`DATABASE_URL`). Expose `PUBLIC_BASE_URL` (ex. `https://stream.mon-domaine.fr`) pour la génération du QR code `/play`.
 2. **`frontend`** : build statique Vite servi par Nginx (ou Caddy), qui termine le TLS (HTTPS/WSS) et reverse-proxy `/api/*` et `/ws/*` vers `backend:8000`.
-3. **`streamer`** : conteneur dédié à la capture et au push RTMP 24/7 (redémarrable indépendamment de `backend` si les clés `RTMP_TARGETS` changent) :
-   - **Écran virtuel** : `Xvfb :99 -screen 0 1080x1920x24 -ac`
-   - **Audio virtuel** : `PulseAudio` (sink virtuel `virtual_speaker`, capturé par FFmpeg via `virtual_speaker.monitor`).
-   - **Navigateur** : `Chromium` en mode kiosk sans bordure pointant sur `http://frontend/stream` avec `--window-size=1080,1920 --autoplay-policy=no-user-gesture-required --disable-gpu-sandbox --no-sandbox`.
-   - **Encodage & Push RTMP** : `FFmpeg` capture `x11grab` (`:99.0`, `1080x1920`, `30 fps`) + `pulse`, encode en **H.264** (`-preset veryfast -tune zerolatency -b:v 4500k -maxrate 4500k -bufsize 9000k -g 60 -pix_fmt yuv420p`) + **AAC** (`128k`, `44.1 kHz`), et pousse vers une ou plusieurs cibles RTMP via le muxer `tee` (YouTube Live, Twitch, TikTok) selon les variables d'environnement (`RTMP_TARGETS`).
-   - **Watchdog** : script superviseur (`supervisord` ou script shell avec trap) qui redémarre automatiquement FFmpeg ou Chromium en cas de crash ou de coupure réseau RTMP, et expose un healthcheck Docker.
+3. Le service **`streamer`** assure la capture et la diffusion RTMP. Il peut redémarrer indépendamment de `backend`.
+   - Chromium headless ouvre `/stream` et capture le canvas 1080 × 1920 et le mixage Web Audio dédié. Cette approche reprend la capture validée dans le POC et fonctionne sans écran virtuel. Elle impose de composer le HUD dans le canvas.
+   - FFmpeg encode en **H.264/AAC** à 30 fps. Un encodeur par destination permet de modifier une sortie ou de la relancer indépendamment. Le coût CPU de ce choix doit être mesuré sur le VPS.
+   - Le service lit les sorties actives et remonte l’état des encodeurs via une API interne FastAPI. Un watchdog relance la capture ou les encodeurs qui ne progressent plus. La supervision de l’ensemble du service et l’endurance 24 h/24 restent à valider sur le VPS. [Service de diffusion](streamer/README.md)
 
 ---
 

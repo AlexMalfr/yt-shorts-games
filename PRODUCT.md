@@ -7,12 +7,12 @@
 
 ## 1. Vision & Pourquoi
 
-L'objectif est de créer un **live stream interactif entièrement automatisé**, pensé nativement pour les plateformes de contenu vertical (**YouTube Shorts, TikTok, Twitch, X, Instagram**), où les spectateurs jouent ensemble en temps réel directement via le chat du live ou depuis le site web compagnon.
+L'objectif est de créer un **live stream interactif entièrement automatisé**, pensé nativement pour les plateformes de contenu vertical (**YouTube Shorts, TikTok, X, Instagram**), où les spectateurs jouent ensemble en temps réel directement via le chat du live ou depuis le site web compagnon.
 
 ### Ce qui rend le projet spécial
 - **Zéro animateur humain requis** : le stream tourne en continu (24/7), enchaîne les mini-jeux, anime les transitions, calcule les scores et gère les égalités de manière autonome.
-- **Immédiateté format « Shorts »** : un spectateur qui tombe sur le live en scrollant comprend en 3 secondes ce qui se passe, comment participer et peut rejoindre la partie en cours sans créer de compte.
-- **Multi-plateforme + Web synchronisé** : tous les spectateurs (YouTube, TikTok, Twitch et visiteurs du site `/play`) jouent ensemble sur le même plateau, avec leur photo de profil (PP) représentée à l'écran.
+- En trois secondes, un spectateur arrivé depuis le flux Shorts comprend le jeu et peut rejoindre la partie en cours avec son compte de plateforme ou sans compte sur le web.
+- Les spectateurs de YouTube et de TikTok jouent avec les visiteurs de `/play` sur un plateau commun. Leur photo de profil apparaît à l’écran avec la couleur de leur équipe le cas échéant.
 
 ### Inspirations assumées
 | Inspiration | Ce que l'on retient |
@@ -28,15 +28,15 @@ L'objectif est de créer un **live stream interactif entièrement automatisé**,
 
 ## 2. Utilisateurs cibles
 
-1. **Le Viewer de flux vertical (YouTube Shorts / TikTok / Twitch)**
+1. **Le Viewer de flux vertical (YouTube Shorts / TikTok)**
    - Découvre le live en scrollant sur mobile.
-   - A une attention courte, subit 3 à 10 secondes de latence vidéo, et ne veut aucune inscription.
-   - Interagit via des messages courts dans le chat (commandes simples) ou scanne le QR code pour jouer sans latence sur `/play`.
+   - Peut subir quelques secondes de latence vidéo et veut rejoindre directement la partie.
+   - Joue avec des commandes courtes dans le chat ou ouvre `/play` depuis le lien partagé.
 2. **Le Joueur Web (`/play`)**
-   - Arrive via le QR code affiché sur le stream ou un lien direct (notamment lors de démos/soutenances).
-   - Veut voir le plateau en temps réel (< 100 ms de latence), cliquer/envoyer des commandes rapidement et consulter son classement.
+   - Arrive via un lien ou le QR code affiché sur le stream.
+   - Veut voir le plateau rendu côté client en temps réel (< 100 ms de latence), envoyer des commandes avec des boutons et consulter son classement journalier ou hebdomadaire.
 3. **L'Opérateur / Équipe (mode démo & exploitation)**
-   - Pilote la plateforme via `/admin` : changer de jeu, ajuster les paramètres, modérer un joueur ou injecter des bots/messages simulés pour tester la charge (2 à 200 joueurs) et assurer les démonstrations en direct.
+   - Depuis `/admin`, pilote la rotation et l’ordre des prochains jeux, envoie des annonces à l’écran ou dans les chats, modère les joueurs, ajuste le nombre cible de joueurs pour les bots et gère les flux des plateformes.
 
 ---
 
@@ -44,10 +44,10 @@ L'objectif est de créer un **live stream interactif entièrement automatisé**,
 
 ### Objectifs (MVP)
 - Diffuser automatiquement en continu un flux **vertical 9:16 (1080×1920)** depuis un **VPS dédié 24/7** (avec nom de domaine HTTPS/WSS) sans intervention humaine.
-- Faire jouer simultanément **de 2 à ~200 joueurs** provenant des chats live (**YouTube Live** et **Twitch** en priorité MVP, **TikTok** en best-effort, configurables à chaud depuis `/admin`) **et** du site web `/play`.
+- Faire jouer simultanément **de 2 à ~200 joueurs** depuis `/play` et les chats live. **YouTube Live** est prioritaire pour le MVP, avec **TikTok** selon les accès disponibles. Les deux sont configurables à chaud depuis `/admin`.
 - Enchaîner automatiquement une rotation de mini-jeux modulaires (V1 : **Plants vs Zombies-like** en équipe et **Quiz de culture G** en individuel).
 - Offrir un site compagnon complet : `/stream`, `/play` (interactif), `/leaderboard`, `/profile/:id` et `/admin`.
-- Persister un **scoring global cross-jeux** et un historique consultable sur le site.
+- Persister un **scoring global cross-jeux** et un historique consultable sur le site, avec des classements globaux, journaliers et hebdomadaires.
 
 ### Non-objectifs (hors MVP)
 - Game design détaillé des mini-jeux individuels (spécifié par module séparément).
@@ -66,8 +66,8 @@ L'objectif est de créer un **live stream interactif entièrement automatisé**,
 
 ## 4. Contraintes produit
 
-- **Format d'écran** : **9:16 vertical natif (1080×1920)** pour `/stream`. Le plateau de jeu occupe un **carré central (1:1)**, encadré par un HUD supérieur et un HUD inférieur respectant les **zones de sécurité (safe zones)** des interfaces mobiles (marges en bas pour le chat/description et à droite pour les icônes like/partage de TikTok et YT Shorts).
-- **Échelle de joueurs** : Fonctionnel et agréable dès **2 joueurs** et lisible jusqu'à **~200 joueurs actifs simultanés**.
+- Le plateau reste un **carré central (1:1)**. Dans `/stream`, il s’inscrit dans une vue **9:16 de 1080 × 1920**, avec des HUD haut et bas et des marges pour les interfaces mobiles. Dans `/play`, la vue est en **16:9 ou équivalent**, avec un HUD et des commandes adaptés au jeu.
+- Le jeu reste agréable dès **2 joueurs**, avec des bots si besoin, et lisible jusqu’à **~200 joueurs actifs simultanés**.
 - **Latence & anti-spam** : Les chats live (notamment YouTube) imposent des quotas, du polling et une latence de plusieurs secondes ; la plateforme doit absorber les rafales de messages (rate-limiting par joueur, déduplication) sans bloquer le rendu.
 - **Drop-in / Drop-out permanent** : Un joueur peut arriver ou partir au milieu d'une manche sans bloquer ni casser la partie.
 
@@ -78,38 +78,38 @@ L'objectif est de créer un **live stream interactif entièrement automatisé**,
 La plateforme orchestre une boucle infinie composée de phases fixes, indépendante des mini-jeux branchés :
 
 ```text
-[INTERMISSION 15–30s] ──► [PLAYING ~2 min] ──► [TIEBREAKER? ~15s] ──► [RESULTS ~10s]
-         ▲                                                                   │
-         └──────────────────────── Rotation jeu suivant ─────────────────────┘
+[RESULTS + INTERMISSION 5–10 s] ──► [PLAYING ~2 min] ──► [TIEBREAKER? ~15 s]
+            ▲                                                       │
+            └─────────────── Rotation jeu suivant ──────────────────┘
 ```
 
-1. **Intermission / Cooldown (15 à 30 s)**
-   - Annonce du prochain mini-jeu (nom, mode solo/équipe, commandes clés).
-   - Les spectateurs peuvent taper `ready` (ou cliquer sur le bouton *Prêt* sur `/play`) : leur pseudo et leur PP apparaissent à l'écran et remplissent une **jauge de hype**.
-   - Affichage du **top leaderboard** et du QR code vers `/play`.
-   - *(Choix par défaut proposé)* Si moins de 2 joueurs sont actifs à la fin du décompte, la plateforme prolonge l'attente en mode « lobby animé » (ou lance une partie avec bots de démonstration si activé dans `/admin`) afin que le stream reste toujours vivant.
+1. **Résultats et intermission (5 à 10 s)**
+   - Affiche les résultats précédents, le haut du classement et le QR code vers `/play`.
+   - Annonce le prochain jeu, son mode et ses commandes pendant un compte à rebours animé.
+   - Les spectateurs tapent `!ready` ou utilisent *Prêt* sur `/play`. Leur pseudo et leur photo apparaissent à l’écran et font monter la **jauge de hype**.
+   - À la fin du compte à rebours, des bots complètent le groupe jusqu’à la cible définie. Les équipes sont assignées et affichées avant le début de la manche.
 2. **Manche de jeu (`PLAYING`, ~2 minutes)**
    - Le mini-jeu actif prend le contrôle du carré central (`GameStage`).
-   - Les joueurs déjà `ready` sont inscrits dès le départ ; tout nouveau message valide en cours de manche inscrit automatiquement le joueur (drop-in).
+   - Les joueurs déjà prêts sont inscrits dès le départ. Un `!ready` ou une commande valide inscrit automatiquement un nouveau joueur en cours de manche.
    - Le HUD haut/bas affiche le timer, le rappel des commandes, les scores/équipes et un flux visuel léger des dernières actions.
 3. **Tie-breaker (optionnel, ~15 s)**
    - Déclenché uniquement si le mini-jeu se termine sur une égalité et demande un départage.
    - Géré au niveau de la plateforme par un micro-défi universel rapide (ex. « Cri du chat » : l'équipe ou le joueur qui génère le plus de messages/votes sur 10 s, ou Pierre-Feuille-Ciseau majoritaire).
-4. **Résultats (`RESULTS`, ~10 s)**
-   - Célébration du gagnant / de l'équipe gagnante (PP mises en avant), distribution des points globaux, mise à jour du leaderboard, puis transition automatique vers l'intermission suivante.
+   - Après le départage ou la fin de la manche, la plateforme calcule les points et repasse à l’intermission avec les résultats.
 
 ---
 
 ## 6. Identité joueur, Équipes & Scoring global
 
 ### Identité (Zéro friction)
-- **Plateformes externes (YouTube, TikTok, Twitch)** : chaque joueur est identifié de manière unique par `(platform, platform_user_id)`. Son pseudo et sa PP sont récupérés depuis le flux de chat.
-- **Site web (`/play`)** : aucune connexion requise. À la première visite, le joueur choisit un pseudo (ou en reçoit un généré) et un avatar ; un identifiant de session persistant (`localStorage`) lui permet de conserver son score d'une manche à l'autre sur son navigateur.
-- **Représentation visuelle** : la PP du joueur (ou un avatar généré en fallback si indisponible) sert de pion / badge sur le stream.
+- Le compte sur YouTube ou TikTok identifie le joueur par `(platform, platform_user_id)`. Le chat fournit son pseudo et sa photo. La V2 pourra permettre de retrouver ce compte depuis `/play`.
+- Sur `/play`, le joueur choisit un pseudo et un avatar, ou en reçoit des générés. Un identifiant de session dans `localStorage` conserve son identité et son score d’une manche à l’autre dans son navigateur.
+- La photo ou l’avatar généré sert de pion animé sur le plateau. Un contour peut signaler l’équipe et l’avatar peut aussi refléter un état de jeu, comme un cooldown.
 
 ### Attribution des équipes (Hybride adaptatif plateforme)
 Pour les mini-jeux en équipe (ex. PvZ-like), la plateforme fournit un service d'équipes unifié, compréhensible sans notification privée :
 - **Petit groupe (≤ 20 joueurs actifs)** : affectation équilibrée automatique (round-robin) avec affichage explicite des pseudos/PP dans chaque camp sur le HUD.
+  - Le HUD peut passer d’une liste de pseudos à une grille de photos selon le nombre de joueurs.
 - **Grand groupe (> 20 joueurs actifs)** : bascule automatique sur une **règle publique transparente** affichée en permanence dans le HUD — un **split alphabétique médian** (ex. pseudos `A–M` dans l'Équipe 1, `N–Z` dans l'Équipe 2, ou pivot calculé sur la médiane des pseudos présents en début de manche). Un spectateur qui rejoint en cours de route sait immédiatement dans quel camp il joue.
 - **Override manuel (optionnel)** : si le mini-jeu l'autorise, un joueur peut changer ou choisir son équipe via commande (`!team1` / `!team2`), sous réserve d'équilibrage.
 
@@ -129,10 +129,10 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 | Route | Public | Rôle & contenu principal |
 |---|---|---|
 | **`/stream`** | Capture serveur (Chromium headless) | Vue **1080×1920** plein écran, 100 % autonome, sans barre de navigation ni popups. Affiche le HUD haut, le carré central `GameStage`, le HUD bas (commandes, QR code `/play`) et joue les effets sonores (Web Audio). |
-| **`/play`** | Joueurs web / mobile (via QR code) | **Miroir interactif temps réel** du carré de jeu synchronisé en WebSocket (< 100 ms, sans flux vidéo lourd) : le joueur peut cliquer directement sur le plateau ou des contrôles dynamiques du jeu actif (qui émettent les mêmes commandes que le chat), + champ chat libre, bouton `Ready`, indicateur d'équipe et score perso. |
+| **`/play`** | Joueurs web / mobile | Le jeu est rendu côté client et synchronisé en WebSocket (< 100 ms). Les contrôles dynamiques et les interactions sur le plateau émettent les mêmes commandes que le chat. Le joueur dispose aussi d’un chat libre, d’un bouton *Prêt*, d’un indicateur d’équipe et de son score. |
 | **`/leaderboard`** | Tous les spectateurs | Classement global et journalier (PP, pseudo, plateforme, points, victoires), recherche par pseudo, et historique des dernières manches jouées. Les bots de simulation en sont toujours exclus. |
 | **`/profile/:id`** | Tous les spectateurs | Fiche joueur : PP, plateforme, rang global, points totaux, taux de victoire, historique des manches récentes et badges débloqués. |
-| **`/admin`** | Équipe / Opérateurs (protégé par token) | Panneau de pilotage : **connecter/changer à chaud** les lives externes (ID YouTube, chaîne Twitch, handle TikTok) sans redémarrer le serveur, forcer le passage au jeu suivant / intermission, déclencher un tie-breaker, bannir/muter un joueur, et **simulateur de bots/messages** (0 à 200 bots en mode non-classé pour tests et démos). |
+| **`/admin`** | Équipe / Opérateurs (protégé par token) | Configurer les destinations de diffusion et changer à chaud les sources de chat (ID YouTube, handle TikTok). Piloter la rotation, l’intermission et les départages, envoyer des annonces, modérer les joueurs et simuler jusqu’à 200 bots en mode non classé. |
 
 ### Aperçu du layout `/stream` (9:16 — 1080×1920)
 ```text
@@ -164,7 +164,7 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 - **Pistes V2 (hors MVP)** :
   - Soumission communautaire de questions (`/submit`) avec pré-filtrage automatique léger.
   - Nouveaux mini-jeux : Clash Royale-like, Football, Labyrinthe individuel (PP sur la carte), Mots croisés communautaires, Blind test.
-  - Authentification OAuth optionnelle (lier son compte YouTube/Twitch au site).
+  - Authentification OAuth optionnelle (lier son compte YouTube au site).
   - Vote du chat pendant l'intermission pour choisir le prochain mini-jeu.
 
 ---
@@ -172,6 +172,8 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 ## 9. Critères de succès MVP
 
 1. **Autonomie 24/7** : Le pipeline Docker diffuse `/stream` en 1080×1920 vers au moins une destination RTMP et enchaîne les cycles *Intermission → Jeu → Résultats* sans intervention humaine pendant plusieurs heures.
-2. **Multi-source réel** : Des joueurs sur au moins une plateforme externe (ex. YouTube Live / Twitch / TikTok) et des joueurs sur `/play` jouent ensemble dans la même manche et apparaissent sur le même `/leaderboard`.
+2. Des joueurs sur YouTube Live ou TikTok et des joueurs sur `/play` jouent ensemble dans la même manche et apparaissent sur le même `/leaderboard`.
 3. **Tenue en charge** : Le simulateur de `/admin` peut injecter 200 joueurs simulés sans faire chuter la fluidité de `/stream` ni bloquer l'API.
 4. **Extensibilité prouvée** : Les 2 mini-jeux V1 (un jeu en équipe, un jeu solo) tournent sur le même contrat `GameModule` sans code spécifique en dur dans l'orchestrateur.
+
+[Spécification produit dans Notion](https://app.notion.com/p/429f74572f8780c2aef8e1be7dd09225)

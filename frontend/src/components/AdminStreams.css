@@ -1,0 +1,145 @@
+.companion-page {
+  width: min(100% - 2rem, 62rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 4.5rem) 0;
+}
+
+.companion-page a {
+  color: #a7f3d0;
+}
+
+.stream-admin-header,
+.stream-admin-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.stream-admin h1,
+.stream-admin h2,
+.stream-admin h3 {
+  margin: 0;
+}
+
+.stream-admin h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.035em;
+}
+
+.stream-admin-header {
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.stream-admin h2 {
+  font-size: 1.35rem;
+}
+
+.stream-admin-destinations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.stream-admin-card {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.stream-admin-login {
+  width: min(100%, 28rem);
+  margin-top: 1rem;
+}
+
+.stream-admin-card-header {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.stream-admin fieldset {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+}
+
+.stream-admin label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.stream-admin .stream-admin-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.stream-admin input:not([type='checkbox']) {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #53627a;
+  border-radius: 0.4rem;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.stream-admin input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--plant);
+}
+
+.stream-admin button {
+  justify-self: start;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: #a7f3d0;
+  color: #052e25;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stream-admin button.stream-admin-secondary {
+  border-color: #53627a;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.stream-admin :disabled {
+  opacity: 0.65;
+}
+
+.stream-admin :focus-visible {
+  outline: 2px solid #a7f3d0;
+  outline-offset: 3px;
+}
+
+.stream-admin-muted {
+  color: var(--muted);
+}
+
+.stream-admin-enabled,
+.stream-admin-notice {
+  color: #a7f3d0;
+}
+
+.stream-admin-error {
+  color: #fda4af;
+}
+
+.stream-admin-notice,
+.stream-admin-error {
+  margin: 0.75rem 0 0;
+}

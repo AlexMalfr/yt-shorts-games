@@ -252,13 +252,13 @@ button[type='submit']:hover {
 }
 
 @media (max-width: 900px) {
-  .app {
+  .app:not(.clean) {
     flex-direction: column;
     height: auto;
     overflow: visible;
   }
 
-  .stage {
+  .app:not(.clean) .stage {
     height: 90vh;
   }
 

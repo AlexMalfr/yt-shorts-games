@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -38,3 +38,20 @@ class Round(Base):
     zombie_score: Mapped[int] = mapped_column(Integer)
     winner: Mapped[str] = mapped_column(String(10))  # plants | zombies | draw
     mvp: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class StreamDestination(Base):
+    """Desired configuration for one RTMP destination."""
+
+    __tablename__ = "stream_destinations"
+    __table_args__ = (
+        CheckConstraint(
+            "NOT enabled OR (server_url IS NOT NULL AND encrypted_key IS NOT NULL)",
+            name="enabled_stream_has_credentials",
+        ),
+    )
+
+    platform: Mapped[str] = mapped_column(String(20), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    server_url: Mapped[str | None] = mapped_column(String(2048))
+    encrypted_key: Mapped[bytes | None] = mapped_column(LargeBinary)

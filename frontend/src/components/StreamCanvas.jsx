@@ -53,5 +53,5 @@ export default function StreamCanvas({ onStats, onCatalog }) {
     }
   }, [])
 
-  return <canvas ref={canvasRef} width={W} height={H} className="stream-canvas" />
+  return <canvas ref={canvasRef} width={W} height={H} className="stream-canvas" data-stream-canvas />
 }
