@@ -11,8 +11,8 @@
 La plateforme repose sur un **monolithe modulaire FastAPI (`asyncio`)** déployé en **3 conteneurs Docker** (`backend`, `frontend`, `streamer`) :
 
 - **Topologie** : 3 services (`backend` FastAPI `asyncio`, `frontend` Nginx/Caddy, `streamer` Chromium headless + FFmpeg).
-- **Latence & simplicité** : État live maintenu en mémoire dans un seul event loop `asyncio` avec fan-out WebSocket direct (< 50 ms) et persistance SQLAlchemy en fin de manche.
-- **Isolation des adapters chat** : Chaque connecteur externe tourne dans sa propre tâche `asyncio` supervisée (reconnexion exponentielle et isolation des erreurs).
+- **Latence & simplicité** : État live maintenu en mémoire dans un seul event loop `asyncio` avec fan-out WebSocket direct et persistance SQLAlchemy en fin de manche.
+- **Isolation des adapters chat** : Chaque connecteur externe tourne dans sa propre tâche `asyncio`.
 - **Capacité** : Dimensionnée avec marge pour 2 à ~200 joueurs simultanés (un process FastAPI gère facilement 500–1000 WebSockets et plusieurs centaines de messages par seconde), tout en gardant des interfaces modulaires (`ChatAdapter`, `GameModule`).
 
 ---
@@ -305,3 +305,120 @@ Le déploiement sur **VPS dédié 24/7** (avec nom de domaine et HTTPS/WSS pour 
 - Les migrations de schéma (Alembic si passage à PostgreSQL en cours de projet, ou `Base.metadata.create_all` en MVP initial).
 - Les assets visuels, polices, animations de transition et sons libres de droits de `/stream`.
 - Le game design et l'implémentation interne des modules `games/pvz/` et `games/quiz/` (qui suivront le contrat `GameModule`).
+
+---
+
+## 9. Direction artistique — Hyper Arcade
+
+Palette proposée pour yt-shorts-games : arcade maximaliste, néon, pop et contrastée. Inspiration : [HOLY](https://fr.holy.com/) (univers pop, couleurs franches, identité ludique), poussée vers une esthétique game show / arcade compétitive. Il ne s'agit pas de reproduire la charte HOLY. Le HUD commun doit rester identifiable pendant la rotation des mini-jeux et lisible dans un live vertical compressé.
+
+### 9.1 Palette officielle proposée
+
+| Couleur | HEX | Usage | Texte sur fond | Contraste |
+| --- | --- | --- | --- | --- |
+| Ink | `#100B20` | Fond général | `#FFFFFF` | 19.25:1 |
+| Deep Grape | `#25134A` | Surfaces HUD | `#FFFFFF` | 16.53:1 |
+| Ice White | `#FFFDF5` | Texte principal | `#100B20` | 18.90:1 |
+| Acid Lime | `#C6FF00` | CTA / ready / succès | `#100B20` | 16.23:1 |
+| Hyper Pink | `#FF29B8` | Équipe B / magenta | `#100B20` | 5.74:1 |
+| Laser Cyan | `#00EFFF` | Équipe A / cyan | `#100B20` | 13.56:1 |
+| Volt Purple | `#7025FF` | Intermission / identité | `#FFFFFF` | 6.18:1 |
+| Solar Yellow | `#FFE600` | Score / podium / hype | `#100B20` | 15.19:1 |
+| Blast Orange | `#FF7900` | Timer / alerte | `#100B20` | 7.32:1 |
+| Hot Red | `#FF405D` | Erreur / défaite | `#100B20` | 5.63:1 |
+
+### 9.2 Preview Mermaid
+
+```mermaid
+flowchart TB
+    subgraph Base["BASE"]
+    direction LR
+    C0["Ink<br/>#100B20"]
+    C1["Deep Grape<br/>#25134A"]
+    C2["Ice White<br/>#FFFDF5"]
+    end
+    subgraph Core["HYPER ARCADE"]
+    direction LR
+    C3["Acid Lime<br/>#C6FF00"]
+    C4["Hyper Pink<br/>#FF29B8"]
+    C5["Laser Cyan<br/>#00EFFF"]
+    C6["Volt Purple<br/>#7025FF"]
+    end
+    subgraph Effects["SCORES & FX"]
+    direction LR
+    C7["Solar Yellow<br/>#FFE600"]
+    C8["Blast Orange<br/>#FF7900"]
+    C9["Hot Red<br/>#FF405D"]
+    end
+    style C0 fill:#100B20,color:#FFFFFF,stroke:#A99BCB,stroke-width:3px
+    style C1 fill:#25134A,color:#FFFFFF,stroke:#A99BCB,stroke-width:3px
+    style C2 fill:#FFFDF5,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C3 fill:#C6FF00,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C4 fill:#FF29B8,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C5 fill:#00EFFF,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C6 fill:#7025FF,color:#FFFFFF,stroke:#100B20,stroke-width:3px
+    style C7 fill:#FFE600,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C8 fill:#FF7900,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C9 fill:#FF405D,color:#100B20,stroke:#100B20,stroke-width:3px
+```
+
+### 9.3 Design tokens CSS
+
+À centraliser dans un fichier de thème partagé par /stream et /play (par exemple frontend/src/styles/theme.css).
+
+```css
+:root {
+  --bg: #100B20;
+  --surface: #25134A;
+  --text: #FFFDF5;
+  --primary: #C6FF00;
+  --team-a: #00EFFF;
+  --team-b: #FF29B8;
+  --brand: #7025FF;
+  --score: #FFE600;
+  --warning: #FF7900;
+  --danger: #FF405D;
+  --on-bright: #100B20;
+  --on-brand: #FFFDF5;
+  --gradient-hype: linear-gradient(90deg, #FF29B8, #FF7900, #FFE600);
+  --gradient-arena: linear-gradient(135deg, #25134A, #7025FF);
+  --gradient-duel: linear-gradient(90deg, #00EFFF, #FF29B8);
+}
+```
+
+### 9.4 Application au HUD et aux phases
+
+- INTERMISSION : fond violet profond, bouton READY lime, jauge Hype en dégradé rose-orange-jaune avec valeur numérique.
+- PLAYING : fond sombre pour le HUD, équipe A cyan / équipe B rose, timer blanc puis orange à l'approche de la fin. Les mini-jeux restent libres de leur palette interne.
+- TIEBREAKER : accents orange et violet, contours épais, animation de transition ponctuelle.
+- RESULTS : podium jaune solaire, confettis multicolores, score en gros chiffres, fond sombre ou violet.
+- /leaderboard et /profile : même identité, cartes sombres et accents lime/jaune ; /admin : version plus sobre avec états explicites.
+- Utiliser des aplats francs, contours foncés de 3–5 px à 1080p, ombres décalées, typographie massive et pictogrammes. Éviter les petits textes néon sur néon, notamment en H.264 4:2:0.
+- Les ratios du tableau sont calculés en sRGB selon la formule WCAG pour les couples indiqués. Conserver au moins 4,5:1 pour les textes usuels, 3:1 pour les grands textes et éléments fonctionnels ; ajouter libellés, formes ou icônes aux couleurs d'équipe et aux états. Tester le rendu réel sur mobile et après compression RTMP.
+- Animation énergique mais lisible : rebonds, squash & stretch, transitions, particules, compteurs animés en réponse aux événements. Éviter les stroboscopes et les clignotements rapides ; respecter prefers-reduced-motion sur le web et exclure les flashs dangereux du stream. Les animations ne doivent pas masquer les commandes, scores ou timers.
+
+### 9.5 Typographie — choix retenu (02/12/2026)
+
+| Rôle | Police Google Fonts | Graisses |
+| --- | --- | --- |
+| Titres, scores, slogans, CTA majeurs | [Titan One](https://fonts.google.com/specimen/Titan+One) (pack 6) | 400 |
+| Textes, HUD, navigation, commandes et formulaires | [Outfit](https://fonts.google.com/specimen/Outfit) (pack 1) | 400–800 |
+
+Titan One apporte le côté cartoon massif et rebondi ; Outfit conserve une géométrie ludique et une bonne lisibilité pour les informations fonctionnelles. Utiliser Titan One pour les titres courts, et Outfit pour les textes longs et les données compactes.
+
+```css
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Titan+One&display=swap');
+
+:root {
+  --font-display: 'Titan One', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+}
+
+body { font-family: var(--font-body); font-weight: 400; }
+h1, h2, h3, .display-title, .score-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+```
+
+Recommandation pour la production : héberger les fichiers WOFF2 localement afin que le stream ne dépende pas du chargement d'un CDN externe. Les graisses et règles CSS ci-dessus sont des valeurs d'implémentation proposées.
