@@ -56,7 +56,6 @@ Les [instructions du service de diffusion](streamer/README.md) expliquent commen
 
 ## Documentation et tests
 
-- [PROJECT.md](PROJECT.md) donne l’état du projet.
 - [PRODUCT.md](PRODUCT.md) détaille les objectifs et les parcours.
 - [DESIGN.md](DESIGN.md) décrit l’architecture et les contrats prévus.
 - [openapi.json](openapi.json) décrit les routes HTTP implémentées. FastAPI expose également le schéma à [`/openapi.json`](http://localhost:8000/openapi.json).
