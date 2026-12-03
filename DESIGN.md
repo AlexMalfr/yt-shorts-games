@@ -316,16 +316,16 @@ Palette proposée pour yt-shorts-games : arcade maximaliste, néon, pop et contr
 
 | Couleur | HEX | Usage | Texte sur fond | Contraste |
 | --- | --- | --- | --- | --- |
-| Ink | `#100B20` | Fond général | `#FFFFFF` | 19.25:1 |
-| Deep Grape | `#25134A` | Surfaces HUD | `#FFFFFF` | 16.53:1 |
-| Ice White | `#FFFDF5` | Texte principal | `#100B20` | 18.90:1 |
-| Acid Lime | `#C6FF00` | CTA / ready / succès | `#100B20` | 16.23:1 |
-| Hyper Pink | `#FF29B8` | Équipe B / magenta | `#100B20` | 5.74:1 |
-| Laser Cyan | `#00EFFF` | Équipe A / cyan | `#100B20` | 13.56:1 |
-| Volt Purple | `#7025FF` | Intermission / identité | `#FFFFFF` | 6.18:1 |
-| Solar Yellow | `#FFE600` | Score / podium / hype | `#100B20` | 15.19:1 |
-| Blast Orange | `#FF7900` | Timer / alerte | `#100B20` | 7.32:1 |
-| Hot Red | `#FF405D` | Erreur / défaite | `#100B20` | 5.63:1 |
+| Coal | `#0A1016` | Fond général | `#FFFFFF` | 19.12:1 |
+| Petrol | `#112430` | Surfaces HUD | `#FFFFFF` | 15.92:1 |
+| Ice White | `#FFFDF5` | Texte principal | `#0A1016` | 18.77:1 |
+| Acid Lime | `#C6FF00` | CTA / ready / succès | `#0A1016` | 16.12:1 |
+| Hyper Pink | `#FF29B8` | Équipe B / magenta | `#0A1016` | 5.70:1 |
+| Laser Cyan | `#00EFFF` | Équipe A / cyan | `#0A1016` | 13.46:1 |
+| Cobalt Flash | `#2D5BFF` | Intermission / identité | `#FFFFFF` | 5.18:1 |
+| Solar Yellow | `#FFE600` | Score / podium / hype | `#0A1016` | 15.08:1 |
+| Blast Orange | `#FF7900` | Timer / alerte | `#0A1016` | 7.27:1 |
+| Hot Red | `#FF405D` | Erreur / défaite | `#0A1016` | 5.59:1 |
 
 ### 9.2 Preview Mermaid
 
@@ -333,8 +333,8 @@ Palette proposée pour yt-shorts-games : arcade maximaliste, néon, pop et contr
 flowchart TB
     subgraph Base["BASE"]
     direction LR
-    C0["Ink<br/>#100B20"]
-    C1["Deep Grape<br/>#25134A"]
+    C0["Coal<br/>#0A1016"]
+    C1["Petrol<br/>#112430"]
     C2["Ice White<br/>#FFFDF5"]
     end
     subgraph Core["HYPER ARCADE"]
@@ -342,7 +342,7 @@ flowchart TB
     C3["Acid Lime<br/>#C6FF00"]
     C4["Hyper Pink<br/>#FF29B8"]
     C5["Laser Cyan<br/>#00EFFF"]
-    C6["Volt Purple<br/>#7025FF"]
+    C6["Cobalt Flash<br/>#2D5BFF"]
     end
     subgraph Effects["SCORES & FX"]
     direction LR
@@ -350,16 +350,16 @@ flowchart TB
     C8["Blast Orange<br/>#FF7900"]
     C9["Hot Red<br/>#FF405D"]
     end
-    style C0 fill:#100B20,color:#FFFFFF,stroke:#A99BCB,stroke-width:3px
-    style C1 fill:#25134A,color:#FFFFFF,stroke:#A99BCB,stroke-width:3px
-    style C2 fill:#FFFDF5,color:#100B20,stroke:#100B20,stroke-width:3px
-    style C3 fill:#C6FF00,color:#100B20,stroke:#100B20,stroke-width:3px
-    style C4 fill:#FF29B8,color:#100B20,stroke:#100B20,stroke-width:3px
-    style C5 fill:#00EFFF,color:#100B20,stroke:#100B20,stroke-width:3px
-    style C6 fill:#7025FF,color:#FFFFFF,stroke:#100B20,stroke-width:3px
-    style C7 fill:#FFE600,color:#100B20,stroke:#100B20,stroke-width:3px
-    style C8 fill:#FF7900,color:#100B20,stroke:#100B20,stroke-width:3px
-    style C9 fill:#FF405D,color:#100B20,stroke:#100B20,stroke-width:3px
+    style C0 fill:#0A1016,color:#FFFFFF,stroke:#8299AA,stroke-width:3px
+    style C1 fill:#112430,color:#FFFFFF,stroke:#8299AA,stroke-width:3px
+    style C2 fill:#FFFDF5,color:#0A1016,stroke:#0A1016,stroke-width:3px
+    style C3 fill:#C6FF00,color:#0A1016,stroke:#0A1016,stroke-width:3px
+    style C4 fill:#FF29B8,color:#0A1016,stroke:#0A1016,stroke-width:3px
+    style C5 fill:#00EFFF,color:#0A1016,stroke:#0A1016,stroke-width:3px
+    style C6 fill:#2D5BFF,color:#FFFFFF,stroke:#0A1016,stroke-width:3px
+    style C7 fill:#FFE600,color:#0A1016,stroke:#0A1016,stroke-width:3px
+    style C8 fill:#FF7900,color:#0A1016,stroke:#0A1016,stroke-width:3px
+    style C9 fill:#FF405D,color:#0A1016,stroke:#0A1016,stroke-width:3px
 ```
 
 ### 9.3 Design tokens CSS
@@ -368,30 +368,30 @@ flowchart TB
 
 ```css
 :root {
-  --bg: #100B20;
-  --surface: #25134A;
+  --bg: #0A1016;
+  --surface: #112430;
   --text: #FFFDF5;
   --primary: #C6FF00;
   --team-a: #00EFFF;
   --team-b: #FF29B8;
-  --brand: #7025FF;
+  --brand: #2D5BFF;
   --score: #FFE600;
   --warning: #FF7900;
   --danger: #FF405D;
-  --on-bright: #100B20;
-  --on-brand: #FFFDF5;
+  --on-bright: #0A1016;
+  --on-brand: #FFFFFF;
   --gradient-hype: linear-gradient(90deg, #FF29B8, #FF7900, #FFE600);
-  --gradient-arena: linear-gradient(135deg, #25134A, #7025FF);
+  --gradient-arena: linear-gradient(135deg, #112430, #2D5BFF);
   --gradient-duel: linear-gradient(90deg, #00EFFF, #FF29B8);
 }
 ```
 
 ### 9.4 Application au HUD et aux phases
 
-- INTERMISSION : fond violet profond, bouton READY lime, jauge Hype en dégradé rose-orange-jaune avec valeur numérique.
+- INTERMISSION : fond petrol, accents cobalt, bouton READY lime, jauge Hype en dégradé rose-orange-jaune avec valeur numérique.
 - PLAYING : fond sombre pour le HUD, équipe A cyan / équipe B rose, timer blanc puis orange à l'approche de la fin. Les mini-jeux restent libres de leur palette interne.
-- TIEBREAKER : accents orange et violet, contours épais, animation de transition ponctuelle.
-- RESULTS : podium jaune solaire, confettis multicolores, score en gros chiffres, fond sombre ou violet.
+- TIEBREAKER : accents orange et cobalt, contours épais, animation de transition ponctuelle.
+- RESULTS : podium jaune solaire, confettis multicolores, score en gros chiffres, fond sombre ou cobalt.
 - /leaderboard et /profile : même identité, cartes sombres et accents lime/jaune ; /admin : version plus sobre avec états explicites.
 - Utiliser des aplats francs, contours foncés de 3–5 px à 1080p, ombres décalées, typographie massive et pictogrammes. Éviter les petits textes néon sur néon, notamment en H.264 4:2:0.
 - Les ratios du tableau sont calculés en sRGB selon la formule WCAG pour les couples indiqués. Conserver au moins 4,5:1 pour les textes usuels, 3:1 pour les grands textes et éléments fonctionnels ; ajouter libellés, formes ou icônes aux couleurs d'équipe et aux états. Tester le rendu réel sur mobile et après compression RTMP.
