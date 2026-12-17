@@ -32,8 +32,8 @@ const SEARCH_DEBOUNCE_MS = 220
 
 const PERIOD_OPTIONS: Array<{ id: LeaderboardPeriod; label: string }> = [
   { id: 'all', label: 'Tout temps' },
-  { id: 'daily', label: '24 heures' },
   { id: 'weekly', label: '7 jours' },
+  { id: 'daily', label: '24 heures' },
 ]
 
 interface BoardState {

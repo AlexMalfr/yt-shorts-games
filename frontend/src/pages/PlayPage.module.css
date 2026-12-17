@@ -202,8 +202,9 @@
   }
 
   .main {
-    grid-template-columns: minmax(360px, 640px) minmax(320px, 1fr);
-    align-items: stretch;
+    grid-template-columns: minmax(360px, 640px) minmax(380px, 440px);
+    justify-content: center;
+    align-items: start;
   }
 }
 
@@ -243,6 +244,10 @@
 
 .intermissionCard {
   background: var(--gradient-arena);
+}
+
+.intermissionCard .mutedText {
+  color: var(--text);
 }
 
 .sectionTitle {
@@ -303,6 +308,12 @@
   justify-content: space-between;
   font-size: 0.85rem;
   font-weight: 800;
+}
+
+.hypeHeader > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hypeTrack {

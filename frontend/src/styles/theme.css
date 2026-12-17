@@ -1,6 +1,8 @@
 /* Hyper Arcade Design Tokens — aligned with DESIGN.md §§ 9.1, 9.3, 9.5 */
 
 :root {
+  color-scheme: dark;
+
   /* Core Palette */
   --bg: #0A1016;
   --surface: #112430;

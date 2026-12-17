@@ -134,7 +134,8 @@ export function TugOfWarControls({
                 lastPower === item.power && !isDisabled ? 'var(--score)' : 'var(--primary)',
               color: 'var(--on-bright)',
               fontFamily: 'var(--font-display)',
-              fontSize: '16px',
+              fontSize: '15px',
+              whiteSpace: 'nowrap',
               cursor: isDisabled ? 'not-allowed' : 'pointer',
               opacity: isDisabled ? 0.55 : 1,
             }}

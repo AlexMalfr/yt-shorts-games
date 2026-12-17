@@ -416,8 +416,18 @@ export class StreamHudRenderer {
     const rowH = 84;
 
     // 1. Game / Phase badge (left)
-    const phaseLabel = st ? st.phase : 'CONNECTING';
-    const titleText = st?.game?.name ?? (phaseLabel === 'INTERMISSION' ? 'NEXT MATCH' : phaseLabel);
+    const phaseKey = st ? st.phase : 'CONNECTING';
+    const phaseLabel =
+      phaseKey === 'PLAYING'
+        ? 'EN JEU'
+        : phaseKey === 'RESULTS'
+          ? 'RÉSULTATS'
+          : phaseKey === 'TIEBREAKER'
+            ? 'TIE-BREAKER'
+            : phaseKey === 'CONNECTING'
+              ? 'CONNEXION'
+              : 'INTERMISSION';
+    const titleText = st?.game?.name ?? (phaseKey === 'INTERMISSION' ? 'PROCHAIN JEU' : phaseLabel);
     const titleW = 460;
     drawArcadeBox(ctx, HUD_LEFT, rowY, titleW, rowH, {
       fill: HYPER_ARCADE_THEME.surface,
@@ -428,15 +438,15 @@ export class StreamHudRenderer {
 
     // Accent pill inside title card
     const pillColor =
-      phaseLabel === 'TIEBREAKER'
+      phaseKey === 'TIEBREAKER'
         ? HYPER_ARCADE_THEME.warning
-        : phaseLabel === 'RESULTS'
+        : phaseKey === 'RESULTS'
           ? HYPER_ARCADE_THEME.score
-          : phaseLabel === 'INTERMISSION'
+          : phaseKey === 'INTERMISSION'
             ? HYPER_ARCADE_THEME.brand
             : HYPER_ARCADE_THEME.primary;
     const pillFg =
-      phaseLabel === 'INTERMISSION' ? HYPER_ARCADE_THEME.onBrand : HYPER_ARCADE_THEME.onBright;
+      phaseKey === 'INTERMISSION' ? HYPER_ARCADE_THEME.onBrand : HYPER_ARCADE_THEME.onBright;
 
     drawArcadeBox(ctx, HUD_LEFT + 12, rowY + 14, 128, 56, {
       fill: pillColor,
@@ -670,14 +680,14 @@ export class StreamHudRenderer {
     ctx.fillText(modeBadge, x + 124, y + 75);
 
     ctx.fillStyle = HYPER_ARCADE_THEME.text;
-    ctx.font = this.bodyFont(700, 26);
+    ctx.font = this.bodyFont(700, 22);
     ctx.textAlign = 'left';
     const subtitle =
       st.phase === 'TIEBREAKER'
         ? 'ÉGALITÉ ! SPAMMEZ LE CHAT POUR DÉPARTAGER !'
         : st.phase === 'RESULTS'
           ? 'MANCHE TERMINÉE — CLASSEMENT EN DIRECT'
-          : 'CHAQUE MESSAGE COMPTE — JOUEZ DANS LE CHAT !';
+          : 'CHAQUE MESSAGE COMPTE — JOUEZ AU CHAT !';
     ctx.fillText(truncateText(ctx, subtitle, width - 268), x + 244, y + 75);
   }
 

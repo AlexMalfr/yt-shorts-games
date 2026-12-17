@@ -452,7 +452,7 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
       ctx.font = `600 24px ${HYPER_ARCADE_THEME.fontBody}`;
       const subHint = frame.isStreamView
         ? `Changer d'équipe : !bleu / !rouge · Cooldown 1.5s`
-        : 'Touchez le plateau ou utilisez les boutons ci-dessous !';
+        : 'Touchez le plateau ou utilisez les boutons !';
       ctx.fillText(subHint, STAGE_SIZE / 2, footY + 136, footW - 48);
       ctx.restore();
     },
