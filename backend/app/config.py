@@ -9,6 +9,16 @@ class Settings(BaseSettings):
     streamer_token: SecretStr | None = None
     stream_credential_key: SecretStr | None = None
 
+    public_base_url: str = "http://localhost:5173"
+    team_list_threshold: int = 20
+    chat_rate_limit_sec: float = 1.0
+    intermission_duration_sec: float = 10.0
+    results_duration_sec: float = 10.0
+    tiebreaker_duration_sec: float = 12.0
+    tick_rate_hz: int = 10
+    target_player_count: int = 0
+    youtube_api_key: SecretStr | None = None
+
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True)
 
 
