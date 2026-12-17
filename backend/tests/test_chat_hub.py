@@ -147,7 +147,7 @@ class _FlakyMockAdapter(ChatAdapter):
         self.calls += 1
         self.seen_configs.append(dict(config))
         if config.get("fail_once") and self.calls == 1:
-            raise RuntimeError("transient network failure")
+            raise ConnectionError("transient network failure")
         yield _make_event(
             event_id=f"mock-{self.calls}-{config.get('video_id', 'v')}",
             platform="youtube",
@@ -196,9 +196,39 @@ async def test_optional_youtube_and_tiktok_adapters_report_clean_error_without_c
 
     await asyncio.sleep(0.03)
     statuses = hub.get_statuses()
-    assert statuses["youtube"].state in {"reconnecting", "error"}
+    assert statuses["youtube"].state == "error"
     assert statuses["youtube"].error is not None
-    assert statuses["tiktok"].state in {"reconnecting", "error"}
+    assert statuses["tiktok"].state == "error"
     assert statuses["tiktok"].error is not None
+
+    await hub.stop_all()
+
+
+class _PermanentErrorAdapter(ChatAdapter):
+    platform = "youtube"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def listen(
+        self, config: dict[str, Any], stop_event: asyncio.Event
+    ) -> AsyncIterator[NormalizedChatEvent]:
+        self.calls += 1
+        raise ValueError("missing API key")
+        yield  # pragma: no cover
+
+
+async def test_permanent_adapter_error_sets_error_state_without_retrying():
+    hub = ChatIngestionHub(rate_limit_sec=0.0, backoff_schedule=(0.01,))
+    adapter = _PermanentErrorAdapter()
+    hub.register_adapter("youtube", adapter)
+
+    await hub.configure_adapter("youtube", {"video_id": "v1"})
+    await asyncio.sleep(0.05)
+
+    status = hub.get_statuses()["youtube"]
+    assert status.state == "error"
+    assert status.error == "missing API key"
+    assert adapter.calls == 1
 
     await hub.stop_all()

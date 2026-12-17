@@ -218,6 +218,22 @@ class ChatIngestionHub:
                 )
             except asyncio.CancelledError:
                 break
+            except (ValueError, RuntimeError, ImportError) as exc:
+                if stop_event.is_set():
+                    break
+                logger.error(
+                    "Chat adapter %s failed permanently: %s",
+                    platform,
+                    exc,
+                )
+                self._update_status(
+                    platform,
+                    state="error",
+                    detail="Permanent configuration or dependency error",
+                    error=str(exc),
+                    retry_count=retry_count,
+                )
+                break
             except Exception as exc:
                 if stop_event.is_set():
                     break

@@ -62,12 +62,14 @@ class BotSimulator:
     def inject_bots(self, count: int) -> list[NormalizedChatEvent]:
         """Immediately generate and ingest `count` (clamped 0..200) bot events."""
         clamped = max(0, min(self.MAX_BOTS, int(count)))
+        pool_size = max(1, self._count, clamped)
         events: list[NormalizedChatEvent] = []
         for _ in range(clamped):
-            event = self._build_next_event()
-            self._hub.ingest(event)
-            self._emitted_count += 1
-            events.append(event)
+            event = self._build_next_event(pool_size=pool_size)
+            accepted, _ = self._hub.ingest(event)
+            if accepted:
+                self._emitted_count += 1
+                events.append(event)
         return events
 
     def status(self) -> dict[str, Any]:
@@ -99,8 +101,9 @@ class BotSimulator:
         try:
             while not stop_event.is_set() and self._enabled:
                 event = self._build_next_event()
-                self._hub.ingest(event)
-                self._emitted_count += 1
+                accepted, _ = self._hub.ingest(event)
+                if accepted:
+                    self._emitted_count += 1
                 try:
                     await asyncio.wait_for(stop_event.wait(), timeout=interval)
                     break
@@ -109,9 +112,9 @@ class BotSimulator:
         except asyncio.CancelledError:
             return
 
-    def _build_next_event(self) -> NormalizedChatEvent:
-        pool_size = max(1, self._count)
-        bot_idx = (self._bot_cursor % pool_size) + 1
+    def _build_next_event(self, *, pool_size: int | None = None) -> NormalizedChatEvent:
+        effective_pool = max(1, pool_size if pool_size is not None else self._count)
+        bot_idx = (self._bot_cursor % effective_pool) + 1
         self._bot_cursor += 1
 
         text = self._sample_text_for_phase()

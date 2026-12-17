@@ -65,3 +65,17 @@ async def test_bot_simulator_background_loop_and_clean_stop():
     await asyncio.sleep(0.02)
     assert sim.status()["enabled"] is False
     assert sim.status()["running"] is False
+
+
+def test_bot_simulator_inject_bots_with_default_rate_limit_uses_distinct_ids():
+    hub = ChatIngestionHub(rate_limit_sec=1.0)
+    sim = BotSimulator(hub=hub, context_provider=lambda: {"phase": "INTERMISSION"})
+
+    # Calling inject_bots(5) before configure() (when _count == 0) must still
+    # generate 5 distinct bot IDs so none are dropped by the 1.0s rate limit.
+    events = sim.inject_bots(5)
+
+    assert len(events) == 5
+    assert len({ev.platform_user_id for ev in events}) == 5
+    assert hub.queue.qsize() == 5
+    assert sim.status()["emitted_count"] == 5
