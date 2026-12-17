@@ -103,7 +103,11 @@ function createQuickGuessRenderer(): GameCanvasRenderer<
         : [];
       const personalHint = !frame.isStreamView ? frame.me?.game_state?.hint ?? null : null;
 
-      ctx.fillStyle = HYPER_ARCADE_THEME.bg;
+      const bgGrad = ctx.createLinearGradient(0, 0, STAGE_SIZE, STAGE_SIZE);
+      bgGrad.addColorStop(0, '#1D39A8');
+      bgGrad.addColorStop(0.55, '#5120A8');
+      bgGrad.addColorStop(1, '#19307A');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE);
 
       const radial = ctx.createRadialGradient(
@@ -114,8 +118,8 @@ function createQuickGuessRenderer(): GameCanvasRenderer<
         340,
         540,
       );
-      radial.addColorStop(0, 'rgba(45, 91, 255, 0.25)');
-      radial.addColorStop(1, 'rgba(10, 16, 22, 0)');
+      radial.addColorStop(0, 'rgba(0, 239, 255, 0.32)');
+      radial.addColorStop(1, 'rgba(29, 57, 168, 0)');
       ctx.fillStyle = radial;
       ctx.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE);
 
@@ -152,7 +156,7 @@ function createQuickGuessRenderer(): GameCanvasRenderer<
       traceRoundedRect(ctx, cardX + 8, cardY + 8, cardW, cardH, 28);
       ctx.fill();
 
-      ctx.fillStyle = HYPER_ARCADE_THEME.surface;
+      ctx.fillStyle = '#182D6E';
       traceRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
       ctx.fill();
       ctx.lineWidth = 6;

@@ -154,11 +154,15 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
       const teamAName = frame.teams?.team_a.name || 'Bleus';
       const teamBName = frame.teams?.team_b.name || 'Rouges';
 
-      ctx.fillStyle = HYPER_ARCADE_THEME.bg;
+      const arenaGrad = ctx.createLinearGradient(0, 0, STAGE_SIZE, STAGE_SIZE);
+      arenaGrad.addColorStop(0, '#094074');
+      arenaGrad.addColorStop(0.5, '#2A1D6E');
+      arenaGrad.addColorStop(1, '#6E145D');
+      ctx.fillStyle = arenaGrad;
       ctx.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE);
 
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 253, 245, 0.035)';
+      ctx.strokeStyle = 'rgba(0, 239, 255, 0.1)';
       ctx.lineWidth = 28;
       for (let offset = -STAGE_SIZE; offset < STAGE_SIZE * 2; offset += 96) {
         ctx.beginPath();

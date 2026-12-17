@@ -374,37 +374,37 @@ export class StreamHudRenderer {
           ? HYPER_ARCADE_THEME.primary
           : HYPER_ARCADE_THEME.teamB;
 
-    // 1. Rich Hyper Arcade gradient base
+    // 1. Vivid Hyper Arcade electric gradient base
     const baseGrad = ctx.createLinearGradient(0, 0, STREAM_WIDTH, STREAM_HEIGHT);
-    baseGrad.addColorStop(0, '#132B45');
-    baseGrad.addColorStop(0.28, '#1B1D4A');
-    baseGrad.addColorStop(0.72, '#1A1638');
-    baseGrad.addColorStop(1, '#10273B');
+    baseGrad.addColorStop(0, '#1F3DFF');
+    baseGrad.addColorStop(0.28, '#6A1BFF');
+    baseGrad.addColorStop(0.7, '#9D176E');
+    baseGrad.addColorStop(1, '#1256A6');
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, STREAM_WIDTH, STREAM_HEIGHT);
 
     // 2. Orbiting radial neon blooms in Top & Bottom HUD zones
     const topOrbX = STREAM_WIDTH * 0.5 + Math.sin(nowSec * 0.55) * 280;
     const topOrbY = 180 + Math.cos(nowSec * 0.4) * 70;
-    const topBloom = ctx.createRadialGradient(topOrbX, topOrbY, 20, topOrbX, topOrbY, 440);
-    topBloom.addColorStop(0, `${primaryGlow}66`);
-    topBloom.addColorStop(0.55, `${primaryGlow}22`);
-    topBloom.addColorStop(1, 'rgba(10, 16, 22, 0)');
+    const topBloom = ctx.createRadialGradient(topOrbX, topOrbY, 20, topOrbX, topOrbY, 460);
+    topBloom.addColorStop(0, `${primaryGlow}AA`);
+    topBloom.addColorStop(0.55, `${primaryGlow}44`);
+    topBloom.addColorStop(1, 'rgba(31, 61, 255, 0)');
     ctx.fillStyle = topBloom;
     ctx.fillRect(0, 0, STREAM_WIDTH, STAGE_TOP + 40);
 
     const botOrbX = STREAM_WIDTH * 0.5 + Math.cos(nowSec * 0.48) * 260;
     const botOrbY = BOTTOM_HUD_TOP + 220 + Math.sin(nowSec * 0.6) * 65;
-    const botBloom = ctx.createRadialGradient(botOrbX, botOrbY, 20, botOrbX, botOrbY, 460);
-    botBloom.addColorStop(0, `${secondaryGlow}66`);
-    botBloom.addColorStop(0.55, `${secondaryGlow}22`);
-    botBloom.addColorStop(1, 'rgba(10, 16, 22, 0)');
+    const botBloom = ctx.createRadialGradient(botOrbX, botOrbY, 20, botOrbX, botOrbY, 480);
+    botBloom.addColorStop(0, `${secondaryGlow}AA`);
+    botBloom.addColorStop(0.55, `${secondaryGlow}44`);
+    botBloom.addColorStop(1, 'rgba(18, 86, 166, 0)');
     ctx.fillStyle = botBloom;
     ctx.fillRect(0, BOTTOM_HUD_TOP - 40, STREAM_WIDTH, STREAM_HEIGHT - BOTTOM_HUD_TOP + 40);
 
     // 3. Scrolling diagonal pop-art stripes
     ctx.save();
-    ctx.globalAlpha = 0.09;
+    ctx.globalAlpha = 0.16;
     ctx.fillStyle = primaryGlow;
     const stripePeriod = 140;
     const stripeOffset = (nowSec * 36) % stripePeriod;
@@ -421,8 +421,8 @@ export class StreamHudRenderer {
 
     // 4. Scrolling arcade neon grid
     ctx.save();
-    ctx.strokeStyle = 'rgba(0, 239, 255, 0.11)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(0, 239, 255, 0.2)';
+    ctx.lineWidth = 2;
     const step = 54;
     const shiftX = (nowSec * 14) % step;
     const shiftY = (nowSec * 22) % step;
@@ -510,9 +510,10 @@ export class StreamHudRenderer {
           : phaseLabel);
     const titleW = 512;
     drawArcadeBox(ctx, HUD_LEFT, rowY, titleW, rowH, {
-      fill: HYPER_ARCADE_THEME.surface,
+      fill: '#182D6E',
       radius: 16,
       borderWidth: 4,
+      borderColor: HYPER_ARCADE_THEME.teamA,
       shadowOffset: 5,
     });
 
@@ -551,9 +552,10 @@ export class StreamHudRenderer {
     const timerX = HUD_LEFT + titleW + 16;
     const timerW = 256;
     drawArcadeBox(ctx, timerX, rowY, timerW, rowH, {
-      fill: HYPER_ARCADE_THEME.surfaceElevated,
+      fill: '#233B92',
       radius: 16,
       borderWidth: 4,
+      borderColor: isUrgent ? HYPER_ARCADE_THEME.warning : HYPER_ARCADE_THEME.score,
       shadowOffset: 5,
     });
 
@@ -572,9 +574,10 @@ export class StreamHudRenderer {
     const countX = timerX + timerW + 16;
     const countW = HUD_LEFT + TOP_HUD_WIDTH - countX; // 216px
     drawArcadeBox(ctx, countX, rowY, countW, rowH, {
-      fill: HYPER_ARCADE_THEME.surface,
+      fill: '#182D6E',
       radius: 16,
       borderWidth: 4,
+      borderColor: HYPER_ARCADE_THEME.primary,
       shadowOffset: 5,
     });
     drawPeopleIcon(ctx, countX + 42, rowY + 42, HYPER_ARCADE_THEME.primary);
@@ -619,10 +622,10 @@ export class StreamHudRenderer {
   ): void {
     const teamColor = isLeft ? HYPER_ARCADE_THEME.teamA : HYPER_ARCADE_THEME.teamB;
     drawArcadeBox(ctx, x, y, width, height, {
-      fill: HYPER_ARCADE_THEME.surface,
+      fill: isLeft ? '#103466' : '#3C165B',
       radius: 16,
       borderWidth: 4,
-      borderColor: HYPER_ARCADE_THEME.borderArcade,
+      borderColor: teamColor,
       shadowOffset: 5,
     });
 
@@ -691,9 +694,10 @@ export class StreamHudRenderer {
     height: number,
   ): void {
     drawArcadeBox(ctx, x, y, width, height, {
-      fill: HYPER_ARCADE_THEME.surface,
+      fill: '#1B3178',
       radius: 16,
       borderWidth: 4,
+      borderColor: HYPER_ARCADE_THEME.teamA,
       shadowOffset: 5,
     });
 
@@ -1375,9 +1379,10 @@ export class StreamHudRenderer {
     height: number,
   ): void {
     drawArcadeBox(ctx, x, y, width, height, {
-      fill: HYPER_ARCADE_THEME.surfaceElevated,
+      fill: '#233C8E',
       radius: 14,
       borderWidth: 3,
+      borderColor: HYPER_ARCADE_THEME.primary,
       shadowOffset: 4,
     });
 
@@ -1438,9 +1443,10 @@ export class StreamHudRenderer {
     height: number,
   ): void {
     drawArcadeBox(ctx, x, y, width, height, {
-      fill: HYPER_ARCADE_THEME.surface,
+      fill: '#1B3178',
       radius: 16,
       borderWidth: 4,
+      borderColor: HYPER_ARCADE_THEME.teamA,
       shadowOffset: 5,
     });
 
