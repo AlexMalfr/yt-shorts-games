@@ -197,24 +197,60 @@ function DestinationForm({ destination, token, encoderState }: DestinationFormPr
   )
 }
 
-export default function AdminStreams() {
-  const [token, setToken] = useState('')
-  const [destinations, setDestinations] = useState<StreamDestination[]>([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+export interface AdminStreamsSectionProps {
+  token: string
+  initialDestinations?: StreamDestination[] | undefined
+}
+
+export function AdminStreamsSection({ token, initialDestinations }: AdminStreamsSectionProps) {
+  const [destinations, setDestinations] = useState<StreamDestination[]>(initialDestinations ?? [])
+  const [loadError, setLoadError] = useState('')
+  const [loading, setLoading] = useState(!initialDestinations)
   const [worker, setWorker] = useState<StreamerStatus | null>(null)
 
   useEffect(() => {
-    if (!token) return undefined
+    if (initialDestinations) {
+      return undefined
+    }
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const streams = await fetchDestinations(token)
+        if (!controller.signal.aborted) {
+          setDestinations(streams)
+          setLoadError('')
+          setLoading(false)
+        }
+      } catch (failure: unknown) {
+        if (!controller.signal.aborted) {
+          setLoadError(failure instanceof Error ? failure.message : 'Erreur inattendue.')
+          setLoading(false)
+        }
+      }
+    }
+    void load()
+    return () => {
+      controller.abort()
+    }
+  }, [token, initialDestinations])
+
+  useEffect(() => {
+    if (!token) {
+      return undefined
+    }
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
 
     async function refresh() {
       try {
         const status = await fetchWorkerStatus(token, controller.signal)
-        if (!controller.signal.aborted) setWorker(status)
+        if (!controller.signal.aborted) {
+          setWorker(status)
+        }
       } catch {
-        if (!controller.signal.aborted) setWorker(null)
+        if (!controller.signal.aborted) {
+          setWorker(null)
+        }
       }
       if (!controller.signal.aborted) {
         timer = setTimeout(refresh, 4000)
@@ -228,12 +264,46 @@ export default function AdminStreams() {
     }
   }, [token])
 
+  return (
+    <section className="stream-admin" aria-labelledby="destinations-title">
+      <h2 id="destinations-title">Destinations de diffusion RTMP</h2>
+      <p className="stream-admin-muted">
+        {worker?.online ? 'Service de diffusion connecté.' : 'En attente du service de diffusion.'}
+      </p>
+      {loading && <p className="stream-admin-muted">Chargement des destinations…</p>}
+      {loadError && (
+        <p className="stream-admin-error" role="alert">
+          {loadError}
+        </p>
+      )}
+      <div className="stream-admin-destinations">
+        {destinations.map((destination) => (
+          <DestinationForm
+            key={destination.platform}
+            destination={destination}
+            token={token}
+            encoderState={worker?.destinations[destination.platform]}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export default function AdminStreams() {
+  const [token, setToken] = useState('')
+  const [destinations, setDestinations] = useState<StreamDestination[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const rawToken = new FormData(form).get('token')
     const candidate = typeof rawToken === 'string' ? rawToken.trim() : ''
-    if (!candidate) return
+    if (!candidate) {
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -258,25 +328,11 @@ export default function AdminStreams() {
           </button>
         )}
       </header>
-      <section aria-labelledby="destinations-title">
-        <h2 id="destinations-title">Destinations de diffusion</h2>
-        {token ? (
-          <>
-            <p className="stream-admin-muted">
-              {worker?.online ? 'Service de diffusion connecté.' : 'En attente du service de diffusion.'}
-            </p>
-            <div className="stream-admin-destinations">
-              {destinations.map((destination) => (
-                <DestinationForm
-                  key={destination.platform}
-                  destination={destination}
-                  token={token}
-                  encoderState={worker?.destinations[destination.platform]}
-                />
-              ))}
-            </div>
-          </>
-        ) : (
+      {token ? (
+        <AdminStreamsSection token={token} initialDestinations={destinations} />
+      ) : (
+        <section aria-labelledby="destinations-title">
+          <h2 id="destinations-title">Destinations de diffusion</h2>
           <form className="stream-admin-card stream-admin-login" onSubmit={signIn}>
             <fieldset disabled={busy}>
               <label>
@@ -285,10 +341,14 @@ export default function AdminStreams() {
               </label>
               <button type="submit">{busy ? 'Connexion…' : 'Se connecter'}</button>
             </fieldset>
-            {error && <p className="stream-admin-error" role="alert">{error}</p>}
+            {error && (
+              <p className="stream-admin-error" role="alert">
+                {error}
+              </p>
+            )}
           </form>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   )
 }
