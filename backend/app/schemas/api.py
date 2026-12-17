@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok", "degraded"]
+    db_ok: bool
+    adapters: dict[str, Any] = Field(default_factory=dict)
+    phase: str
+    active_game: str | None = None
+
+
+class LeaderboardEntry(BaseModel):
+    rank: int
+    id: int
+    platform: str
+    username: str
+    avatar_url: str | None = None
+    total_points: int
+    games_played: int
+    games_won: int
+    last_seen_at: datetime | None = None
+
+
+class LeaderboardResponse(BaseModel):
+    total: int
+    items: list[LeaderboardEntry] = Field(default_factory=list)
+
+
+class BadgeOut(BaseModel):
+    id: str
+    name: str
+    description: str
+
+
+class PlayerRecentMatch(BaseModel):
+    match_id: int
+    game_id: str
+    mode: str
+    winner_label: str
+    team: str | None = None
+    game_score: int
+    points_awarded: int
+    is_winner: bool
+    unranked: bool
+    ended_at: datetime
+
+
+class PlayerProfileResponse(BaseModel):
+    id: int
+    platform: str
+    platform_user_id: str
+    username: str
+    avatar_url: str | None = None
+    total_points: int
+    games_played: int
+    games_won: int
+    is_banned: bool
+    created_at: datetime
+    last_seen_at: datetime
+    rank: int
+    badges: list[BadgeOut] = Field(default_factory=list)
+    recent_matches: list[PlayerRecentMatch] = Field(default_factory=list)
+
+
+class MatchSummaryOut(BaseModel):
+    id: int
+    game_id: str
+    mode: str
+    winner_label: str
+    had_tiebreaker: bool
+    player_count: int
+    unranked: bool
+    started_at: datetime
+    ended_at: datetime
+    summary_json: dict[str, Any] | None = None
+
+
+class NextGameRequest(BaseModel):
+    game_id: str | None = None
+
+
+class RotationUpdateRequest(BaseModel):
+    pool: list[str] | None = None
+    queue: list[str] | None = None
+    target_player_count: int | None = Field(default=None, ge=0, le=500)
+
+
+class AnnounceRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=200)
+
+
+class AdapterConfigRequest(BaseModel):
+    enabled: bool
+    video_id: str | None = Field(default=None, max_length=128)
+    live_chat_id: str | None = Field(default=None, max_length=256)
+    handle: str | None = Field(default=None, max_length=128)
+    unique_id: str | None = Field(default=None, max_length=128)
+
+
+class SimulatorConfigRequest(BaseModel):
+    enabled: bool
+    count: int = Field(default=0, ge=0, le=200)
+    rate_per_sec: float = Field(default=1.0, ge=0.0, le=50.0)
+    unranked: bool = True
+
+
+class BanRequest(BaseModel):
+    platform: str = Field(min_length=1, max_length=20)
+    platform_user_id: str = Field(min_length=1, max_length=128)
+    banned: bool
+
+
+class BanEntryOut(BaseModel):
+    platform: str
+    platform_user_id: str
+    username: str | None = None

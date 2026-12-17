@@ -57,8 +57,10 @@ class ChatIngestionHub:
         self._tasks: dict[Platform, asyncio.Task[None]] = {}
         self._stop_events: dict[Platform, asyncio.Event] = {}
 
-    def ingest(self, event: NormalizedChatEvent) -> tuple[bool, str | None]:
-        """Sanitize, filter, deduplicate, rate-limit, and enqueue a chat event."""
+    def ingest(
+        self, event: NormalizedChatEvent, *, enqueue: bool = True
+    ) -> tuple[bool, str | None]:
+        """Sanitize, filter, deduplicate, rate-limit, and optionally enqueue a chat event."""
         clean_username = sanitize_username(event.username, max_len=24)
         clean_text = sanitize_text(event.text, max_len=200)
         if not clean_text:
@@ -85,7 +87,8 @@ class ChatIngestionHub:
         sanitized_event = event.model_copy(
             update={"username": clean_username, "text": clean_text}
         )
-        self.queue.put_nowait(sanitized_event)
+        if enqueue:
+            self.queue.put_nowait(sanitized_event)
         return True, None
 
     def set_banned(self, platform: Platform, platform_user_id: str, banned: bool) -> None:

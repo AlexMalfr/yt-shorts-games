@@ -5,7 +5,7 @@ from pydantic import SecretStr
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app import database, main, persistence
+from app import database, main
 from app.config import settings
 from app.models import StreamDestination
 
@@ -22,7 +22,7 @@ def stream_db(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{(tmp_path / 'streams.db').as_posix()}")
     sessions = sessionmaker(bind=engine)
     monkeypatch.setattr(main, "engine", engine)
-    for module in (database, main, persistence):
+    for module in (database, main):
         monkeypatch.setattr(module, "SessionLocal", sessions)
     monkeypatch.setattr(settings, "admin_token", SecretStr("test-admin-token"))
     monkeypatch.setattr(settings, "streamer_token", SecretStr("test-encoder-token"))

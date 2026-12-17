@@ -1,0 +1,391 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app import database, main
+from app.config import settings
+from app.models import Base, Match, MatchParticipant, Player
+
+AUTH = {"Authorization": "Bearer test-admin-token"}
+
+
+@pytest.fixture
+def api_db(tmp_path, monkeypatch):
+    engine = create_engine(
+        f"sqlite:///{(tmp_path / 'api_test.db').as_posix()}",
+        connect_args={"check_same_thread": False},
+    )
+    sessions = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr(main, "engine", engine)
+    monkeypatch.setattr(main, "SessionLocal", sessions)
+    monkeypatch.setattr(database, "SessionLocal", sessions)
+    monkeypatch.setattr(settings, "admin_token", SecretStr("test-admin-token"))
+    monkeypatch.setattr(settings, "chat_rate_limit_sec", 0.0)
+    Base.metadata.create_all(bind=engine)
+    yield sessions
+    engine.dispose()
+
+
+def _seed_leaderboard_data(sessions: sessionmaker) -> dict[str, int]:
+    now = datetime.now(timezone.utc)
+    with sessions() as db, db.begin():
+        alice = Player(
+            platform="youtube",
+            platform_user_id="yt-alice",
+            username="Alice",
+            total_points=250,
+            games_played=12,
+            games_won=5,
+            created_at=now - timedelta(days=10),
+            last_seen_at=now - timedelta(hours=1),
+        )
+        bob = Player(
+            platform="tiktok",
+            platform_user_id="tt-bob",
+            username="Bobby",
+            total_points=120,
+            games_played=4,
+            games_won=2,
+            created_at=now - timedelta(days=5),
+            last_seen_at=now - timedelta(days=3),
+        )
+        bot = Player(
+            platform="bot",
+            platform_user_id="bot-1",
+            username="Bot_1",
+            total_points=9999,
+            games_played=99,
+            games_won=99,
+        )
+        db.add_all([alice, bob, bot])
+        db.flush()
+
+        recent_match = Match(
+            game_id="tug_of_war",
+            mode="team",
+            winner_label="team_a",
+            had_tiebreaker=False,
+            player_count=2,
+            unranked=False,
+            started_at=now - timedelta(hours=2),
+            ended_at=now - timedelta(hours=1),
+            summary_json={"team_a": 10, "team_b": 4},
+        )
+        old_match = Match(
+            game_id="quick_guess",
+            mode="solo",
+            winner_label="tiktok:tt-bob",
+            had_tiebreaker=False,
+            player_count=2,
+            unranked=False,
+            started_at=now - timedelta(days=4),
+            ended_at=now - timedelta(days=3),
+            summary_json={"winner": "Bobby"},
+        )
+        ancient_match = Match(
+            game_id="tug_of_war",
+            mode="team",
+            winner_label="team_a",
+            had_tiebreaker=True,
+            player_count=2,
+            unranked=False,
+            started_at=now - timedelta(days=15),
+            ended_at=now - timedelta(days=15),
+            summary_json={},
+        )
+        db.add_all([recent_match, old_match, ancient_match])
+        db.flush()
+
+        db.add_all(
+            [
+                MatchParticipant(
+                    match_id=recent_match.id,
+                    player_id=alice.id,
+                    team="team_a",
+                    game_score=10,
+                    points_awarded=60,
+                    is_winner=True,
+                ),
+                MatchParticipant(
+                    match_id=recent_match.id,
+                    player_id=bob.id,
+                    team="team_b",
+                    game_score=4,
+                    points_awarded=10,
+                    is_winner=False,
+                ),
+                MatchParticipant(
+                    match_id=old_match.id,
+                    player_id=bob.id,
+                    team=None,
+                    game_score=50,
+                    points_awarded=110,
+                    is_winner=True,
+                ),
+                MatchParticipant(
+                    match_id=ancient_match.id,
+                    player_id=alice.id,
+                    team="team_a",
+                    game_score=8,
+                    points_awarded=60,
+                    is_winner=True,
+                ),
+            ]
+        )
+        return {"alice_id": alice.id, "bob_id": bob.id, "bot_id": bot.id}
+
+
+def test_health_and_legacy_commands_removed(api_db):
+    with TestClient(main.app) as client:
+        res = client.get("/api/health")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "ok"
+        assert body["db_ok"] is True
+        assert "youtube" in body["adapters"]
+        assert "tiktok" in body["adapters"]
+        assert body["phase"] == "INTERMISSION"
+        assert body["active_game"] is None
+
+        # Legacy POST /api/commands must be retired
+        assert client.post("/api/commands", json={"username": "x", "text": "!p A1"}).status_code == 404
+
+
+def test_leaderboard_periods_pagination_search_and_excludes_bots(api_db):
+    _seed_leaderboard_data(api_db)
+    with TestClient(main.app) as client:
+        # All-time excludes bot
+        res = client.get("/api/leaderboard?period=all&limit=10&offset=0")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["total"] == 2
+        assert [item["username"] for item in data["items"]] == ["Alice", "Bobby"]
+        assert data["items"][0]["rank"] == 1
+        assert data["items"][1]["rank"] == 2
+
+        # Pagination + search
+        search = client.get("/api/leaderboard?period=all&q=bob").json()
+        assert search["total"] == 1
+        assert search["items"][0]["username"] == "Bobby"
+
+        paged = client.get("/api/leaderboard?period=all&limit=1&offset=1").json()
+        assert paged["total"] == 2
+        assert len(paged["items"]) == 1
+        assert paged["items"][0]["username"] == "Bobby"
+
+        # Daily (last 24h): Alice=60, Bobby=10
+        daily = client.get("/api/leaderboard?period=daily").json()
+        assert daily["total"] == 2
+        assert daily["items"][0]["username"] == "Alice"
+        assert daily["items"][0]["total_points"] == 60
+        assert daily["items"][1]["total_points"] == 10
+
+        # Weekly (last 7d): Bobby=120, Alice=60
+        weekly = client.get("/api/leaderboard?period=weekly").json()
+        assert weekly["total"] == 2
+        assert weekly["items"][0]["username"] == "Bobby"
+        assert weekly["items"][0]["total_points"] == 120
+
+
+def test_player_profile_and_matches(api_db):
+    ids = _seed_leaderboard_data(api_db)
+    with TestClient(main.app) as client:
+        assert client.get("/api/players/999999").status_code == 404
+        assert client.get(f"/api/players/{ids['bot_id']}").status_code == 404
+
+        res = client.get(f"/api/players/{ids['alice_id']}")
+        assert res.status_code == 200
+        profile = res.json()
+        assert profile["username"] == "Alice"
+        assert profile["rank"] == 1
+        badge_ids = {b["id"] for b in profile["badges"]}
+        assert "first_win" in badge_ids
+        assert "veteran_10" in badge_ids
+        assert "top_10" in badge_ids
+        assert len(profile["recent_matches"]) == 2
+
+        matches = client.get("/api/matches?limit=2").json()
+        assert len(matches) == 2
+        assert matches[0]["game_id"] == "tug_of_war"
+
+
+def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
+    with TestClient(main.app) as client:
+        # 401 when missing or wrong token
+        assert client.get("/api/admin/status").status_code == 401
+        assert (
+            client.get("/api/admin/status", headers={"Authorization": "Bearer wrong"}).status_code
+            == 401
+        )
+
+        # 503 when ADMIN_TOKEN is unset
+        monkeypatch.setattr(settings, "admin_token", None)
+        assert client.get("/api/admin/status", headers=AUTH).status_code == 503
+        monkeypatch.setattr(settings, "admin_token", SecretStr("test-admin-token"))
+
+        # Status + Cache-Control: no-store
+        status_res = client.get("/api/admin/status", headers=AUTH)
+        assert status_res.status_code == 200
+        assert status_res.headers["Cache-Control"] == "no-store"
+        assert status_res.json()["phase"] == "INTERMISSION"
+
+        # Rotation
+        rot = client.put(
+            "/api/admin/rotation",
+            headers=AUTH,
+            json={"pool": ["tug_of_war", "quick_guess"], "queue": ["quick_guess"], "target_player_count": 4},
+        )
+        assert rot.status_code == 200
+        assert rot.headers["Cache-Control"] == "no-store"
+        assert rot.json()["queue"] == ["quick_guess"]
+        assert rot.json()["target_player_count"] == 4
+
+        # Next game
+        nxt = client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "tug_of_war"})
+        assert nxt.status_code == 200
+        assert nxt.json()["game_id"] == "tug_of_war"
+        assert nxt.json()["phase"] == "PLAYING"
+
+        # Announce
+        ann = client.post("/api/admin/announce", headers=AUTH, json={"message": "Hello Stream!"})
+        assert ann.status_code == 200
+
+        # Simulator
+        sim = client.post(
+            "/api/admin/simulator",
+            headers=AUTH,
+            json={"enabled": True, "count": 5, "rate_per_sec": 2.0, "unranked": True},
+        )
+        assert sim.status_code == 200
+        assert sim.json()["enabled"] is True
+        assert sim.json()["count"] == 5
+        sim_off = client.post(
+            "/api/admin/simulator",
+            headers=AUTH,
+            json={"enabled": False, "count": 0, "rate_per_sec": 1.0, "unranked": True},
+        )
+        assert sim_off.status_code == 200
+        assert sim_off.json()["enabled"] is False
+
+        # Ban & bans list
+        ban_res = client.post(
+            "/api/admin/ban",
+            headers=AUTH,
+            json={"platform": "youtube", "platform_user_id": "bad-user", "banned": True},
+        )
+        assert ban_res.status_code == 200
+        bans = client.get("/api/admin/bans", headers=AUTH)
+        assert bans.status_code == 200
+        assert any(
+            b["platform"] == "youtube" and b["platform_user_id"] == "bad-user"
+            for b in bans.json()
+        )
+
+        # Adapter hot-swap (disable / enable)
+        ad_res = client.put(
+            "/api/admin/adapters/youtube",
+            headers=AUTH,
+            json={"enabled": False},
+        )
+        assert ad_res.status_code == 200
+        assert ad_res.json()["state"] == "stopped"
+
+        # Tiebreaker
+        tb = client.post("/api/admin/tiebreaker", headers=AUTH)
+        assert tb.status_code == 200
+        assert tb.json()["phase"] == "TIEBREAKER"
+
+
+def test_ws_stream_and_ws_play_resilience_and_reconnect(api_db):
+    with TestClient(main.app) as client:
+        # /ws/stream receives initial state_update immediately
+        with client.websocket_connect("/ws/stream") as ws_stream:
+            initial = ws_stream.receive_json()
+            assert initial["type"] == "state_update"
+            assert initial["phase"] == "INTERMISSION"
+            assert initial["me"] is None
+
+        # /ws/play: pre-hello, malformed JSON, >200 char chat, hello -> ready -> chat, reconnect
+        with client.websocket_connect("/ws/play") as ws_play:
+            # Message before hello -> clean feedback, no disconnect
+            ws_play.send_json({"type": "ready"})
+            fb = ws_play.receive_json()
+            assert fb["type"] == "action_feedback"
+            assert fb["accepted"] is False
+
+            # Malformed JSON -> clean feedback, no disconnect
+            ws_play.send_text("{not-valid-json")
+            fb_bad = ws_play.receive_json()
+            assert fb_bad["type"] == "action_feedback"
+            assert fb_bad["accepted"] is False
+
+            # Hello
+            ws_play.send_json(
+                {
+                    "type": "hello",
+                    "session_id": "sess-123",
+                    "username": "Julien",
+                    "avatar_seed": "seed-1",
+                }
+            )
+            state = ws_play.receive_json()
+            assert state["type"] == "state_update"
+            assert state["me"]["player_key"] == "web:sess-123"
+            assert state["me"]["username"] == "Julien"
+
+            # Ready during intermission
+            ws_play.send_json({"type": "ready"})
+            fb_ready = ws_play.receive_json()
+            assert fb_ready["type"] == "action_feedback"
+            assert fb_ready["accepted"] is True
+
+            # >200 char chat -> rejected cleanly without crashing
+            ws_play.send_json({"type": "chat", "text": "x" * 201})
+            fb_long = ws_play.receive_json()
+            assert fb_long["type"] == "action_feedback"
+            assert fb_long["accepted"] is False
+
+        # Start tug_of_war so player gets a team and can score
+        client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "tug_of_war"}).raise_for_status()
+
+        with client.websocket_connect("/ws/play") as ws_play:
+            ws_play.send_json(
+                {
+                    "type": "hello",
+                    "session_id": "sess-123",
+                    "username": "Julien",
+                    "avatar_seed": "seed-1",
+                }
+            )
+            state1 = ws_play.receive_json()
+            assert state1["phase"] == "PLAYING"
+            assigned_team = state1["me"]["team"]
+            assert assigned_team in ("team_a", "team_b")
+
+            # Send valid game command
+            ws_play.send_json({"type": "chat", "text": "!pull"})
+            fb_cmd = ws_play.receive_json()
+            assert fb_cmd["type"] == "action_feedback"
+            assert fb_cmd["accepted"] is True
+
+        # Simulate match score recorded on orchestrator and reconnect with same session_id
+        main.app.state.orchestrator._player_scores["web:sess-123"] = 42
+
+        with client.websocket_connect("/ws/play") as ws_play2:
+            ws_play2.send_json(
+                {
+                    "type": "hello",
+                    "session_id": "sess-123",
+                    "username": "Julien",
+                    "avatar_seed": "seed-1",
+                }
+            )
+            state2 = ws_play2.receive_json()
+            assert state2["me"]["team"] == assigned_team
+            assert state2["me"]["score_in_match"] == 42

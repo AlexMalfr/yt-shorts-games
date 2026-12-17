@@ -5,7 +5,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
-    Float,
     ForeignKey,
     Index,
     Integer,
@@ -86,21 +85,6 @@ class MatchParticipant(Base):
 
     match: Mapped["Match"] = relationship(back_populates="participants")
     player: Mapped["Player"] = relationship(back_populates="participations")
-
-
-# Temporary legacy model kept until persistence.py is retired in Task 6.
-class Round(Base):
-    """One finished round (manche)."""
-
-    __tablename__ = "rounds"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    ended_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    duration: Mapped[float] = mapped_column(Float)
-    plant_score: Mapped[int] = mapped_column(Integer)
-    zombie_score: Mapped[int] = mapped_column(Integer)
-    winner: Mapped[str] = mapped_column(String(10))  # plants | zombies | draw
-    mvp: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class StreamDestination(Base):
