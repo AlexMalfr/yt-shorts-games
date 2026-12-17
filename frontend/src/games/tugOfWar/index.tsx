@@ -117,15 +117,15 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
       const delta = targetPos - lastTargetPos;
       if (Math.abs(delta) > 0.05) {
         pulse = 1;
-        const ratio = (targetPos + 100) / 200;
-        const markerX = 90 + (STAGE_SIZE - 180) * ratio;
+        const teamARatio = clamp((100 - targetPos) / 200, 0, 1);
+        const markerX = 90 + (STAGE_SIZE - 180) * teamARatio;
         const sparkColor =
           delta < 0
             ? frame.teams?.team_a.color_hex || HYPER_ARCADE_THEME.teamA
             : frame.teams?.team_b.color_hex || HYPER_ARCADE_THEME.teamB;
 
         for (let idx = 0; idx < 8; idx += 1) {
-          const angle = (Math.PI * 2 * idx) / 8 + (delta < 0 ? Math.PI : 0);
+          const angle = (Math.PI * 2 * idx) / 8 + (delta < 0 ? 0 : Math.PI);
           const speed = 130 + (idx % 3) * 65;
           sparks.push({
             x: markerX,
@@ -250,8 +250,8 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
       const barY = 468;
       const barW = STAGE_SIZE - 180;
       const barH = 82;
-      const ratio = clamp((displayPos + 100) / 200, 0, 1);
-      const markerX = barX + barW * ratio;
+      const teamARatio = clamp((100 - displayPos) / 200, 0, 1);
+      const markerX = barX + barW * teamARatio;
 
       const ropeY = 398;
       ctx.save();
@@ -270,7 +270,7 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
       ctx.lineTo(barX + barW + 18, ropeY);
       ctx.stroke();
 
-      const ropeShift = (displayPos / 100) * 180;
+      const ropeShift = -(displayPos / 100) * 180;
       ctx.strokeStyle = '#A16207';
       ctx.lineWidth = 5;
       for (let rx = barX; rx <= barX + barW; rx += 28) {
@@ -302,9 +302,9 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
       ctx.clip();
 
       ctx.fillStyle = teamAColor;
-      ctx.fillRect(barX, barY, barW * ratio, barH);
+      ctx.fillRect(barX, barY, barW * teamARatio, barH);
       ctx.fillStyle = teamBColor;
-      ctx.fillRect(barX + barW * ratio, barY, barW * (1 - ratio), barH);
+      ctx.fillRect(barX + barW * teamARatio, barY, barW * (1 - teamARatio), barH);
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.fillRect(barX, barY, barW, 18);
