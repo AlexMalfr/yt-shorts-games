@@ -72,6 +72,7 @@ function getPhaseClass(phase: Phase): string {
 function resolveWinnerLabel(
   winnerLabel: string | null,
   teams: TeamsPayload | null,
+  awardsMap: Record<string, unknown> | null,
 ): string {
   if (!winnerLabel) {
     return 'Manche terminée !';
@@ -85,7 +86,9 @@ function resolveWinnerLabel(
   if (winnerLabel === 'team_b') {
     return `Victoire : ${teams?.team_b.name ?? 'Équipe B'}`;
   }
-  return `Vainqueur : ${winnerLabel}`;
+  const winnerAward = asRecord(awardsMap?.[winnerLabel]);
+  const winnerUsername = asString(winnerAward?.['username']);
+  return `Vainqueur : ${winnerUsername ?? winnerLabel}`;
 }
 
 export function PlayPage() {
@@ -289,7 +292,7 @@ export function PlayPage() {
           {phase === 'RESULTS' ? (
             <section className={[styles['card'], styles['resultsCard']].join(' ')}>
               <div className={styles['winnerBanner']}>
-                {resolveWinnerLabel(winnerLabel, teams)}
+                {resolveWinnerLabel(winnerLabel, teams, awardsMap)}
               </div>
               <div className={styles['statsGrid']}>
                 <div className={styles['statTile']}>
