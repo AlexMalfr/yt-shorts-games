@@ -448,6 +448,8 @@
   gap: 7px;
   max-height: 220px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-elevated) var(--bg);
 }
 
 .feedItem {

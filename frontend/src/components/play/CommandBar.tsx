@@ -192,7 +192,7 @@ export function CommandBar({
             disabled={!connected || disabled}
             placeholder={
               connected
-                ? 'Tape une commande (!...) ou un message...'
+                ? 'Commande (!...) ou message...'
                 : 'Connexion au serveur...'
             }
             aria-label="Message ou commande"

@@ -423,11 +423,17 @@ export class StreamHudRenderer {
         : phaseKey === 'RESULTS'
           ? 'RÉSULTATS'
           : phaseKey === 'TIEBREAKER'
-            ? 'TIE-BREAKER'
+            ? 'DUEL'
             : phaseKey === 'CONNECTING'
               ? 'CONNEXION'
-              : 'INTERMISSION';
-    const titleText = st?.game?.name ?? (phaseKey === 'INTERMISSION' ? 'PROCHAIN JEU' : phaseLabel);
+              : 'LOBBY';
+    const titleText =
+      st?.game?.name ??
+      (phaseKey === 'INTERMISSION'
+        ? 'PROCHAIN JEU'
+        : phaseKey === 'RESULTS'
+          ? 'FIN DE MANCHE'
+          : phaseLabel);
     const titleW = 460;
     drawArcadeBox(ctx, HUD_LEFT, rowY, titleW, rowH, {
       fill: HYPER_ARCADE_THEME.surface,
