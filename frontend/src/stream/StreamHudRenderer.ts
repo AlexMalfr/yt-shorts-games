@@ -1,4 +1,3 @@
-import QRCode from 'qrcode';
 import {
   drawPlayerAvatar,
   HYPER_ARCADE_THEME,
@@ -232,7 +231,6 @@ export class StreamHudRenderer {
   private activeRenderer: GameCanvasRenderer | null = null;
   private lastRenderMs = 0;
   private fontsReady = false;
-  private qrCanvas: HTMLCanvasElement | null = null;
   private confetti: ConfettiPiece[] = buildConfetti();
   private lastPhase: string | null = null;
   private disposed = false;
@@ -252,8 +250,6 @@ export class StreamHudRenderer {
         return undefined;
       });
     }
-
-    this.initQrCode();
   }
 
   public setState(nextState: StateUpdatePayload | null): void {
@@ -349,33 +345,6 @@ export class StreamHudRenderer {
     this.activeRenderer?.dispose?.();
     this.activeRenderer = null;
     this.activeGameId = null;
-    this.qrCanvas = null;
-  }
-
-  private initQrCode(): void {
-    if (typeof document === 'undefined' || typeof window === 'undefined') {
-      return;
-    }
-    const playUrl = `${window.location.origin}/play`;
-    const offscreen = document.createElement('canvas');
-    void QRCode.toCanvas(offscreen, playUrl, {
-      width: 172,
-      margin: 1,
-      errorCorrectionLevel: 'M',
-      color: {
-        dark: HYPER_ARCADE_THEME.onBright,
-        light: HYPER_ARCADE_THEME.text,
-      },
-    })
-      .then(() => {
-        if (!this.disposed) {
-          this.qrCanvas = offscreen;
-        }
-        return undefined;
-      })
-      .catch(() => {
-        // Fallback handled in drawBottomHud
-      });
   }
 
   private displayFont(sizePx: number): string {
@@ -1284,18 +1253,13 @@ export class StreamHudRenderer {
   private drawBottomHud(ctx: CanvasRenderingContext2D): void {
     const st = this.state;
     const topY = BOTTOM_HUD_TOP + 16; // 1456
-    const feedBoxW = 660;
-    const qrX = HUD_LEFT + feedBoxW + 18; // 710
-    const qrW = HUD_LEFT + HUD_WIDTH - qrX; // 250px (ends at 960, 120px right margin clear)
+    const feedBoxW = HUD_WIDTH; // 928px (keeps 120px right safe margin)
 
-    // 1. Commands help strip (y = 1456..1512)
+    // 1. Commands help strip (y = 1456..1510)
     this.drawCommandsStrip(ctx, st, HUD_LEFT, topY, feedBoxW, 54);
 
     // 2. Recent feed box (y = 1522..1704)
     this.drawRecentFeed(ctx, st?.recent_feed ?? [], HUD_LEFT, topY + 66, feedBoxW, 182);
-
-    // 3. QR Code card for /play (y = 1456..1704)
-    this.drawQrCard(ctx, qrX, topY, qrW, 248);
   }
 
   private drawCommandsStrip(
@@ -1424,53 +1388,5 @@ export class StreamHudRenderer {
         ctx.fillText(truncateText(ctx, item.text, remainingW), textStart, rowY + 24);
       }
     }
-  }
-
-  private drawQrCard(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-  ): void {
-    drawArcadeBox(ctx, x, y, width, height, {
-      fill: HYPER_ARCADE_THEME.surface,
-      radius: 18,
-      borderWidth: 4,
-      shadowOffset: 5,
-    });
-
-    const qrBoxSize = 176;
-    const qrX = x + Math.round((width - qrBoxSize) / 2);
-    const qrY = y + 14;
-
-    drawArcadeBox(ctx, qrX, qrY, qrBoxSize, qrBoxSize, {
-      fill: HYPER_ARCADE_THEME.text,
-      radius: 12,
-      borderWidth: 3,
-      shadowOffset: 0,
-    });
-
-    if (this.qrCanvas) {
-      ctx.drawImage(this.qrCanvas, qrX + 2, qrY + 2, qrBoxSize - 4, qrBoxSize - 4);
-    } else {
-      ctx.fillStyle = HYPER_ARCADE_THEME.onBright;
-      ctx.font = this.bodyFont(800, 20);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('QR /PLAY', qrX + qrBoxSize / 2, qrY + qrBoxSize / 2);
-    }
-
-    drawArcadeBox(ctx, x + 16, y + 198, width - 32, 36, {
-      fill: HYPER_ARCADE_THEME.primary,
-      radius: 10,
-      borderWidth: 2,
-      shadowOffset: 0,
-    });
-    ctx.fillStyle = HYPER_ARCADE_THEME.onBright;
-    ctx.font = this.bodyFont(800, 18);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('JOUER SUR /PLAY', x + width / 2, y + 216);
   }
 }
