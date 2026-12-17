@@ -359,7 +359,7 @@ export class StreamHudRenderer {
 
   private drawBackdrop(ctx: CanvasRenderingContext2D, nowSec: number): void {
     const phase = this.state?.phase ?? 'INTERMISSION';
-    const primaryGlow =
+    const accentA =
       phase === 'TIEBREAKER'
         ? HYPER_ARCADE_THEME.warning
         : phase === 'RESULTS'
@@ -367,118 +367,148 @@ export class StreamHudRenderer {
           : phase === 'INTERMISSION'
             ? HYPER_ARCADE_THEME.brand
             : HYPER_ARCADE_THEME.teamA;
-    const secondaryGlow =
+    const accentB =
       phase === 'TIEBREAKER'
-        ? HYPER_ARCADE_THEME.brand
+        ? HYPER_ARCADE_THEME.teamB
         : phase === 'RESULTS'
           ? HYPER_ARCADE_THEME.primary
           : HYPER_ARCADE_THEME.teamB;
 
-    // 1. Vivid Hyper Arcade electric gradient base
+    // 1. Clean rich gradient base
     const baseGrad = ctx.createLinearGradient(0, 0, STREAM_WIDTH, STREAM_HEIGHT);
-    baseGrad.addColorStop(0, '#1F3DFF');
-    baseGrad.addColorStop(0.28, '#6A1BFF');
-    baseGrad.addColorStop(0.7, '#9D176E');
-    baseGrad.addColorStop(1, '#1256A6');
+    baseGrad.addColorStop(0, '#16296B');
+    baseGrad.addColorStop(0.5, '#2A1863');
+    baseGrad.addColorStop(1, '#102B5C');
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, STREAM_WIDTH, STREAM_HEIGHT);
 
-    // 2. Orbiting radial neon blooms in Top & Bottom HUD zones
-    const topOrbX = STREAM_WIDTH * 0.5 + Math.sin(nowSec * 0.55) * 280;
-    const topOrbY = 180 + Math.cos(nowSec * 0.4) * 70;
-    const topBloom = ctx.createRadialGradient(topOrbX, topOrbY, 20, topOrbX, topOrbY, 460);
-    topBloom.addColorStop(0, `${primaryGlow}AA`);
-    topBloom.addColorStop(0.55, `${primaryGlow}44`);
-    topBloom.addColorStop(1, 'rgba(31, 61, 255, 0)');
-    ctx.fillStyle = topBloom;
-    ctx.fillRect(0, 0, STREAM_WIDTH, STAGE_TOP + 40);
-
-    const botOrbX = STREAM_WIDTH * 0.5 + Math.cos(nowSec * 0.48) * 260;
-    const botOrbY = BOTTOM_HUD_TOP + 220 + Math.sin(nowSec * 0.6) * 65;
-    const botBloom = ctx.createRadialGradient(botOrbX, botOrbY, 20, botOrbX, botOrbY, 480);
-    botBloom.addColorStop(0, `${secondaryGlow}AA`);
-    botBloom.addColorStop(0.55, `${secondaryGlow}44`);
-    botBloom.addColorStop(1, 'rgba(18, 86, 166, 0)');
-    ctx.fillStyle = botBloom;
-    ctx.fillRect(0, BOTTOM_HUD_TOP - 40, STREAM_WIDTH, STREAM_HEIGHT - BOTTOM_HUD_TOP + 40);
-
-    // 3. Scrolling diagonal pop-art stripes
-    ctx.save();
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = primaryGlow;
-    const stripePeriod = 140;
-    const stripeOffset = (nowSec * 36) % stripePeriod;
-    for (let x = -STREAM_HEIGHT; x < STREAM_WIDTH + STREAM_HEIGHT; x += stripePeriod) {
-      ctx.beginPath();
-      ctx.moveTo(x + stripeOffset, 0);
-      ctx.lineTo(x + stripeOffset + 52, 0);
-      ctx.lineTo(x + stripeOffset + 52 - 220, STREAM_HEIGHT);
-      ctx.lineTo(x + stripeOffset - 220, STREAM_HEIGHT);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 4. Scrolling arcade neon grid
-    ctx.save();
-    ctx.strokeStyle = 'rgba(0, 239, 255, 0.2)';
-    ctx.lineWidth = 2;
-    const step = 54;
-    const shiftX = (nowSec * 14) % step;
-    const shiftY = (nowSec * 22) % step;
-    for (let x = shiftX; x <= STREAM_WIDTH; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, STREAM_HEIGHT);
-      ctx.stroke();
-    }
-    for (let y = shiftY; y <= STREAM_HEIGHT; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(STREAM_WIDTH, y);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 5. Floating pop arcade shapes in top & bottom HUD bands
-    const shapes = [
-      { baseX: 110, y: 54, r: 16, speed: 42, color: HYPER_ARCADE_THEME.primary, kind: 'diamond' as const },
-      { baseX: 410, y: 318, r: 13, speed: -34, color: HYPER_ARCADE_THEME.score, kind: 'circle' as const },
-      { baseX: 780, y: 48, r: 18, speed: 30, color: HYPER_ARCADE_THEME.teamB, kind: 'circle' as const },
-      { baseX: 980, y: 332, r: 14, speed: -46, color: HYPER_ARCADE_THEME.teamA, kind: 'diamond' as const },
-      { baseX: 160, y: 1768, r: 17, speed: 38, color: HYPER_ARCADE_THEME.teamA, kind: 'diamond' as const },
-      { baseX: 520, y: 1846, r: 15, speed: -32, color: HYPER_ARCADE_THEME.primary, kind: 'circle' as const },
-      { baseX: 840, y: 1782, r: 18, speed: 28, color: HYPER_ARCADE_THEME.score, kind: 'diamond' as const },
+    // 2. Huge drifting colorful geometric shapes (clean pop-arcade motion)
+    const bigShapes = [
+      {
+        cx: 180,
+        cy: 150,
+        ampX: 160,
+        ampY: 55,
+        fx: 0.28,
+        fy: 0.21,
+        rotSpeed: 0.18,
+        size: 260,
+        color: accentA,
+        alpha: 0.42,
+        kind: 'circle' as const,
+      },
+      {
+        cx: 880,
+        cy: 120,
+        ampX: 140,
+        ampY: 60,
+        fx: 0.22,
+        fy: 0.31,
+        rotSpeed: -0.24,
+        size: 290,
+        color: accentB,
+        alpha: 0.38,
+        kind: 'roundedSquare' as const,
+      },
+      {
+        cx: 540,
+        cy: 290,
+        ampX: 240,
+        ampY: 45,
+        fx: 0.19,
+        fy: 0.26,
+        rotSpeed: 0.22,
+        size: 220,
+        color: HYPER_ARCADE_THEME.score,
+        alpha: 0.34,
+        kind: 'triangle' as const,
+      },
+      {
+        cx: 220,
+        cy: 1620,
+        ampX: 190,
+        ampY: 70,
+        fx: 0.24,
+        fy: 0.18,
+        rotSpeed: -0.2,
+        size: 310,
+        color: HYPER_ARCADE_THEME.primary,
+        alpha: 0.34,
+        kind: 'pill' as const,
+      },
+      {
+        cx: 840,
+        cy: 1660,
+        ampX: 170,
+        ampY: 80,
+        fx: 0.27,
+        fy: 0.23,
+        rotSpeed: 0.16,
+        size: 340,
+        color: accentB,
+        alpha: 0.4,
+        kind: 'circle' as const,
+      },
+      {
+        cx: 520,
+        cy: 1840,
+        ampX: 260,
+        ampY: 50,
+        fx: 0.21,
+        fy: 0.29,
+        rotSpeed: -0.25,
+        size: 250,
+        color: accentA,
+        alpha: 0.38,
+        kind: 'roundedSquare' as const,
+      },
+      {
+        cx: 960,
+        cy: 1470,
+        ampX: 130,
+        ampY: 60,
+        fx: 0.32,
+        fy: 0.2,
+        rotSpeed: 0.28,
+        size: 200,
+        color: HYPER_ARCADE_THEME.warning,
+        alpha: 0.36,
+        kind: 'triangle' as const,
+      },
     ];
-    for (let i = 0; i < shapes.length; i += 1) {
-      const sh = shapes[i];
+
+    for (let i = 0; i < bigShapes.length; i += 1) {
+      const sh = bigShapes[i];
       if (!sh) {
         continue;
       }
-      const rawX = (sh.baseX + nowSec * sh.speed) % (STREAM_WIDTH + 80);
-      const sx = rawX < -40 ? rawX + STREAM_WIDTH + 80 : rawX;
-      const sy = sh.y + Math.sin(nowSec * 1.8 + i) * 10;
+      const x = sh.cx + Math.sin(nowSec * sh.fx + i * 1.4) * sh.ampX;
+      const y = sh.cy + Math.cos(nowSec * sh.fy + i * 0.9) * sh.ampY;
       ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(nowSec * 0.9 + i);
-      ctx.globalAlpha = 0.72;
+      ctx.translate(x, y);
+      ctx.rotate(nowSec * sh.rotSpeed + i);
+      ctx.globalAlpha = sh.alpha;
       ctx.fillStyle = sh.color;
-      ctx.strokeStyle = HYPER_ARCADE_THEME.borderArcade;
-      ctx.lineWidth = 3;
+
+      const half = sh.size / 2;
       if (sh.kind === 'circle') {
         ctx.beginPath();
-        ctx.arc(0, 0, sh.r, 0, Math.PI * 2);
+        ctx.arc(0, 0, half, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
+      } else if (sh.kind === 'roundedSquare') {
+        traceRoundedRect(ctx, -half, -half, sh.size, sh.size, sh.size * 0.26);
+        ctx.fill();
+      } else if (sh.kind === 'pill') {
+        const h = sh.size * 0.56;
+        traceRoundedRect(ctx, -half, -h / 2, sh.size, h, h / 2);
+        ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.moveTo(0, -sh.r);
-        ctx.lineTo(sh.r, 0);
-        ctx.lineTo(0, sh.r);
-        ctx.lineTo(-sh.r, 0);
+        ctx.moveTo(0, -half);
+        ctx.lineTo(half * 0.92, half * 0.78);
+        ctx.lineTo(-half * 0.92, half * 0.78);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
       }
       ctx.restore();
     }
