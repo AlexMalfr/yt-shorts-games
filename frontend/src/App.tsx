@@ -1,12 +1,17 @@
 import { useState } from 'react'
+import './App.css'
 import AdminStreams from './components/AdminStreams'
 import ChatSimulator from './components/ChatSimulator'
 import StreamCanvas from './components/StreamCanvas'
-import './App.css'
+import type { GameCatalog, GameSnapshot } from './types/game'
 
-function GamePreview({ clean }) {
-  const [stats, setStats] = useState(null)
-  const [catalog, setCatalog] = useState(null)
+interface GamePreviewProps {
+  clean: boolean
+}
+
+function GamePreview({ clean }: GamePreviewProps) {
+  const [stats, setStats] = useState<GameSnapshot | null>(null)
+  const [catalog, setCatalog] = useState<GameCatalog | null>(null)
 
   return (
     <div className={clean ? 'app clean' : 'app'}>

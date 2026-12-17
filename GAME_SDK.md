@@ -1,18 +1,18 @@
 # GAME_SDK.md — API & Contrats des Mini-Jeux
 
 > **Objectif** : Spécifier l'interface complète (backend Python + frontend TypeScript) permettant de développer, enregistrer et tester un mini-jeu autonome pour la plateforme `yt-shorts-games` sans modifier le moteur principal (`SessionOrchestrator`).  
-> **Architecture globale** : Voir [DESIGN.md](file:///home/julien/source/polytech/yt-shorts-games/DESIGN.md) et [PRODUCT.md](file:///home/julien/source/polytech/yt-shorts-games/PRODUCT.md).
+> **Architecture globale** : Voir [DESIGN.md](DESIGN.md) et [PRODUCT.md](PRODUCT.md).
 
 ---
 
 ## 1. Principes du SDK
 
-1. **Un mini-jeu = 1 module Python + 1 composant React (`.tsx`)**, reliés par un `game_id` unique (ex. `"pvz"`, `"quiz"`).
+1. **Un mini-jeu = 1 module Python + 1 module client TypeScript** (moteur de rendu **Canvas 2D** partagé + panneau de contrôles React `/play` optionnel), reliés par un `game_id` unique (ex. `"pvz"`, `"quiz"`).
 2. **Modèle d'exécution hybride déterministe** :
    - `async def setup(ctx)` est appelé **une fois** avant le début de la manche (pendant l'intermission) pour charger des données externes (ex. questions de quiz depuis la DB).
    - Tous les hooks temps réel (`on_start`, `on_player_join`, `on_tick`, handlers `@command`, `@fallback_handler`, `get_public_state`, `get_player_state`, `get_results`) sont **strictement synchrones** : état pur en mémoire, zéro race condition, testable unitairement sans `asyncio`.
 3. **Commandes déclaratives** : Les commandes sont déclarées par décorateur `@command(...)` sur les méthodes du `GameModule`. Le routeur de la plateforme gère automatiquement le matching, les vérifications d'équipe, le cooldown par commande, le parsing/typage des arguments et la génération de l'aide affichée sur `/stream` et `/play`.
-4. **Même commande pour Chat et `/play`** : Un clic dans le composant React sur `/play` appelle `onCommand("!plant B2")` (ou `sendAction("plant", "B2")`), qui passe dans exactement le même routeur de commandes que les messages YouTube/Twitch/TikTok.
+4. **Même commande pour Chat et `/play`** : Un clic direct sur le plateau Canvas (`onPointerDown`) ou sur les contrôles React `/play` (`Controls`) appelle `onCommand("!plant B2")`, qui passe dans exactement le même routeur de commandes que les messages YouTube et TikTok.
 
 ---
 
@@ -249,9 +249,13 @@ Avant d'invoquer le handler d'une `@command`, le `CommandRouter` exécute dans l
 
 ## 4. Types Frontend (TypeScript strict)
 
-Emplacement cible : `frontend/src/sdk/types.ts` et `frontend/src/sdk/registry.ts`.
+Emplacement cible : `frontend/src/sdk/types.ts`, `frontend/src/sdk/registry.ts` et `frontend/src/sdk/canvas.ts`.
 
 ```ts
+import type { ComponentType } from "react";
+
+export const STAGE_SIZE = 1080; // Espace de coordonnées virtuel 1:1 (0..1080)
+
 export type Phase = "INTERMISSION" | "PLAYING" | "TIEBREAKER" | "RESULTS";
 export type Platform = "youtube" | "tiktok" | "twitch" | "web" | "bot";
 export type TeamId = "team_a" | "team_b";
@@ -332,8 +336,8 @@ export interface StateUpdatePayload<
   me?: MeState<TPlayerState>;           // Présent uniquement sur /ws/play
 }
 
-/** Props reçues par tout composant React de mini-jeu monté dans le carré central 1:1. */
-export interface GameStageProps<
+/** Frame courante passée au moteur Canvas 2D à chaque animation frame. */
+export interface GameRenderFrame<
   TGameState = Record<string, unknown>,
   TPlayerState = Record<string, unknown>,
 > {
@@ -343,39 +347,91 @@ export interface GameStageProps<
   timeLeft: number;
   phase: Phase;
   isStreamView: boolean;
+  me?: MeState<TPlayerState>; // Défini uniquement sur /play
+  nowSec: number;             // Horloge locale monotone (animations)
+  dt: number;                 // Delta temps en secondes (borné à 0.1 s)
+}
+
+/** Moteur de rendu Canvas 2D partagé entre /stream (passif) et /play. */
+export interface GameCanvasRenderer<
+  TGameState = Record<string, unknown>,
+  TPlayerState = Record<string, unknown>,
+> {
+  /** Optionnel : réagir à chaque state_update WebSocket (particules, flashs, interpolation). */
+  onState?(frame: Omit<GameRenderFrame<TGameState, TPlayerState>, "dt">): void;
+  /** Dessine le plateau dans un carré (0, 0) → (1080, 1080) déjà clippé et translaté par la plateforme. */
+  render(ctx: CanvasRenderingContext2D, frame: GameRenderFrame<TGameState, TPlayerState>): void;
+  /** Optionnel (/play uniquement) : clic ou tap direct sur le plateau en coordonnées 0..1080. */
+  onPointerDown?(
+    x: number,
+    y: number,
+    frame: GameRenderFrame<TGameState, TPlayerState>,
+    onCommand: (rawCommand: string) => void,
+  ): void;
+  /** Optionnel : libère d'éventuelles ressources au changement de jeu. */
+  dispose?(): void;
+}
+
+/** Props du panneau de contrôles React affiché uniquement sur /play (à côté ou sous le canvas). */
+export interface GameControlsProps<
+  TGameState = Record<string, unknown>,
+  TPlayerState = Record<string, unknown>,
+> {
+  state: TGameState;
+  teams: TeamsPayload | null;
+  commands: CommandMeta[];
+  timeLeft: number;
+  phase: Phase;
   me?: MeState<TPlayerState>;
-  /** Présent uniquement sur /play : envoie une commande brute (ex. "!pull 3") sur /ws/play. */
-  onCommand?: (rawCommand: string) => void;
+  /** Envoie une commande brute (ex. "!pull 2") sur /ws/play. */
+  onCommand: (rawCommand: string) => void;
+}
+
+/** Définition complète d'un mini-jeu côté frontend. */
+export interface GameClientDefinition<
+  TGameState = Record<string, unknown>,
+  TPlayerState = Record<string, unknown>,
+> {
+  createRenderer: () => GameCanvasRenderer<TGameState, TPlayerState>;
+  /** Optionnel : contrôles dédiés sur /play (boutons A/B/C/D, actions rapides…). */
+  Controls?: ComponentType<GameControlsProps<TGameState, TPlayerState>>;
 }
 ```
+
+### Cycle de vie Canvas côté plateforme
+
+- **Sur `/stream`** : la plateforme dessine le HUD haut et bas dans l'unique `<canvas data-stream-canvas>` (1080×1920), fait `ctx.save()`, translate et clippe la zone centrale **1080×1080**, puis appelle `renderer.render(ctx, frame)` à chaque `requestAnimationFrame` (`dt` borné à `0.1 s`, `isStreamView = true`). Le mini-jeu dessine toujours dans `(0, 0) → (1080, 1080)` sans se soucier du HUD autour.
+- **Sur `/play`** : la plateforme monte un `<canvas width={1080} height={1080}>` responsive piloté par le **même `renderer`** (`isStreamView = false`), convertit automatiquement les clics/taps en coordonnées `0..1080` pour `onPointerDown`, et rend le composant React `Controls` à côté ou sous le plateau lorsqu'il est défini.
 
 ### Enregistrement côté Frontend (`frontend/src/sdk/registry.ts`)
 
 ```ts
-import type { ComponentType } from "react";
-import type { GameStageProps } from "./types";
+import type { GameClientDefinition } from "./types";
 
-const registry = new Map<string, ComponentType<GameStageProps<any, any>>>();
+const registry = new Map<string, GameClientDefinition<any, any>>();
 
-export function registerGameStage<TState, TPlayerState = Record<string, unknown>>(
+export function registerGame<TState, TPlayerState = Record<string, unknown>>(
   gameId: string,
-  component: ComponentType<GameStageProps<TState, TPlayerState>>,
+  definition: GameClientDefinition<TState, TPlayerState>,
 ): void {
-  registry.set(gameId, component);
+  registry.set(gameId, definition);
 }
 
-export function getGameStage(gameId: string) {
+export function getGameClient(gameId: string) {
   return registry.get(gameId) ?? null;
 }
 ```
 
-La plateforme fournit également aux composants de mini-jeux des utilitaires UI partagés dans `frontend/src/components/sdk/` (notamment `<PlayerAvatar player={...} size={40} />` avec fallback SVG déterministe).
+### Utilitaires partagés
+
+- **Canvas 2D (`frontend/src/sdk/canvas.ts`)** : `drawPlayerAvatar(ctx, player, x, y, radius)` (cache `HTMLImageElement` + fallback déterministe initiales/couleur + anneau de couleur d'équipe) et les constantes `HYPER_ARCADE_THEME` reflétant `frontend/src/styles/theme.css`.
+- **Pages React (`frontend/src/components/sdk/`)** : `<PlayerAvatar player={...} size={40} />` (fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), tokens CSS de `frontend/src/styles/theme.css` et icônes `@phosphor-icons/react`.
 
 ---
 
 ## 5. Exemple minimal de bout en bout (« Tug of War »)
 
-Cet exemple illustre comment écrire un mini-jeu complet (en équipe, avec commande typée, cooldown, état public/privé et composant interactif `/play`).
+Cet exemple illustre comment écrire un mini-jeu complet (en équipe, avec commande typée, cooldown, état public/privé, moteur de rendu Canvas 2D partagé et contrôles interactifs `/play`).
 
 ### Backend (`backend/app/games/demo/tug_of_war.py`)
 
@@ -433,11 +489,11 @@ class TugOfWarGame(GameModule):
         return GameResult(winner_team=winner, scores_by_player=self.pulls)
 ```
 
-### Frontend (`frontend/src/games/tugOfWar/TugOfWarStage.tsx`)
+### Frontend (`frontend/src/games/tugOfWar/index.tsx`)
 
 ```tsx
-import type { GameStageProps } from "../../sdk/types";
-import { registerGameStage } from "../../sdk/registry";
+import { STAGE_SIZE, type GameCanvasRenderer, type GameControlsProps } from "../../sdk/types";
+import { registerGame } from "../../sdk/registry";
 
 interface TugState {
   position: number; // -100..100
@@ -447,23 +503,47 @@ interface TugPlayerState {
   my_pulls: number;
 }
 
-export function TugOfWarStage({ state, me, onCommand }: GameStageProps<TugState, TugPlayerState>) {
-  const pct = (state.position + 100) / 2;
+function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> {
+  return {
+    render(ctx, { state, teams }) {
+      const barX = 90;
+      const barY = STAGE_SIZE / 2 - 24;
+      const barW = STAGE_SIZE - 180;
+      const barH = 48;
+      const ratio = (state.position + 100) / 200;
 
+      ctx.fillStyle = "#112430";
+      ctx.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE);
+
+      ctx.fillStyle = teams?.team_a.color_hex ?? "#00EFFF";
+      ctx.fillRect(barX, barY, barW * ratio, barH);
+      ctx.fillStyle = teams?.team_b.color_hex ?? "#FF29B8";
+      ctx.fillRect(barX + barW * ratio, barY, barW * (1 - ratio), barH);
+
+      ctx.strokeStyle = "#0A1016";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      const markerX = barX + barW * ratio;
+      ctx.fillStyle = "#FFE600";
+      ctx.beginPath();
+      ctx.arc(markerX, STAGE_SIZE / 2, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    },
+  };
+}
+
+function TugOfWarControls({ me, onCommand }: GameControlsProps<TugState, TugPlayerState>) {
   return (
-    <div className="tug-stage">
-      <div className="rope-bar">
-        <div className="marker" style={{ left: `${pct}%` }} />
-      </div>
-
-      {onCommand && (
-        <button type="button" onClick={() => onCommand("!pull 2")}>
-          Tirer ! ({me?.game_state?.my_pulls ?? 0})
-        </button>
-      )}
-    </div>
+    <button type="button" onClick={() => onCommand("!pull 2")}>
+      Tirer ! ({me?.game_state?.my_pulls ?? 0})
+    </button>
   );
 }
 
-registerGameStage<TugState, TugPlayerState>("tug_of_war", TugOfWarStage);
+registerGame<TugState, TugPlayerState>("tug_of_war", {
+  createRenderer: createTugOfWarRenderer,
+  Controls: TugOfWarControls,
+});
 ```

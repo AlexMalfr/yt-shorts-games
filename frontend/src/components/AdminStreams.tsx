@@ -1,29 +1,95 @@
-import { useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import './AdminStreams.css'
 
-const streamApi = '/api/admin/streams'
-const platformNames = { youtube: 'YouTube', tiktok: 'TikTok' }
-const encoderLabels = { starting: 'Démarrage', encoding: 'Encodage actif', retrying: 'Nouvelle tentative' }
+type StreamPlatform = 'youtube' | 'tiktok'
+type EncoderState = 'starting' | 'encoding' | 'retrying'
 
-async function requestStreams(token, { platform, configuration, status, signal } = {}) {
-  const headers = { Authorization: `Bearer ${token}` }
-  if (configuration) headers['Content-Type'] = 'application/json'
-  const path = status ? `${streamApi}/status` : platform ? `${streamApi}/${platform}` : streamApi
-  const response = await fetch(path, {
-    method: configuration ? 'PUT' : 'GET',
-    headers,
-    body: configuration ? JSON.stringify(configuration) : undefined,
-    cache: 'no-store',
-    signal,
-  })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok || payload === null) {
-    throw new Error(payload?.detail || 'Le serveur n’a pas pu traiter la demande.')
-  }
-  return payload
+interface StreamDestination {
+  platform: StreamPlatform
+  server_url: string | null
+  enabled: boolean
+  has_stream_key: boolean
 }
 
-function DestinationForm({ destination, token, encoderState }) {
+interface StreamDestinationUpdate {
+  server_url: string | null
+  enabled: boolean
+  stream_key?: string | null
+}
+
+interface StreamerStatus {
+  online: boolean
+  destinations: Partial<Record<StreamPlatform, EncoderState>>
+}
+
+interface DestinationFormProps {
+  destination: StreamDestination
+  token: string
+  encoderState: EncoderState | undefined
+}
+
+const STREAM_API = '/api/admin/streams'
+const PLATFORM_NAMES: Record<StreamPlatform, string> = {
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+}
+const ENCODER_LABELS: Record<EncoderState, string> = {
+  starting: 'Démarrage',
+  encoding: 'Encodage actif',
+  retrying: 'Nouvelle tentative',
+}
+
+function extractErrorMessage(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) return null
+  const detail = (payload as Record<string, unknown>)['detail']
+  return typeof detail === 'string' && detail.length > 0 ? detail : null
+}
+
+async function requestJson<T>(
+  path: string,
+  token: string,
+  options: { configuration?: StreamDestinationUpdate; signal?: AbortSignal | undefined } = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+  if (options.configuration) {
+    headers['Content-Type'] = 'application/json'
+  }
+  const init: RequestInit = {
+    method: options.configuration ? 'PUT' : 'GET',
+    headers,
+    cache: 'no-store',
+  }
+  if (options.configuration) {
+    init.body = JSON.stringify(options.configuration)
+  }
+  if (options.signal) {
+    init.signal = options.signal
+  }
+  const response = await fetch(path, init)
+  const payload: unknown = await response.json().catch(() => null)
+  if (!response.ok || payload === null) {
+    throw new Error(extractErrorMessage(payload) ?? 'Le serveur n’a pas pu traiter la demande.')
+  }
+  return payload as T
+}
+
+function fetchDestinations(token: string): Promise<StreamDestination[]> {
+  return requestJson<StreamDestination[]>(STREAM_API, token)
+}
+
+function fetchWorkerStatus(token: string, signal: AbortSignal): Promise<StreamerStatus> {
+  return requestJson<StreamerStatus>(`${STREAM_API}/status`, token, { signal })
+}
+
+function updateDestination(
+  token: string,
+  platform: StreamPlatform,
+  configuration: StreamDestinationUpdate,
+): Promise<StreamDestination> {
+  return requestJson<StreamDestination>(`${STREAM_API}/${platform}`, token, { configuration })
+}
+
+function DestinationForm({ destination, token, encoderState }: DestinationFormProps) {
   const [saved, setSaved] = useState(destination)
   const [server, setServer] = useState(destination.server_url ?? '')
   const [enabled, setEnabled] = useState(destination.enabled)
@@ -33,27 +99,34 @@ function DestinationForm({ destination, token, encoderState }) {
   const [notice, setNotice] = useState('')
   const heading = `destination-${destination.platform}`
 
-  async function save(event) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    const newKey = new FormData(form).get('stream_key')
-    const configuration = { server_url: server.trim() || null, enabled }
-    if (removeKey) configuration.stream_key = null
-    else if (newKey) configuration.stream_key = newKey
+    const rawKey = new FormData(form).get('stream_key')
+    const newKey = typeof rawKey === 'string' ? rawKey : ''
+    const configuration: StreamDestinationUpdate = {
+      server_url: server.trim() || null,
+      enabled,
+    }
+    if (removeKey) {
+      configuration.stream_key = null
+    } else if (newKey) {
+      configuration.stream_key = newKey
+    }
 
     setBusy(true)
     setError('')
     setNotice('')
     try {
-      const updated = await requestStreams(token, { platform: destination.platform, configuration })
+      const updated = await updateDestination(token, destination.platform, configuration)
       setSaved(updated)
       setServer(updated.server_url ?? '')
       setEnabled(updated.enabled)
       setRemoveKey(false)
       form.reset()
       setNotice('Configuration enregistrée.')
-    } catch (failure) {
-      setError(failure.message)
+    } catch (failure: unknown) {
+      setError(failure instanceof Error ? failure.message : 'Erreur inattendue.')
     } finally {
       setBusy(false)
     }
@@ -62,13 +135,13 @@ function DestinationForm({ destination, token, encoderState }) {
   return (
     <form className="stream-admin-card" onSubmit={save} aria-labelledby={heading}>
       <header className="stream-admin-card-header">
-        <h3 id={heading}>{platformNames[destination.platform]}</h3>
+        <h3 id={heading}>{PLATFORM_NAMES[destination.platform]}</h3>
         <span className={saved.enabled ? 'stream-admin-enabled' : 'stream-admin-muted'}>
           {saved.enabled ? 'Activée' : 'Désactivée'}
         </span>
       </header>
       {saved.enabled && encoderState && (
-        <p className="stream-admin-muted">{encoderLabels[encoderState]}</p>
+        <p className="stream-admin-muted">{ENCODER_LABELS[encoderState]}</p>
       )}
       <fieldset disabled={busy}>
         <label>
@@ -119,54 +192,57 @@ function DestinationForm({ destination, token, encoderState }) {
         <button type="submit">{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
       </fieldset>
       {error && <p className="stream-admin-error" role="alert">{error}</p>}
-      {notice && <p className="stream-admin-notice" role="status">{notice}</p>}
+      {notice && <output className="stream-admin-notice">{notice}</output>}
     </form>
   )
 }
 
 export default function AdminStreams() {
   const [token, setToken] = useState('')
-  const [destinations, setDestinations] = useState([])
+  const [destinations, setDestinations] = useState<StreamDestination[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [worker, setWorker] = useState(null)
+  const [worker, setWorker] = useState<StreamerStatus | null>(null)
 
   useEffect(() => {
-    if (!token) return
+    if (!token) return undefined
     const controller = new AbortController()
-    let timer
+    let timer: ReturnType<typeof setTimeout> | undefined
 
     async function refresh() {
       try {
-        const status = await requestStreams(token, { status: true, signal: controller.signal })
+        const status = await fetchWorkerStatus(token, controller.signal)
         if (!controller.signal.aborted) setWorker(status)
       } catch {
         if (!controller.signal.aborted) setWorker(null)
       }
-      if (!controller.signal.aborted) timer = setTimeout(refresh, 4000)
+      if (!controller.signal.aborted) {
+        timer = setTimeout(refresh, 4000)
+      }
     }
 
-    refresh()
+    void refresh()
     return () => {
       controller.abort()
       clearTimeout(timer)
     }
   }, [token])
 
-  async function signIn(event) {
+  async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    const candidate = new FormData(form).get('token').trim()
+    const rawToken = new FormData(form).get('token')
+    const candidate = typeof rawToken === 'string' ? rawToken.trim() : ''
     if (!candidate) return
     setBusy(true)
     setError('')
     try {
-      const streams = await requestStreams(candidate)
+      const streams = await fetchDestinations(candidate)
       form.reset()
       setDestinations(streams)
       setToken(candidate)
-    } catch (failure) {
-      setError(failure.message)
+    } catch (failure: unknown) {
+      setError(failure instanceof Error ? failure.message : 'Erreur inattendue.')
     } finally {
       setBusy(false)
     }
@@ -176,7 +252,11 @@ export default function AdminStreams() {
     <main className="companion-page stream-admin">
       <header className="stream-admin-header">
         <h1>Administration</h1>
-        {token && <button className="stream-admin-secondary" onClick={() => setToken('')}>Se déconnecter</button>}
+        {token && (
+          <button type="button" className="stream-admin-secondary" onClick={() => setToken('')}>
+            Se déconnecter
+          </button>
+        )}
       </header>
       <section aria-labelledby="destinations-title">
         <h2 id="destinations-title">Destinations de diffusion</h2>

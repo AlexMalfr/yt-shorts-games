@@ -59,4 +59,4 @@ Les [instructions du service de diffusion](streamer/README.md) expliquent commen
 - [PRODUCT.md](PRODUCT.md) détaille les objectifs et les parcours.
 - [DESIGN.md](DESIGN.md) décrit l’architecture et les contrats prévus.
 - [openapi.json](openapi.json) décrit les routes HTTP implémentées. FastAPI expose également le schéma à [`/openapi.json`](http://localhost:8000/openapi.json).
-- Depuis `backend/`, lancer `python -m pytest`. Depuis `frontend/`, lancer `npm run lint` et `npm run build`.
+- Depuis `backend/`, lancer `python -m pytest`. Depuis `frontend/`, lancer `npm run typecheck`, `npm run lint` et `npm run build`. Depuis `streamer/`, lancer `npm run typecheck`, `npm run lint` et `npm run build`.

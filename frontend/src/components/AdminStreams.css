@@ -139,6 +139,10 @@
   color: #fda4af;
 }
 
+.stream-admin-notice {
+  display: block;
+}
+
 .stream-admin-notice,
 .stream-admin-error {
   margin: 0.75rem 0 0;

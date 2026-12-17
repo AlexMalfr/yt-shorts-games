@@ -22,7 +22,7 @@ Le worker lit les destinations actives directement auprès de FastAPI et lui ind
    npx playwright install chromium
    ```
 
-4. Copier `.env.example` du streamer vers `.env` et renseigner le même `STREAMER_TOKEN` que dans le backend. Pour utiliser un navigateur Chromium déjà installé, indiquer son exécutable avec `STREAM_CHROMIUM_PATH`. Lancer `npm start`.
+4. Copier `.env.example` du streamer vers `.env` et renseigner le même `STREAMER_TOKEN` que dans le backend. Pour utiliser un navigateur Chromium déjà installé, indiquer son exécutable avec `STREAM_CHROMIUM_PATH`. Compiler puis lancer le service avec `npm run build` puis `npm start` (et vérifier avec `npm run typecheck` et `npm run lint`).
 
 ## Capture et exploitation
 
