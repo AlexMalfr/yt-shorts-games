@@ -317,6 +317,11 @@ async def test_admin_actions_and_web_player_reconnect():
     p1 = orch.register_web_player("sess-1", "Julien", "seed-1")
     assert p1.player_key == "web:sess-1"
 
+    # trigger_tiebreaker() is a no-op outside PLAYING
+    assert orch.trigger_tiebreaker() is False
+    assert orch.build_snapshot()["phase"] == "INTERMISSION"
+    assert "me" not in orch.build_snapshot()
+
     await orch.force_next_game("quick_guess")
     assert orch.build_snapshot()["game"]["id"] == "quick_guess"
 
@@ -324,7 +329,7 @@ async def test_admin_actions_and_web_player_reconnect():
     snap = orch.build_snapshot()
     assert any(t["message"] == "Hello" for t in snap["toasts"])
 
-    orch.trigger_tiebreaker()
+    assert orch.trigger_tiebreaker() is True
     assert orch.build_snapshot()["phase"] == "TIEBREAKER"
 
     rot = orch.set_rotation(pool=["quick_guess", "dummy_tap"], queue=["dummy_tap"], target_player_count=2)
@@ -370,3 +375,29 @@ async def test_broadcaster_fanout_feedback_and_disconnects():
     await broadcaster.send_feedback("web:1", {"type": "action_feedback", "accepted": True})
     assert len(play_ok.sent) == 2
     assert play_ok.sent[1]["accepted"] is True
+
+
+async def test_autofilled_bots_force_unranked_even_after_simulator_disabled():
+    orch, session_factory, _, simulator, _ = _build_orchestrator(
+        _DummyTapGame,
+        intermission_sec=0.5,
+        results_sec=0.5,
+        target_player_count=3,
+    )
+    # Previously configured with unranked=False, then disabled
+    simulator.configure(enabled=True, count=2, rate_per_sec=0.0, unranked=False)
+    simulator.configure(enabled=False, count=0, rate_per_sec=0.0, unranked=False)
+
+    orch.process_event(_chat_event("e1", "u1", "Alice", "!ready", platform="youtube"))
+    await orch.step(0.6)  # -> PLAYING with 1 human + 2 auto-filled bots
+    orch.process_event(_chat_event("e2", "u1", "Alice", "!tap", platform="youtube"))
+    await orch.step(5.1)  # -> RESULTS
+
+    assert orch.build_snapshot()["phase"] == "RESULTS"
+    with session_factory() as db:
+        players = db.scalars(select(Player)).all()
+        matches = db.scalars(select(Match)).all()
+        assert len(players) == 1
+        assert players[0].total_points == 0
+        assert len(matches) == 1
+        assert matches[0].unranked is True

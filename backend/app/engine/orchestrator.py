@@ -412,12 +412,16 @@ class SessionOrchestrator:
         has_bots = any(p.platform == "bot" or p.is_bot for p in self._players.values())
         unranked = (
             bool(sim_status.get("unranked", True))
-            if (sim_status.get("enabled") or has_bots)
-            else False
+            if sim_status.get("enabled")
+            else has_bots
         )
 
         game_id = self._active_game.game_id if self._active_game is not None else "unknown"
-        mode = self._active_game.mode if self._active_game is not None else "solo"
+        mode = (
+            self._active_game.mode
+            if self._active_game is not None
+            else (self._tiebreaker._mode if self._tiebreaker is not None else "team")
+        )
 
         commit_summary = self._scoring.commit_match(
             game_id=game_id,
@@ -657,8 +661,11 @@ class SessionOrchestrator:
             "target_player_count": self._target_player_count,
         }
 
-    def trigger_tiebreaker(self) -> None:
+    def trigger_tiebreaker(self) -> bool:
+        if self._phase != "PLAYING" or self._active_game is None:
+            return False
         self._enter_tiebreaker(self._last_game_result)
+        return True
 
     def announce(self, message: str) -> None:
         cleaned = message.strip()
@@ -807,7 +814,10 @@ class SessionOrchestrator:
             results=results_info,
             me=MeState(**me_dict) if me_dict is not None else None,
         )
-        return payload.model_dump(exclude_none=False)
+        data = payload.model_dump(exclude_none=False)
+        if player_key is None:
+            data.pop("me", None)
+        return data
 
     def get_simulator_context(self) -> dict[str, Any]:
         commands = (
