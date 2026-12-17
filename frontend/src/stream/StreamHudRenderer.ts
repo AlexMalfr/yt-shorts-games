@@ -27,7 +27,8 @@ const BOTTOM_HUD_TOP = STAGE_TOP + STAGE_SIZE; // 1440
 // 1440..1720 is Bottom HUD (280px); 1720..1920 is the 200px bottom mobile safe zone
 const RIGHT_SAFE_MARGIN = 120;
 const HUD_LEFT = 32;
-const HUD_WIDTH = STREAM_WIDTH - HUD_LEFT - RIGHT_SAFE_MARGIN; // 928px
+const TOP_HUD_WIDTH = STREAM_WIDTH - HUD_LEFT * 2; // 1016px, centered at 540px with GameStage
+const HUD_WIDTH = STREAM_WIDTH - HUD_LEFT - RIGHT_SAFE_MARGIN; // 928px (bottom HUD safe margin for YT/TikTok icons)
 
 const CONFETTI_COLORS = [
   HYPER_ARCADE_THEME.primary,
@@ -434,7 +435,7 @@ export class StreamHudRenderer {
         : phaseKey === 'RESULTS'
           ? 'FIN DE MANCHE'
           : phaseLabel);
-    const titleW = 460;
+    const titleW = 512;
     drawArcadeBox(ctx, HUD_LEFT, rowY, titleW, rowH, {
       fill: HYPER_ARCADE_THEME.surface,
       radius: 16,
@@ -475,7 +476,7 @@ export class StreamHudRenderer {
     const timeLeft = st?.time_left ?? 0;
     const isUrgent = timeLeft > 0 && timeLeft < 15 && st?.phase !== 'INTERMISSION';
     const timerX = HUD_LEFT + titleW + 16;
-    const timerW = 246;
+    const timerW = 256;
     drawArcadeBox(ctx, timerX, rowY, timerW, rowH, {
       fill: HYPER_ARCADE_THEME.surfaceElevated,
       radius: 16,
@@ -494,9 +495,9 @@ export class StreamHudRenderer {
     ctx.fillText(formatCountdown(timeLeft), 0, 0);
     ctx.restore();
 
-    // 3. Active players count (right, within HUD_WIDTH)
+    // 3. Active players count (right, within TOP_HUD_WIDTH)
     const countX = timerX + timerW + 16;
-    const countW = HUD_LEFT + HUD_WIDTH - countX; // 190px
+    const countW = HUD_LEFT + TOP_HUD_WIDTH - countX; // 216px
     drawArcadeBox(ctx, countX, rowY, countW, rowH, {
       fill: HYPER_ARCADE_THEME.surface,
       radius: 16,
@@ -514,9 +515,9 @@ export class StreamHudRenderer {
     const barY = rowY + rowH + 16; // 192
     const barH = 150;
     if (st?.teams) {
-      this.drawTeamBar(ctx, st.teams, HUD_LEFT, barY, HUD_WIDTH, barH);
+      this.drawTeamBar(ctx, st.teams, HUD_LEFT, barY, TOP_HUD_WIDTH, barH);
     } else {
-      this.drawSoloStatusBar(ctx, st, HUD_LEFT, barY, HUD_WIDTH, barH);
+      this.drawSoloStatusBar(ctx, st, HUD_LEFT, barY, TOP_HUD_WIDTH, barH);
     }
   }
 
