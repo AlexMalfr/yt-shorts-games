@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["dist/**", "src/game/**"],
+  "ignorePatterns": ["dist/**"],
   "plugins": ["typescript", "react", "oxc", "import", "unicorn", "promise", "jsx-a11y"],
   "categories": {
     "correctness": "error",
