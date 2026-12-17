@@ -1,18 +1,15 @@
 :root {
-  --bg: #05070d;
-  --panel: #0e1526;
-  --panel-hi: #141e35;
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #e8eef8;
-  --muted: #8b9bb4;
-  --plant: #4ade80;
-  --zombie: #b38cff;
-  --danger: #f43f5e;
-  --gold: #facc15;
-  --sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  /* Legacy aliases preserved until App.tsx cleanup in Task 12 */
+  --panel: var(--surface);
+  --panel-hi: var(--surface-elevated);
+  --muted: var(--text-muted);
+  --plant: var(--primary);
+  --zombie: var(--team-b);
+  --gold: var(--score);
+  --sans: var(--font-body);
+  --mono: var(--font-mono);
 
-  font: 15px/1.45 var(--sans);
+  font: 15px/1.45 var(--font-body);
   color: var(--text);
   background: var(--bg);
   color-scheme: dark;

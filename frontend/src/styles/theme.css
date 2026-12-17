@@ -1,0 +1,64 @@
+/* Hyper Arcade Design Tokens — aligned with DESIGN.md §§ 9.1, 9.3, 9.5 */
+
+:root {
+  /* Core Palette */
+  --bg: #0A1016;
+  --surface: #112430;
+  --surface-elevated: #173040;
+  --text: #FFFDF5;
+  --text-muted: #9DB3C4;
+  --primary: #C6FF00;
+  --team-a: #00EFFF;
+  --team-b: #FF29B8;
+  --brand: #2D5BFF;
+  --score: #FFE600;
+  --warning: #FF7900;
+  --danger: #FF405D;
+  --on-bright: #0A1016;
+  --on-brand: #FFFFFF;
+
+  /* Gradients */
+  --gradient-hype: linear-gradient(90deg, #FF29B8, #FF7900, #FFE600);
+  --gradient-arena: linear-gradient(135deg, #112430, #2D5BFF);
+  --gradient-duel: linear-gradient(90deg, #00EFFF, #FF29B8);
+
+  /* Borders, Shadows & Radii */
+  --border-arcade: #05090D;
+  --line: rgba(255, 253, 245, 0.14);
+  --shadow-arcade: 4px 4px 0 #05090D;
+  --shadow-arcade-lg: 6px 6px 0 #05090D;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-display: 'Titan One', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3,
+.display-title,
+.score-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
