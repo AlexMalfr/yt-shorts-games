@@ -121,6 +121,14 @@ class ScoringService:
         awards = self.compute_awards(mode, result, players, active_action_keys)
         winner_label = _resolve_winner_label(mode, result)
         summary_payload = dict(result.summary)
+        if mode == "solo" and result.winner_player_keys and "winner" not in summary_payload:
+            winner_names = [
+                players[k].username
+                for k in result.winner_player_keys
+                if k in players
+            ]
+            if winner_names:
+                summary_payload["winner"] = winner_names[0]
         player_totals: dict[str, int] = {}
 
         with self._session_factory() as db, db.begin():

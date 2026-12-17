@@ -73,6 +73,27 @@ function isBroadcastAudioDetail(value: unknown): value is BroadcastAudioDetail {
   );
 }
 
+let pendingBroadcastAudio: BroadcastAudioDetail | null = null;
+let globalListenerInstalled = false;
+
+function ensureGlobalBroadcastAudioListener(): void {
+  if (globalListenerInstalled || typeof window === 'undefined') {
+    return;
+  }
+  globalListenerInstalled = true;
+  window.addEventListener('broadcastaudio', (event: Event) => {
+    if (!(event instanceof CustomEvent)) {
+      return;
+    }
+    if (!isBroadcastAudioDetail(event.detail)) {
+      return;
+    }
+    pendingBroadcastAudio = event.detail;
+  });
+}
+
+ensureGlobalBroadcastAudioListener();
+
 export class StreamAudio {
   private context: AudioContext | null = null;
   private destination: MediaStreamAudioDestinationNode | null = null;
@@ -80,6 +101,11 @@ export class StreamAudio {
   private readonly handleBroadcastAudio: (event: Event) => void;
 
   constructor() {
+    ensureGlobalBroadcastAudioListener();
+    if (pendingBroadcastAudio !== null) {
+      this.attach(pendingBroadcastAudio);
+    }
+
     this.handleBroadcastAudio = (event: Event) => {
       if (!(event instanceof CustomEvent)) {
         return;
@@ -87,14 +113,19 @@ export class StreamAudio {
       if (!isBroadcastAudioDetail(event.detail)) {
         return;
       }
-      this.context = event.detail.context;
-      this.destination = event.detail.destination;
-      if (this.context.state === 'suspended') {
-        void this.context.resume().catch(() => {});
-      }
+      pendingBroadcastAudio = event.detail;
+      this.attach(event.detail);
     };
 
     window.addEventListener('broadcastaudio', this.handleBroadcastAudio);
+  }
+
+  private attach(detail: BroadcastAudioDetail): void {
+    this.context = detail.context;
+    this.destination = detail.destination;
+    if (this.context.state === 'suspended') {
+      void this.context.resume().catch(() => {});
+    }
   }
 
   public get isAttached(): boolean {

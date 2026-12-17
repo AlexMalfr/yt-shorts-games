@@ -110,6 +110,15 @@ class TeamManager:
         self._players[player.player_key] = player
         return team
 
+    def remove_player(self, player_key: str) -> None:
+        """Remove a player (e.g. rolling back a rejected drop-in) and revert ALPHA_SPLIT if at/below threshold."""
+        removed = self._players.pop(player_key, None)
+        if removed is not None:
+            removed.team = None
+        if self._strategy == "ALPHA_SPLIT" and len(self._players) <= self._threshold:
+            self._strategy = "LIST"
+            self._pivot = None
+
     def try_switch(self, player: ActivePlayer, target_team: TeamId) -> tuple[bool, str | None]:
         if not self._allow_manual:
             return False, "manual_team_disabled"

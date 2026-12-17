@@ -401,3 +401,24 @@ async def test_autofilled_bots_force_unranked_even_after_simulator_disabled():
         assert players[0].total_points == 0
         assert len(matches) == 1
         assert matches[0].unranked is True
+
+
+async def test_rejected_21st_player_dropin_does_not_flip_alpha_split():
+    orch, _, _, _, _ = _build_orchestrator(_DummyTapGame, intermission_sec=0.5)
+    for i in range(20):
+        fb = orch.process_event(_chat_event(f"r{i}", f"u{i}", f"User{i}", "!ready"))
+        assert fb is not None and fb.accepted is True
+
+    await orch.force_next_game("dummy_tap")
+    assert orch._team_manager is not None
+    assert orch._team_manager.strategy == "LIST"
+    assert orch._team_manager.pivot is None
+    assert len(orch._team_manager.get_members("team_a")) + len(orch._team_manager.get_members("team_b")) == 20
+
+    # 21st player sends a non-command message -> rejected, must NOT flip to ALPHA_SPLIT
+    fb21 = orch.process_event(_chat_event("e21", "u20", "Zack", "hello everyone"))
+    assert fb21 is not None and fb21.accepted is False
+    assert orch._team_manager.strategy == "LIST"
+    assert orch._team_manager.pivot is None
+    assert orch._team_manager.get_team("youtube:u20") is None
+    assert orch._team_manager.to_payload()["strategy"] == "LIST"

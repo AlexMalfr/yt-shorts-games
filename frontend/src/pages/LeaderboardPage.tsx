@@ -406,7 +406,11 @@ export function LeaderboardPage() {
                   <div className={styles['matchWinner']}>
                     <Trophy size={14} weight="fill" color="var(--score)" aria-hidden="true" />
                     <span>
-                      {formatWinnerLabel(match.winner_label, match.summary_json)}
+                      {formatWinnerLabel(
+                        match.winner_label,
+                        match.summary_json,
+                        match.winner_username,
+                      )}
                     </span>
                   </div>
 

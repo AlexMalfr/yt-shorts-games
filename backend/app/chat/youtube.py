@@ -57,7 +57,7 @@ class YouTubeChatAdapter(ChatAdapter):
                 httpx=httpx,
                 api_key=api_key,
                 video_id=config.get("video_id"),
-                channel=config.get("channel"),
+                channel=config.get("channel") or config.get("handle"),
             )
 
         try:

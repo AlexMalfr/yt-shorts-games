@@ -28,6 +28,7 @@ export interface PlayerRecentMatch {
   game_id: string
   mode: string
   winner_label: string
+  winner_username: string | null
   team: string | null
   game_score: number
   points_awarded: number
@@ -58,6 +59,7 @@ export interface MatchSummary {
   game_id: string
   mode: string
   winner_label: string
+  winner_username: string | null
   had_tiebreaker: boolean
   player_count: number
   unranked: boolean
@@ -212,6 +214,7 @@ export function computeWinRate(won: number, played: number): number {
 export function formatWinnerLabel(
   winnerLabel: string,
   summaryJson?: Record<string, unknown> | null,
+  winnerUsername?: string | null,
 ): string {
   if (winnerLabel === 'draw') {
     return 'Égalité'
@@ -222,13 +225,12 @@ export function formatWinnerLabel(
   if (winnerLabel === 'team_b') {
     return 'Équipe B'
   }
+  if (typeof winnerUsername === 'string' && winnerUsername.length > 0) {
+    return winnerUsername
+  }
   const summaryWinner = summaryJson?.['winner']
   if (typeof summaryWinner === 'string' && summaryWinner.length > 0) {
     return summaryWinner
   }
-  const colonIdx = winnerLabel.indexOf(':')
-  if (colonIdx >= 0 && colonIdx + 1 < winnerLabel.length) {
-    return winnerLabel.slice(colonIdx + 1)
-  }
-  return winnerLabel
+  return 'Inconnu'
 }

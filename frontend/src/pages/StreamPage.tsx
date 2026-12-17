@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { StreamAudio } from '../stream/StreamAudio';
 import {
@@ -15,7 +15,7 @@ export default function StreamPage() {
 
   const { state } = useGameSocket('stream');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) {
       return undefined;

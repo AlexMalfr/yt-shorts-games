@@ -219,6 +219,30 @@ def get_leaderboard(
     return LeaderboardResponse(total=total, items=items)
 
 
+def _resolve_winner_username(match: Match, db: Session) -> str | None:
+    if match.winner_label == "draw":
+        return "Draw"
+    if match.winner_label == "team_a":
+        return "Team A"
+    if match.winner_label == "team_b":
+        return "Team B"
+    if isinstance(match.summary_json, dict):
+        summary_winner = match.summary_json.get("winner")
+        if isinstance(summary_winner, str) and summary_winner:
+            return summary_winner
+    if ":" in match.winner_label:
+        platform, platform_user_id = match.winner_label.split(":", 1)
+        username = db.scalar(
+            select(Player.username).where(
+                Player.platform == platform,
+                Player.platform_user_id == platform_user_id,
+            )
+        )
+        if username:
+            return username
+    return None
+
+
 @router.get("/players/{player_id}", response_model=PlayerProfileResponse)
 def get_player_profile(player_id: int, db: Database) -> PlayerProfileResponse:
     player = db.get(Player, player_id)
@@ -251,6 +275,7 @@ def get_player_profile(player_id: int, db: Database) -> PlayerProfileResponse:
             game_id=match.game_id,
             mode=match.mode,
             winner_label=match.winner_label,
+            winner_username=_resolve_winner_username(match, db),
             team=mp.team,
             game_score=mp.game_score,
             points_awarded=mp.points_awarded,
@@ -293,6 +318,7 @@ def get_matches(
             game_id=m.game_id,
             mode=m.mode,
             winner_label=m.winner_label,
+            winner_username=_resolve_winner_username(m, db),
             had_tiebreaker=m.had_tiebreaker,
             player_count=m.player_count,
             unranked=m.unranked,

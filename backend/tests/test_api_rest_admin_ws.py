@@ -213,6 +213,13 @@ def test_player_profile_and_matches(api_db):
         matches = client.get("/api/matches?limit=2").json()
         assert len(matches) == 2
         assert matches[0]["game_id"] == "tug_of_war"
+        assert matches[0]["winner_username"] == "Team A"
+        assert matches[1]["game_id"] == "quick_guess"
+        assert matches[1]["winner_username"] == "Bobby"
+
+        bob_profile = client.get(f"/api/players/{ids['bob_id']}").json()
+        solo_recent = next(m for m in bob_profile["recent_matches"] if m["mode"] == "solo")
+        assert solo_recent["winner_username"] == "Bobby"
 
 
 def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
@@ -389,3 +396,55 @@ def test_ws_stream_and_ws_play_resilience_and_reconnect(api_db):
             state2 = ws_play2.receive_json()
             assert state2["me"]["team"] == assigned_team
             assert state2["me"]["score_in_match"] == 42
+
+
+async def test_youtube_adapter_handle_hotswap(api_db, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from app.chat.youtube import YouTubeChatAdapter
+
+    with TestClient(main.app) as client:
+        res = client.put(
+            "/api/admin/adapters/youtube",
+            headers=AUTH,
+            json={"enabled": True, "handle": "@mychannel"},
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["config"]["handle"] == "@mychannel"
+        assert "requires 'live_chat_id', 'video_id', or 'channel'" not in (body.get("error") or "")
+
+        # Cleanly stop the adapter task
+        stop_res = client.put(
+            "/api/admin/adapters/youtube",
+            headers=AUTH,
+            json={"enabled": False},
+        )
+        assert stop_res.status_code == 200
+
+    # Verify YouTubeChatAdapter.listen forwards config["handle"] as channel to _resolve_live_chat_id
+    adapter = YouTubeChatAdapter()
+    captured: dict[str, object] = {}
+
+    async def fake_resolve(*, httpx, api_key, video_id, channel):
+        captured["channel"] = channel
+        raise RuntimeError("stop-after-resolve")
+
+    monkeypatch.setattr(adapter, "_resolve_live_chat_id", fake_resolve)
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "grpc",
+        SimpleNamespace(),
+    )
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "httpx",
+        SimpleNamespace(),
+    )
+
+    stop_event = asyncio.Event()
+    with pytest.raises(RuntimeError, match="stop-after-resolve"):
+        async for _ in adapter.listen({"api_key": "test-key", "handle": "@mychannel"}, stop_event):
+            pass
+
+    assert captured["channel"] == "@mychannel"

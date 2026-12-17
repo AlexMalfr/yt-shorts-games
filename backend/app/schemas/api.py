@@ -42,6 +42,7 @@ class PlayerRecentMatch(BaseModel):
     game_id: str
     mode: str
     winner_label: str
+    winner_username: str | None = None
     team: str | None = None
     game_score: int
     points_awarded: int
@@ -72,6 +73,7 @@ class MatchSummaryOut(BaseModel):
     game_id: str
     mode: str
     winner_label: str
+    winner_username: str | None = None
     had_tiebreaker: bool
     player_count: int
     unranked: bool

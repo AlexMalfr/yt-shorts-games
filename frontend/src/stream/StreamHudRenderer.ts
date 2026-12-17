@@ -1112,12 +1112,14 @@ export class StreamHudRenderer {
 
     if (podium.length > 0) {
       // Visual podium order: 2nd (left), 1st (center), 3rd (right)
+      const colW = 264;
+      const gap = 24;
+      const startX = (STAGE_SIZE - (colW * 3 + gap * 2)) / 2;
       const slots: Array<{ row: SoloAwardRow | undefined; x: number; h: number; rank: string }> = [
-        { row: podium[1], x: 110, h: 250, rank: '#2' },
-        { row: podium[0], x: 390, h: 330, rank: '#1' },
-        { row: podium[2], x: 670, h: 210, rank: '#3' },
+        { row: podium[1], x: startX, h: 270, rank: '#2' },
+        { row: podium[0], x: startX + colW + gap, h: 340, rank: '#1' },
+        { row: podium[2], x: startX + (colW + gap) * 2, h: 230, rank: '#3' },
       ];
-      const colW = 290;
       const bottomY = podiumYBase + 380;
 
       for (const slot of slots) {
@@ -1137,23 +1139,23 @@ export class StreamHudRenderer {
         ctx.fillStyle = fg;
         ctx.font = this.displayFont(46);
         ctx.textAlign = 'center';
-        ctx.fillText(slot.rank, slot.x + colW / 2, topY + 54);
+        ctx.fillText(slot.rank, slot.x + colW / 2, topY + 46);
 
         ctx.font = this.bodyFont(800, 26);
         ctx.fillText(
           truncateText(ctx, slot.row.username, colW - 36),
           slot.x + colW / 2,
-          topY + 114,
+          topY + 100,
         );
 
         ctx.font = this.displayFont(32);
-        ctx.fillText(`${slot.row.score} PTS`, slot.x + colW / 2, topY + 166);
+        ctx.fillText(`${slot.row.score} PTS`, slot.x + colW / 2, topY + 148);
 
         if (slot.row.pointsAwarded > 0) {
           ctx.fillStyle =
             slot.rank === '#1' ? HYPER_ARCADE_THEME.onBright : HYPER_ARCADE_THEME.primary;
           ctx.font = this.bodyFont(800, 22);
-          ctx.fillText(`+${slot.row.pointsAwarded} GLOBAL`, slot.x + colW / 2, topY + 210);
+          ctx.fillText(`+${slot.row.pointsAwarded} GLOBAL`, slot.x + colW / 2, topY + 190);
         }
       }
     }

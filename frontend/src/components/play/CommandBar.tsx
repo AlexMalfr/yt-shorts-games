@@ -26,8 +26,27 @@ function formatFeedbackReason(reason: string | null): string {
       return 'Commande en cooldown, patiente un instant.';
     case 'wrong_team':
       return 'Cette commande est réservée à l’autre équipe.';
+    case 'wrong_guess':
+      return 'Mauvaise réponse, essaie encore !';
     case 'invalid_command':
+    case 'unmatched':
       return 'Commande non reconnue.';
+    case 'invalid_args':
+      return 'Arguments de commande invalides.';
+    case 'team_imbalance':
+      return 'Changement refusé : les équipes seraient déséquilibrées.';
+    case 'already_on_team':
+      return 'Tu es déjà dans cette équipe.';
+    case 'manual_team_disabled':
+      return 'Le changement manuel d’équipe est désactivé.';
+    case 'ignored_in_phase':
+      return 'Action ignorée pendant cette phase.';
+    case 'not_in_match':
+      return 'Tu ne participes pas à cette manche.';
+    case 'not_contender':
+      return 'Tu ne participes pas au tie-breaker.';
+    case 'no_team':
+      return 'Aucune équipe assignée.';
     case 'not_playing':
       return 'Aucune manche en cours.';
     case 'no_tiebreaker':

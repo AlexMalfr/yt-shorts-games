@@ -531,12 +531,12 @@ class SessionOrchestrator:
                     getattr(self._active_game, "game_id", "unknown"),
                 )
                 if is_new and self._team_manager is not None:
-                    self._team_manager._players.pop(player_key, None)
+                    self._team_manager.remove_player(player_key)
                 return ActionFeedback(accepted=False, reason="internal_error")
 
             if not feedback.accepted:
                 if is_new and self._team_manager is not None:
-                    self._team_manager._players.pop(player_key, None)
+                    self._team_manager.remove_player(player_key)
                 return feedback
 
             if is_new:

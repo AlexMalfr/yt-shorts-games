@@ -305,7 +305,14 @@ export function ProfilePage() {
                     </div>
 
                     <div className={styles['matchSub']}>
-                      <span>Vainqueur : {formatWinnerLabel(match.winner_label)}</span>
+                      <span>
+                        Vainqueur :{' '}
+                        {formatWinnerLabel(
+                          match.winner_label,
+                          undefined,
+                          match.winner_username,
+                        )}
+                      </span>
                       <span>·</span>
                       <span>{formatDateTime(match.ended_at)}</span>
                     </div>
