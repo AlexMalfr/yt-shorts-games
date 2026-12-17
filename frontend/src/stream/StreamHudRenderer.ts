@@ -358,25 +358,129 @@ export class StreamHudRenderer {
   }
 
   private drawBackdrop(ctx: CanvasRenderingContext2D, nowSec: number): void {
-    ctx.fillStyle = HYPER_ARCADE_THEME.bg;
+    const phase = this.state?.phase ?? 'INTERMISSION';
+    const primaryGlow =
+      phase === 'TIEBREAKER'
+        ? HYPER_ARCADE_THEME.warning
+        : phase === 'RESULTS'
+          ? HYPER_ARCADE_THEME.score
+          : phase === 'INTERMISSION'
+            ? HYPER_ARCADE_THEME.brand
+            : HYPER_ARCADE_THEME.teamA;
+    const secondaryGlow =
+      phase === 'TIEBREAKER'
+        ? HYPER_ARCADE_THEME.brand
+        : phase === 'RESULTS'
+          ? HYPER_ARCADE_THEME.primary
+          : HYPER_ARCADE_THEME.teamB;
+
+    // 1. Rich Hyper Arcade gradient base
+    const baseGrad = ctx.createLinearGradient(0, 0, STREAM_WIDTH, STREAM_HEIGHT);
+    baseGrad.addColorStop(0, '#132B45');
+    baseGrad.addColorStop(0.28, '#1B1D4A');
+    baseGrad.addColorStop(0.72, '#1A1638');
+    baseGrad.addColorStop(1, '#10273B');
+    ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, STREAM_WIDTH, STREAM_HEIGHT);
 
-    // Subtle arcade grid in HUD/safe zones
-    ctx.strokeStyle = 'rgba(255, 253, 245, 0.035)';
-    ctx.lineWidth = 1;
-    const step = 48;
-    const shift = (nowSec * 10) % step;
-    for (let x = 0; x <= STREAM_WIDTH; x += step) {
+    // 2. Orbiting radial neon blooms in Top & Bottom HUD zones
+    const topOrbX = STREAM_WIDTH * 0.5 + Math.sin(nowSec * 0.55) * 280;
+    const topOrbY = 180 + Math.cos(nowSec * 0.4) * 70;
+    const topBloom = ctx.createRadialGradient(topOrbX, topOrbY, 20, topOrbX, topOrbY, 440);
+    topBloom.addColorStop(0, `${primaryGlow}66`);
+    topBloom.addColorStop(0.55, `${primaryGlow}22`);
+    topBloom.addColorStop(1, 'rgba(10, 16, 22, 0)');
+    ctx.fillStyle = topBloom;
+    ctx.fillRect(0, 0, STREAM_WIDTH, STAGE_TOP + 40);
+
+    const botOrbX = STREAM_WIDTH * 0.5 + Math.cos(nowSec * 0.48) * 260;
+    const botOrbY = BOTTOM_HUD_TOP + 220 + Math.sin(nowSec * 0.6) * 65;
+    const botBloom = ctx.createRadialGradient(botOrbX, botOrbY, 20, botOrbX, botOrbY, 460);
+    botBloom.addColorStop(0, `${secondaryGlow}66`);
+    botBloom.addColorStop(0.55, `${secondaryGlow}22`);
+    botBloom.addColorStop(1, 'rgba(10, 16, 22, 0)');
+    ctx.fillStyle = botBloom;
+    ctx.fillRect(0, BOTTOM_HUD_TOP - 40, STREAM_WIDTH, STREAM_HEIGHT - BOTTOM_HUD_TOP + 40);
+
+    // 3. Scrolling diagonal pop-art stripes
+    ctx.save();
+    ctx.globalAlpha = 0.09;
+    ctx.fillStyle = primaryGlow;
+    const stripePeriod = 140;
+    const stripeOffset = (nowSec * 36) % stripePeriod;
+    for (let x = -STREAM_HEIGHT; x < STREAM_WIDTH + STREAM_HEIGHT; x += stripePeriod) {
+      ctx.beginPath();
+      ctx.moveTo(x + stripeOffset, 0);
+      ctx.lineTo(x + stripeOffset + 52, 0);
+      ctx.lineTo(x + stripeOffset + 52 - 220, STREAM_HEIGHT);
+      ctx.lineTo(x + stripeOffset - 220, STREAM_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Scrolling arcade neon grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 239, 255, 0.11)';
+    ctx.lineWidth = 1.5;
+    const step = 54;
+    const shiftX = (nowSec * 14) % step;
+    const shiftY = (nowSec * 22) % step;
+    for (let x = shiftX; x <= STREAM_WIDTH; x += step) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, STREAM_HEIGHT);
       ctx.stroke();
     }
-    for (let y = shift; y <= STREAM_HEIGHT; y += step) {
+    for (let y = shiftY; y <= STREAM_HEIGHT; y += step) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(STREAM_WIDTH, y);
       ctx.stroke();
+    }
+    ctx.restore();
+
+    // 5. Floating pop arcade shapes in top & bottom HUD bands
+    const shapes = [
+      { baseX: 110, y: 54, r: 16, speed: 42, color: HYPER_ARCADE_THEME.primary, kind: 'diamond' as const },
+      { baseX: 410, y: 318, r: 13, speed: -34, color: HYPER_ARCADE_THEME.score, kind: 'circle' as const },
+      { baseX: 780, y: 48, r: 18, speed: 30, color: HYPER_ARCADE_THEME.teamB, kind: 'circle' as const },
+      { baseX: 980, y: 332, r: 14, speed: -46, color: HYPER_ARCADE_THEME.teamA, kind: 'diamond' as const },
+      { baseX: 160, y: 1768, r: 17, speed: 38, color: HYPER_ARCADE_THEME.teamA, kind: 'diamond' as const },
+      { baseX: 520, y: 1846, r: 15, speed: -32, color: HYPER_ARCADE_THEME.primary, kind: 'circle' as const },
+      { baseX: 840, y: 1782, r: 18, speed: 28, color: HYPER_ARCADE_THEME.score, kind: 'diamond' as const },
+    ];
+    for (let i = 0; i < shapes.length; i += 1) {
+      const sh = shapes[i];
+      if (!sh) {
+        continue;
+      }
+      const rawX = (sh.baseX + nowSec * sh.speed) % (STREAM_WIDTH + 80);
+      const sx = rawX < -40 ? rawX + STREAM_WIDTH + 80 : rawX;
+      const sy = sh.y + Math.sin(nowSec * 1.8 + i) * 10;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(nowSec * 0.9 + i);
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = sh.color;
+      ctx.strokeStyle = HYPER_ARCADE_THEME.borderArcade;
+      ctx.lineWidth = 3;
+      if (sh.kind === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, sh.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(0, -sh.r);
+        ctx.lineTo(sh.r, 0);
+        ctx.lineTo(0, sh.r);
+        ctx.lineTo(-sh.r, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
