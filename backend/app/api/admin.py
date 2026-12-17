@@ -85,8 +85,8 @@ def update_rotation(
 @router.post("/tiebreaker")
 def trigger_tiebreaker(request: Request) -> dict[str, Any]:
     orchestrator = request.app.state.orchestrator
-    orchestrator.trigger_tiebreaker()
-    return {"ok": True, "phase": orchestrator._phase}
+    ok = orchestrator.trigger_tiebreaker()
+    return {"ok": ok, "phase": orchestrator._phase}
 
 
 @router.post("/announce")

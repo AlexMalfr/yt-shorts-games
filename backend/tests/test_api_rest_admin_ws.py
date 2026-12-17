@@ -309,7 +309,7 @@ def test_ws_stream_and_ws_play_resilience_and_reconnect(api_db):
             initial = ws_stream.receive_json()
             assert initial["type"] == "state_update"
             assert initial["phase"] == "INTERMISSION"
-            assert initial["me"] is None
+            assert "me" not in initial
 
         # /ws/play: pre-hello, malformed JSON, >200 char chat, hello -> ready -> chat, reconnect
         with client.websocket_connect("/ws/play") as ws_play:
