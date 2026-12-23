@@ -105,6 +105,7 @@ export function PlayPage() {
   const GameControls = gameClient?.Controls;
 
   const intermission = asRecord(state?.intermission);
+  const next = asRecord(intermission?.['next_game']);
   const hype = Math.max(0, Math.min(100, asNumber(intermission?.['hype'], 0)));
   const readyCount = asNumber(
     intermission?.['ready_count'],
@@ -222,10 +223,10 @@ export function PlayPage() {
           {phase === 'INTERMISSION' ? (
             <section className={[styles['card'], styles['intermissionCard']].join(' ')}>
               <h2 className={styles['sectionTitle']}>
-                {game ? `Prochain jeu : ${game.name}` : 'Prépare-toi !'}
+                {asString(next?.['name']) ?? 'Prépare-toi !'}
               </h2>
               <p className={styles['mutedText']}>
-                Clique sur Prêt pour entrer dans la manche et faire monter la jauge de hype.
+                Clique sur Prêt pour rejoindre la manche. {asString(next?.['usage'])}
               </p>
 
               <button
@@ -275,7 +276,7 @@ export function PlayPage() {
             </section>
           ) : null}
 
-          {(phase === 'PLAYING' || phase === 'TIEBREAKER') && game && GameControls ? (
+          {phase === 'PLAYING' && game && GameControls ? (
             <section className={styles['card']} aria-label="Contrôles du jeu">
               <GameControls
                 state={game.state}

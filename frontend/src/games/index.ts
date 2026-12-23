@@ -1,8 +1,9 @@
 import { registerGame } from '../sdk/registry';
-import { quickGuessClient } from './quickGuess';
-import { tugOfWarClient } from './tugOfWar';
+import { garden } from './garden';
+import { quiz } from './quiz';
+import './controls.css';
 
 export function registerAllGames(): void {
-  registerGame('tug_of_war', tugOfWarClient);
-  registerGame('quick_guess', quickGuessClient);
+  registerGame('garden', garden);
+  registerGame('quiz', quiz);
 }

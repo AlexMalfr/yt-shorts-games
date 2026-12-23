@@ -27,6 +27,7 @@ class ActivePlayer(BaseModel):
     platform_user_id: str
     username: str  # Sanitisé, max 24 caractères
     avatar_url: str | None = None
+    avatar_seed: str | None = None
     team: TeamId | None = None  # Toujours None si mode == "solo"
     is_bot: bool = False
     joined_at: datetime
@@ -208,6 +209,8 @@ class GameModule(ABC):
     duration_sec: int = 120
     grace_period_sec: float = 0.0
     allow_manual_team: bool = True
+    auto_tiebreaker: bool = True
+    bot_choices: str = ""
     teams_config: TeamsConfig = TeamsConfig()
 
     async def setup(self, ctx: SetupContext) -> None:

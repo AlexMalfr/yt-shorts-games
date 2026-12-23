@@ -67,7 +67,7 @@ def _seed_leaderboard_data(sessions: sessionmaker) -> dict[str, int]:
         db.flush()
 
         recent_match = Match(
-            game_id="tug_of_war",
+            game_id="garden",
             mode="team",
             winner_label="team_a",
             had_tiebreaker=False,
@@ -78,7 +78,7 @@ def _seed_leaderboard_data(sessions: sessionmaker) -> dict[str, int]:
             summary_json={"team_a": 10, "team_b": 4},
         )
         old_match = Match(
-            game_id="quick_guess",
+            game_id="quiz",
             mode="solo",
             winner_label="tiktok:tt-bob",
             had_tiebreaker=False,
@@ -89,7 +89,7 @@ def _seed_leaderboard_data(sessions: sessionmaker) -> dict[str, int]:
             summary_json={"winner": "Bobby"},
         )
         ancient_match = Match(
-            game_id="tug_of_war",
+            game_id="garden",
             mode="team",
             winner_label="team_a",
             had_tiebreaker=True,
@@ -212,9 +212,9 @@ def test_player_profile_and_matches(api_db):
 
         matches = client.get("/api/matches?limit=2").json()
         assert len(matches) == 2
-        assert matches[0]["game_id"] == "tug_of_war"
+        assert matches[0]["game_id"] == "garden"
         assert matches[0]["winner_username"] == "Team A"
-        assert matches[1]["game_id"] == "quick_guess"
+        assert matches[1]["game_id"] == "quiz"
         assert matches[1]["winner_username"] == "Bobby"
 
         bob_profile = client.get(f"/api/players/{ids['bob_id']}").json()
@@ -246,24 +246,24 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         rot = client.put(
             "/api/admin/rotation",
             headers=AUTH,
-            json={"pool": ["tug_of_war", "quick_guess"], "queue": ["quick_guess"], "target_player_count": 4},
+            json={"pool": ["garden", "quiz"], "queue": ["quiz"], "target_player_count": 4},
         )
         assert rot.status_code == 200
         assert rot.headers["Cache-Control"] == "no-store"
-        assert rot.json()["queue"] == ["quick_guess"]
+        assert rot.json()["queue"] == ["quiz"]
         assert rot.json()["target_player_count"] == 4
         rot_get = client.get("/api/admin/rotation", headers=AUTH)
         assert rot_get.status_code == 200
-        assert rot_get.json()["queue"] == ["quick_guess"]
+        assert rot_get.json()["queue"] == ["quiz"]
         assert rot_get.json()["target_player_count"] == 4
 
         # Tiebreaker outside PLAYING returns 409 Conflict
         assert client.post("/api/admin/tiebreaker", headers=AUTH).status_code == 409
 
         # Next game
-        nxt = client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "tug_of_war"})
+        nxt = client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "garden"})
         assert nxt.status_code == 200
-        assert nxt.json()["game_id"] == "tug_of_war"
+        assert nxt.json()["game_id"] == "garden"
         assert nxt.json()["phase"] == "PLAYING"
 
         # Announce
@@ -373,8 +373,8 @@ def test_ws_stream_and_ws_play_resilience_and_reconnect(api_db):
             assert fb_long["type"] == "action_feedback"
             assert fb_long["accepted"] is False
 
-        # Start tug_of_war so player gets a team and can score
-        client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "tug_of_war"}).raise_for_status()
+        # Start garden so player gets a team and can score
+        client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "garden"}).raise_for_status()
 
         with client.websocket_connect("/ws/play") as ws_play:
             ws_play.send_json(
@@ -391,7 +391,7 @@ def test_ws_stream_and_ws_play_resilience_and_reconnect(api_db):
             assert assigned_team in ("team_a", "team_b")
 
             # Send valid game command
-            ws_play.send_json({"type": "chat", "text": "!pull"})
+            ws_play.send_json({"type": "chat", "text": "1"})
             fb_cmd = ws_play.receive_json()
             assert fb_cmd["type"] == "action_feedback"
             assert fb_cmd["accepted"] is True

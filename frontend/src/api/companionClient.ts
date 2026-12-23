@@ -157,8 +157,8 @@ const PLATFORM_LABELS: Record<string, string> = {
 }
 
 const GAME_NAMES: Record<string, string> = {
-  tug_of_war: 'Tir à la corde',
-  quick_guess: 'Quick Guess',
+  garden: 'Potager vs Horde',
+  quiz: 'Quiz Flash',
 }
 
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat('fr-FR', {

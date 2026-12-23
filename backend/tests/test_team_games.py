@@ -1,0 +1,102 @@
+from app.games.garden import Garden
+from app.games.quiz import BANK, Quiz
+from tests.test_orchestrator import _build_orchestrator, _chat_event
+
+
+def test_questions_are_playable():
+    assert len({q["question"] for q in BANK}) == len(BANK) >= Quiz.rounds
+    for q in BANK:
+        assert len(set(q["options"])) == len(q["options"]) == 4
+        assert q["answer"] in q["options"]
+        assert q["author"]
+
+
+async def test_quiz_secret_ballots_normalized_scores_and_reconnect():
+    orch, *_ = _build_orchestrator(Quiz)
+    await orch.force_next_game("quiz")
+    game = orch._active_game
+    assert len({q["question"] for q in game.deck}) == 6
+    correct = "abcd"[game.correct]
+    wrong = str((game.correct + 1) % 4 + 1)
+    event = _chat_event("1", "a", "Alice", correct)
+    event.avatar_url = "https://example.org/avatar.png"
+    assert orch.process_event(event).accepted
+    assert not orch.process_event(event).accepted
+    assert orch.process_event(_chat_event("2", "b", "Bob", "!" + wrong, "web")).accepted
+    assert orch.process_event(_chat_event("3", "c", "Charlie", wrong)).accepted
+    before = orch.build_snapshot()
+    state = before["game"]["state"]
+    assert state["correct"] is state["counts"] is None
+    assert state["avatars"]["team_a"][-1]["avatar_url"] == event.avatar_url
+    assert not before["recent_feed"]
+    assert not any(state["tokens"])
+    orch.register_web_player("b", "Bob", "bob")
+    assert orch.build_snapshot("web:b")["me"]["game_state"]["choice"] == int(wrong) - 1
+    await orch.step(15)
+    after = orch.build_snapshot("youtube:a")
+    assert after["game"]["state"]["points"] == [50, 0]
+    assert after["me"]["score_in_match"] == 1
+    assert after["game"]["state"]["avatars"]["team_b"][0]["player_key"] == "bob"
+    assert after["game"]["state"]["tokens"][game.correct][0]["avatar_url"] == event.avatar_url
+    assert orch.process_event(_chat_event("4", "d", "Dan", "A")).reason == "vote_closed"
+    await orch.step(5)
+    assert orch.build_snapshot()["game"]["state"]["count"] == 0
+    assert orch.process_event(_chat_event("5", "a", "Alice", "A")).accepted
+    await orch.step(100)
+    assert orch.build_snapshot()["phase"] == "RESULTS"
+
+
+async def test_draw_has_no_spam_round():
+    orch, *_ = _build_orchestrator(Quiz, Garden)
+    await orch.step(2)
+    await orch.step(120)
+    assert orch.build_snapshot()["results"]["winner_label"] == "draw"
+    await orch.step(1)
+    await orch.step(2)
+    assert orch.build_snapshot()["game"]["id"] == "garden"
+
+
+async def test_garden_defend_and_last_wave():
+    orch, *_ = _build_orchestrator(Garden)
+    await orch.force_next_game("garden")
+    assert orch.process_event(_chat_event("r", "a", "Alice", "!ready")).accepted
+    assert not orch.process_event(_chat_event("n", "a", "Alice", "5")).accepted
+    for n in range(8):
+        lane = str(1 + n % 4)
+        assert orch.process_event(_chat_event("a", "a", "Alice", lane)).accepted
+        assert orch.process_event(
+            _chat_event("b", "b", "Bob", "!" + lane, "web")
+        ).accepted
+        assert not orch.process_event(_chat_event("c", "b", "Bob", "3", "web")).accepted
+        await orch.step(11)
+        state = orch.build_snapshot()["game"]["state"]
+        assert state["battle"]["attack"] == state["battle"]["plant"] == n % 4
+        assert state["breaches"] == 0
+        await orch.step(4)
+    results = orch.build_snapshot()["results"]
+    assert results["winner_label"] == "team_a"
+    assert results["summary"]["stopped"] == 16
+
+
+async def test_garden_horde_wins_on_fifth_breach():
+    orch, *_ = _build_orchestrator(Garden)
+    await orch.force_next_game("garden")
+    for n in range(4):
+        orch.process_event(_chat_event("a", "a", "Alice", "1"))
+        orch.process_event(_chat_event("b", "b", "Bob", "2"))
+        await orch.step(11)
+        state = orch.build_snapshot()["game"]["state"]
+        assert state["breaches"] == max(0, n * 2 - 1)
+        await orch.step(4)
+    assert orch.build_snapshot()["results"]["winner_label"] == "team_b"
+
+
+async def test_large_lobby_limits_avatar_samples_and_auto_votes():
+    orch, *_ = _build_orchestrator(Quiz, target_player_count=200)
+    await orch.step(2)
+    await orch.step(14)
+    state = orch.build_snapshot()["game"]["state"]
+    teams = orch.build_snapshot()["teams"]
+    assert teams["team_a"]["count"] == teams["team_b"]["count"] == 100
+    assert state["count"] == 200
+    assert all(len(group) == 6 for group in state["avatars"].values())

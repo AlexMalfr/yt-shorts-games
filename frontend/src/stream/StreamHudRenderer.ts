@@ -887,7 +887,8 @@ export class StreamHudRenderer {
 
     ctx.fillStyle = HYPER_ARCADE_THEME.text;
     ctx.font = this.bodyFont(700, 30);
-    ctx.fillText('PROCHAINE MANCHE DANS UN INSTANT', STAGE_SIZE / 2, 282);
+    const next = st.intermission?.['next_game'] as { name?: string; usage?: string } | undefined;
+    ctx.fillText(next?.name ? `${next.name}   ·   ${next.usage ?? ''}` : 'PROCHAINE MANCHE DANS UN INSTANT', STAGE_SIZE / 2, 282, 890);
 
     // Hype gauge card
     const hype = Math.max(0, Math.min(100, readNumber(st.intermission, 'hype') ?? 0));

@@ -69,6 +69,14 @@ class GameRegistry:
             raise ValueError(f"Unknown game_id(s) in queue: {unknown}")
         self._queue = deque(game_ids)
 
+    def preview(self) -> dict[str, str] | None:
+        pool = self._effective_pool()
+        if not self._queue and not pool:
+            return None
+        name = self._queue[0] if self._queue else pool[self._pool_index % len(pool)]
+        cls = self._games[name]
+        return {"name": cls.display_name, "usage": " · ".join(c.usage for c in cls.get_commands())}
+
     def next_game_id(self) -> str:
         if self._queue:
             gid = self._queue.popleft()
@@ -103,7 +111,8 @@ def register_game(cls: type[GameModule]) -> type[GameModule]:
 
 def discover_builtin_games() -> None:
     """Importe les modules de jeux intégrés pour garantir leur enregistrement."""
-    import_module("app.games.demo")
+    import_module("app.games.garden")
+    import_module("app.games.quiz")
 
 
 __all__ = [

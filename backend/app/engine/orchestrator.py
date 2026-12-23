@@ -380,7 +380,7 @@ class SessionOrchestrator:
         self._last_game_result = result
         self._player_scores.update(result.scores_by_player)
 
-        if result.is_tie:
+        if result.is_tie and self._active_game and self._active_game.auto_tiebreaker:
             self._enter_tiebreaker(result)
         else:
             self._enter_results(result)
@@ -459,6 +459,7 @@ class SessionOrchestrator:
     def process_event(self, event: NormalizedChatEvent) -> ActionFeedback | None:
         player_key = f"{event.platform}:{event.platform_user_id}"
         clean_username = sanitize_username(event.username, max_len=24)
+        web = self._web_players.get(player_key)
 
         if self._phase == "INTERMISSION":
             if event.text.strip().lower() in ("!ready", "ready"):
@@ -469,6 +470,7 @@ class SessionOrchestrator:
                     platform_user_id=event.platform_user_id,
                     username=clean_username,
                     avatar_url=event.avatar_url,
+                    avatar_seed=web.avatar_seed if web else None,
                     team=None,
                     is_bot=(event.platform == "bot"),
                     joined_at=event.timestamp,
@@ -494,6 +496,7 @@ class SessionOrchestrator:
                 platform_user_id=event.platform_user_id,
                 username=clean_username,
                 avatar_url=event.avatar_url,
+                avatar_seed=web.avatar_seed if web else None,
                 team=None,
                 is_bot=(event.platform == "bot"),
                 joined_at=event.timestamp,
@@ -521,6 +524,12 @@ class SessionOrchestrator:
 
                 if is_new:
                     self._team_manager.assign_player(player)
+
+            if event.text.strip().lower() in ("!ready", "ready"):
+                if is_new:
+                    self._players[player_key] = player
+                    self._safe_on_player_join(player)
+                return ActionFeedback(accepted=True)
 
             # 2. Dispatch to GameModule via CommandRouter
             try:
@@ -642,6 +651,7 @@ class SessionOrchestrator:
         if game_id is not None:
             # Validate existence before transitioning
             self._registry.create(game_id)
+        self._autofill_bots_if_needed()
         await self._start_game(game_id)
 
     def set_rotation(
@@ -681,6 +691,7 @@ class SessionOrchestrator:
         existing = self._players.get(player_key) or self._lobby_players.get(player_key)
         if existing is not None:
             existing.username = clean_username
+            existing.avatar_seed = avatar_seed
             self._web_players[player_key] = existing
             return existing
 
@@ -688,6 +699,7 @@ class SessionOrchestrator:
             player_key=player_key,
             platform="web",
             platform_user_id=session_id,
+            avatar_seed=avatar_seed,
             username=clean_username,
             avatar_url=None,
             team=None,
@@ -726,8 +738,8 @@ class SessionOrchestrator:
         me = MeState(
             player_key=player.player_key,
             username=player.username,
-            team=player.team,
-            score_in_match=self._player_scores.get(player_key, 0),
+            team=player.team if player_key in self._players else None,
+            score_in_match=self._player_scores.get(player_key, (game_state or {}).get("score", 0)),
             global_score=self._global_scores.get(player_key, 0),
             cooldowns_ms=cooldowns,
             game_state=game_state,
@@ -784,6 +796,7 @@ class SessionOrchestrator:
             {
                 "hype": self._hype,
                 "ready_count": len(self._lobby_players),
+                "next_game": self._registry.preview(),
             }
             if self._phase == "INTERMISSION"
             else None
@@ -828,6 +841,7 @@ class SessionOrchestrator:
         return {
             "phase": self._phase,
             "commands": commands,
+            "bot_choices": self._active_game.bot_choices if self._active_game else "",
         }
 
     def get_admin_status(self) -> dict[str, Any]:

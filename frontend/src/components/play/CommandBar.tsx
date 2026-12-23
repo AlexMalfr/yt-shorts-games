@@ -29,6 +29,10 @@ function formatFeedbackReason(reason: string | null): string {
     case 'wrong_guess':
       return 'Mauvaise réponse, essaie encore !';
     case 'invalid_command':
+    case 'already_voted':
+      return 'Ton vote est déjà enregistré pour ce tour.';
+    case 'vote_closed':
+      return 'Votes clos. Attends le prochain tour.';
     case 'unmatched':
       return 'Commande non reconnue.';
     case 'invalid_args':
@@ -97,7 +101,7 @@ export function CommandBar({
 
   const myTeam = me?.team ?? null;
   const visibleCommands = commands.filter(
-    (cmd) => cmd.team === null || myTeam === null || cmd.team === myTeam,
+    (cmd) => !cmd.pattern && (cmd.team === null || myTeam === null || cmd.team === myTeam),
   );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import random
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
@@ -142,6 +143,8 @@ class BotSimulator:
         if phase == "TIEBREAKER":
             return "!hype"
         if phase == "PLAYING":
+            if isinstance(ctx, dict) and ctx.get("bot_choices"):
+                return random.choice(ctx["bot_choices"])
             if commands:
                 cmd = commands[self._cmd_cursor % len(commands)]
                 self._cmd_cursor += 1

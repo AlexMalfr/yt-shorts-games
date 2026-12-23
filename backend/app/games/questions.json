@@ -1,0 +1,854 @@
+[
+  {
+    "source": "153/1",
+    "author": "Philippe Bresoux",
+    "question": "De quel petit objet se munit le golfeur pour surélever sa balle avant de la frapper ?",
+    "options": [
+      "Un tee",
+      "Un caddie",
+      "Un putter",
+      "Un pitch"
+    ],
+    "answer": "Un tee"
+  },
+  {
+    "source": "153/2",
+    "author": "Philippe Bresoux",
+    "question": "Quel sport de raquette porte le nom de la ville anglaise où il fut inventé ?",
+    "options": [
+      "Le padel",
+      "Le tennis",
+      "Le badminton",
+      "Le squash"
+    ],
+    "answer": "Le badminton"
+  },
+  {
+    "source": "153/3",
+    "author": "Philippe Bresoux",
+    "question": "Combien y a-t-il de joueurs sur le terrain dans une équipe de football ?",
+    "options": [
+      "Onze",
+      "Dix",
+      "Quatorze",
+      "Neuf"
+    ],
+    "answer": "Onze"
+  },
+  {
+    "source": "153/4",
+    "author": "Philippe Bresoux",
+    "question": "Quel tapis à ressorts sert au gymnaste à faire toutes sortes de figures ?",
+    "options": [
+      "Le cheval d'arçons",
+      "L'espalier",
+      "Le ruban",
+      "Le trampoline"
+    ],
+    "answer": "Le trampoline"
+  },
+  {
+    "source": "153/7",
+    "author": "Philippe Bresoux",
+    "question": "Au golf, au milieu de quoi le trou est-il généralement placé ?",
+    "options": [
+      "Le gin",
+      "Le spin",
+      "Le spleen",
+      "Le green"
+    ],
+    "answer": "Le green"
+  },
+  {
+    "source": "153/9",
+    "author": "Philippe Bresoux",
+    "question": "Comment appelle-t-on une descente rapide en ski alpin ?",
+    "options": [
+      "Un schuss",
+      "Un combiné",
+      "Un slalom",
+      "Un freestyle"
+    ],
+    "answer": "Un schuss"
+  },
+  {
+    "source": "154/1",
+    "author": "Philippe Bresoux",
+    "question": "Quel arbre est connu pour atteindre les volumes les plus importants ?",
+    "options": [
+      "Le hêtre",
+      "Le pin",
+      "Le chêne",
+      "Le séquoia"
+    ],
+    "answer": "Le séquoia"
+  },
+  {
+    "source": "154/3",
+    "author": "Philippe Bresoux",
+    "question": "Dans quelle ville peut-on admirer le très touristique pont des Soupirs ?",
+    "options": [
+      "Prague",
+      "Avignon",
+      "Londres",
+      "Venise"
+    ],
+    "answer": "Venise"
+  },
+  {
+    "source": "154/5",
+    "author": "Philippe Bresoux",
+    "question": "Quelle personne a pour mission principale de gérer un site internet ?",
+    "options": [
+      "Un websiter",
+      "Un webcleaner",
+      "Un webcontroler",
+      "Un webmaster"
+    ],
+    "answer": "Un webmaster"
+  },
+  {
+    "source": "154/6",
+    "author": "Philippe Bresoux",
+    "question": "Avant de devenir chevalier, quel est le rang pour un apprenti Jedi ?",
+    "options": [
+      "Jawas",
+      "Hutts",
+      "Padawan",
+      "Novice"
+    ],
+    "answer": "Padawan"
+  },
+  {
+    "source": "154/7",
+    "author": "Philippe Bresoux",
+    "question": "Dans quelle aventure Tintin se retrouve-t-il face à un impressionnant Yeti ?",
+    "options": [
+      "Tintin au Congo",
+      "Coke en Stock",
+      "Tintin au Tibet",
+      "Le Lotus bleu"
+    ],
+    "answer": "Tintin au Tibet"
+  },
+  {
+    "source": "154/8",
+    "author": "Philippe Bresoux",
+    "question": "Comment se prénomment les frères de William et Averell Dalton dans 'Lucky Luke' ?",
+    "options": [
+      "Jack et Jim",
+      "John et Joe",
+      "Joe et Jack",
+      "Jim et John"
+    ],
+    "answer": "Joe et Jack"
+  },
+  {
+    "source": "154/10",
+    "author": "Philippe Bresoux",
+    "question": "Quels muscles du corps humain peuvent être qualifiés de « tablettes de chocolat » ?",
+    "options": [
+      "Les triceps",
+      "Les adducteurs",
+      "Les biceps",
+      "Les abdominaux"
+    ],
+    "answer": "Les abdominaux"
+  },
+  {
+    "source": "155/2",
+    "author": "Philippe Bresoux",
+    "question": "Quelle est la nationalité du talentueux coureur cycliste Eddy Merckx ?",
+    "options": [
+      "Autrichienne",
+      "Suisse",
+      "Hollandaise",
+      "Belge"
+    ],
+    "answer": "Belge"
+  },
+  {
+    "source": "155/3",
+    "author": "Philippe Bresoux",
+    "question": "À quel historien et pédagogue français doit-on les Jeux olympiques modernes ?",
+    "options": [
+      "Pie XI",
+      "Duc de Windsor",
+      "Napoléon Bonaparte",
+      "Pierre de Coubertin"
+    ],
+    "answer": "Pierre de Coubertin"
+  },
+  {
+    "source": "155/4",
+    "author": "Philippe Bresoux",
+    "question": "À quel insecte Volkswagen a-t-elle emprunté le nom pour une de ses voitures ?",
+    "options": [
+      "Papillon",
+      "Coccinelle",
+      "Libellule",
+      "Sauterelle"
+    ],
+    "answer": "Coccinelle"
+  },
+  {
+    "source": "155/5",
+    "author": "Philippe Bresoux",
+    "question": "Quel petit animal porte parfois le nom vernaculaire de « rainette » ?",
+    "options": [
+      "Hérisson",
+      "Tortue",
+      "Libellule",
+      "Grenouille"
+    ],
+    "answer": "Grenouille"
+  },
+  {
+    "source": "155/7",
+    "author": "Philippe Bresoux",
+    "question": "Selon une expression bien connue, avec quoi ne mélange-t-on pas les serviettes ?",
+    "options": [
+      "Les balais",
+      "Les torchons",
+      "Les brosses",
+      "Les éponges"
+    ],
+    "answer": "Les torchons"
+  },
+  {
+    "source": "155/8",
+    "author": "Philippe Bresoux",
+    "question": "Le sens du mot « capharnaüm » désigne en français un lieu...",
+    "options": [
+      "Perdu",
+      "En désordre",
+      "Inexistant",
+      "Secret"
+    ],
+    "answer": "En désordre"
+  },
+  {
+    "source": "155/10",
+    "author": "Philippe Bresoux",
+    "question": "Qui aurait murmuré cette phrase en 1633 : « Et pourtant elle tourne » ?",
+    "options": [
+      "Galilée",
+      "De Vinci",
+      "Copernic",
+      "Newton"
+    ],
+    "answer": "Galilée"
+  },
+  {
+    "source": "161/2",
+    "author": "Philippe Bresoux",
+    "question": "Comment se prénomme la copine de Popeye le marin ?",
+    "options": [
+      "Olive",
+      "Framboise",
+      "Myrtille",
+      "Mimosa"
+    ],
+    "answer": "Olive"
+  },
+  {
+    "source": "161/5",
+    "author": "Philippe Bresoux",
+    "question": "Combien de travaux Héraclès fut-il condamné à effectuer ?",
+    "options": [
+      "16",
+      "7",
+      "10",
+      "12"
+    ],
+    "answer": "12"
+  },
+  {
+    "source": "161/6",
+    "author": "Philippe Bresoux",
+    "question": "Que symbolisent les cinq anneaux du drapeau olympique ?",
+    "options": [
+      "Les 5 épreuves",
+      "Les 5 médailles",
+      "Les 5 doigts",
+      "Les 5 continents"
+    ],
+    "answer": "Les 5 continents"
+  },
+  {
+    "source": "161/7",
+    "author": "Philippe Bresoux",
+    "question": "Quels abats prépare-t-on généralement à la mode de Caen ?",
+    "options": [
+      "Les tripes",
+      "Les andouillettes",
+      "Le ris de veau",
+      "Les rognons"
+    ],
+    "answer": "Les tripes"
+  },
+  {
+    "source": "161/10",
+    "author": "Philippe Bresoux",
+    "question": "Comment se prénomme le compagnon champignon de Mario ?",
+    "options": [
+      "Peach",
+      "Luigi",
+      "Toad",
+      "Toop"
+    ],
+    "answer": "Toad"
+  },
+  {
+    "source": "39/6",
+    "author": "Philippe Bresoux",
+    "question": "En quelle matière est faite la mèche présente sur un archet de violon ?",
+    "options": [
+      "En coton",
+      "En mohair",
+      "En angora",
+      "En crin"
+    ],
+    "answer": "En crin"
+  },
+  {
+    "source": "39/7",
+    "author": "Philippe Bresoux",
+    "question": "De quel instrument de musique à vent et à anche libre joue un harmoniciste ?",
+    "options": [
+      "Xylophone",
+      "Harmonica",
+      "Harmonium",
+      "Accordéon"
+    ],
+    "answer": "Harmonica"
+  },
+  {
+    "source": "39/10",
+    "author": "Philippe Bresoux",
+    "question": "Instrument de la famille des violons, dans quelle position joue-t-on du violoncelle ?",
+    "options": [
+      "Debout",
+      "Assise",
+      "Couchée",
+      "À genoux"
+    ],
+    "answer": "Assise"
+  },
+  {
+    "source": "49/1",
+    "author": "Philippe Bresoux",
+    "question": "Quel animal vertébré retrouve-t-on la plupart du temps dans un aquarium communautaire ?",
+    "options": [
+      "Un lapin",
+      "Un oiseau",
+      "Une fourmi",
+      "Un poisson"
+    ],
+    "answer": "Un poisson"
+  },
+  {
+    "source": "49/3",
+    "author": "Philippe Bresoux",
+    "question": "Quelle bâtisse est destinée au logement des ânes, chevaux et autres mulets ?",
+    "options": [
+      "Une arène",
+      "Un ranch",
+      "Un hippodrome",
+      "Une écurie"
+    ],
+    "answer": "Une écurie"
+  },
+  {
+    "source": "49/4",
+    "author": "Philippe Bresoux",
+    "question": "Quel habitat a pour but de protéger la ou les reines chez les fourmis ?",
+    "options": [
+      "Une fourmilière",
+      "Un colombier",
+      "Une ruche",
+      "Un insectarium"
+    ],
+    "answer": "Une fourmilière"
+  },
+  {
+    "source": "49/5",
+    "author": "Philippe Bresoux",
+    "question": "Quel circuit, généralement de forme ovale, est aujourd'hui dévolu au sport hippique ?",
+    "options": [
+      "Un delphinarium",
+      "Un vivarium",
+      "Un hippodrome",
+      "Un cynodrome"
+    ],
+    "answer": "Un hippodrome"
+  },
+  {
+    "source": "49/6",
+    "author": "Philippe Bresoux",
+    "question": "Quel endroit renferme généralement une collection d'insectes vivants ou morts ?",
+    "options": [
+      "Un delphinarium",
+      "Un cynodrome",
+      "Un insectarium",
+      "Un vivarium"
+    ],
+    "answer": "Un insectarium"
+  },
+  {
+    "source": "49/7",
+    "author": "Philippe Bresoux",
+    "question": "Quel abri situé à l'extérieur des maisons est spécifiquement fabriqué pour les chiens ?",
+    "options": [
+      "Le clapier",
+      "La niche",
+      "La bauge",
+      "La garenne"
+    ],
+    "answer": "La niche"
+  },
+  {
+    "source": "49/8",
+    "author": "Philippe Bresoux",
+    "question": "Quel bâtiment est conçu et adapté pour l'élevage intensif des porcs ?",
+    "options": [
+      "Une volière",
+      "Une bauge",
+      "Une écloserie",
+      "Une porcherie"
+    ],
+    "answer": "Une porcherie"
+  },
+  {
+    "source": "49/9",
+    "author": "Philippe Bresoux",
+    "question": "Dans quel bâtiment, généralement de taille modeste, élève-t-on de la volaille ?",
+    "options": [
+      "Un poulailler",
+      "Un toril",
+      "Un clapier",
+      "Un manège"
+    ],
+    "answer": "Un poulailler"
+  },
+  {
+    "source": "49/10",
+    "author": "Philippe Bresoux",
+    "question": "Dans quelle structure artificielle presque fermée est-il possible de récolter du miel ?",
+    "options": [
+      "Un nichoir",
+      "Une ruche",
+      "Une écloserie",
+      "Un clapier"
+    ],
+    "answer": "Une ruche"
+  },
+  {
+    "source": "71/2",
+    "author": "Philippe Bresoux",
+    "question": "Quel est le symbole chimique du magnésium, de numéro atomique 12 ?",
+    "options": [
+      "Mi",
+      "Mg",
+      "Ma",
+      "Mn"
+    ],
+    "answer": "Mg"
+  },
+  {
+    "source": "71/3",
+    "author": "Philippe Bresoux",
+    "question": "Quel instrument permet de créer le « vide » dans une cloche en verre ?",
+    "options": [
+      "Une pompe à air",
+      "Un tube axial",
+      "Un moulin à eau",
+      "Une turbine à gaz"
+    ],
+    "answer": "Une pompe à air"
+  },
+  {
+    "source": "71/4",
+    "author": "Philippe Bresoux",
+    "question": "Quel élément chimique a pour symbole Na et pour numéro atomique 11 ?",
+    "options": [
+      "Sélénium ",
+      "Sodium",
+      "Soufre",
+      "Silicium"
+    ],
+    "answer": "Sodium"
+  },
+  {
+    "source": "71/5",
+    "author": "Philippe Bresoux",
+    "question": "Quelle scientifique française a été lauréate du prix Nobel de Physique et de Chimie ?",
+    "options": [
+      "Suzanne Fortier",
+      "Susan Solomon",
+      "Marie Curie",
+      "Mary Archer"
+    ],
+    "answer": "Marie Curie"
+  },
+  {
+    "source": "71/6",
+    "author": "Philippe Bresoux",
+    "question": "Quel est le symbole chimique du fer, présent dans la nature sous forme pure ?",
+    "options": [
+      "Fe",
+      "F",
+      "Fr",
+      "Fl"
+    ],
+    "answer": "Fe"
+  },
+  {
+    "source": "71/7",
+    "author": "Philippe Bresoux",
+    "question": "Quel paramètre permet de déterminer si un milieu est acide, neutre ou basique ?",
+    "options": [
+      "La puissance",
+      "La constante",
+      "Le pH",
+      "La base"
+    ],
+    "answer": "Le pH"
+  },
+  {
+    "source": "71/8",
+    "author": "Philippe Bresoux",
+    "question": "Quel élément chimique, le plus commun des halogènes, a pour symbole « Cl » ?",
+    "options": [
+      "Le chlore",
+      "Le carbone",
+      "Le césium",
+      "Le calcium"
+    ],
+    "answer": "Le chlore"
+  },
+  {
+    "source": "71/10",
+    "author": "Philippe Bresoux",
+    "question": "Quelle est la formule chimique du sel alimentaire ou sel de cuisine ?",
+    "options": [
+      "SlCl2",
+      "NaCl",
+      "CaCl",
+      "CaCl2"
+    ],
+    "answer": "NaCl"
+  },
+  {
+    "source": "79/2",
+    "author": "Philippe Bresoux",
+    "question": "Quel pays, dont les premiers habitants étaient des Newars, a pour capitale Katmandou ?",
+    "options": [
+      "Tibet",
+      "Népal",
+      "Pakistan",
+      "Corée du Nord"
+    ],
+    "answer": "Népal"
+  },
+  {
+    "source": "79/9",
+    "author": "Philippe Bresoux",
+    "question": "Quelle est la plus petite unité de mémoire utilisable sur un ordinateur ?",
+    "options": [
+      "Méga",
+      "Bit",
+      "Giga",
+      "Byte"
+    ],
+    "answer": "Bit"
+  },
+  {
+    "source": "79/10",
+    "author": "Philippe Bresoux",
+    "question": "Dans le langage familier, comment appelle-t-on la dent du petit enfant ?",
+    "options": [
+      "Bouillotte",
+      "Menotte",
+      "Marmotte",
+      "Quenotte"
+    ],
+    "answer": "Quenotte"
+  },
+  {
+    "source": "97/2",
+    "author": "Philippe Bresoux",
+    "question": "Que mesure-t-on avec l'échelle Kelvin, du nom de William Thomson, Lord Kelvin ?",
+    "options": [
+      "Une température",
+      "Une distance",
+      "Un poids",
+      "Une vitesse"
+    ],
+    "answer": "Une température"
+  },
+  {
+    "source": "97/6",
+    "author": "Philippe Bresoux",
+    "question": "Quel est le nom de l'unité du système international qui mesure une fréquence ?",
+    "options": [
+      "Joule",
+      "Hertz",
+      "Becquerel",
+      "Katal"
+    ],
+    "answer": "Hertz"
+  },
+  {
+    "source": "97/10",
+    "author": "Philippe Bresoux",
+    "question": "Dans le SI, quelle est l'unité de mesure d'une intensité électrique ?",
+    "options": [
+      "Candela",
+      "Kelvin",
+      "Mole",
+      "Ampère"
+    ],
+    "answer": "Ampère"
+  },
+  {
+    "source": "11/1",
+    "author": "Philippe Bresoux",
+    "question": "Quel fromage italien rentre dans la composition du tiramisu ?",
+    "options": [
+      "Mascarpone",
+      "Gorgonzola",
+      "Ricotta",
+      "Grana padano"
+    ],
+    "answer": "Mascarpone"
+  },
+  {
+    "source": "11/2",
+    "author": "Philippe Bresoux",
+    "question": "De quel fruit est composée la tarte Tatin, inventée de manière accidentelle ?",
+    "options": [
+      "Pommes",
+      "Cerises",
+      "Poires",
+      "Prunes"
+    ],
+    "answer": "Pommes"
+  },
+  {
+    "source": "11/3",
+    "author": "Philippe Bresoux",
+    "question": "Quel gâteau décore-t-on traditionnellement de sapins et de petits personnages ?",
+    "options": [
+      "Galette des Rois",
+      "Palet de dame",
+      "Forêt noire",
+      "Bûche de Noël"
+    ],
+    "answer": "Bûche de Noël"
+  },
+  {
+    "source": "11/4",
+    "author": "Philippe Bresoux",
+    "question": "Dans quel pays mange-t-on de manière régulière du « plum pudding » ?",
+    "options": [
+      "Grèce",
+      "Chine",
+      "Angleterre",
+      "Portugal"
+    ],
+    "answer": "Angleterre"
+  },
+  {
+    "source": "11/7",
+    "author": "Philippe Bresoux",
+    "question": "Quel entremets de génoise, fourré de crème au beurre, est parfumé au café ?",
+    "options": [
+      "Religieuse",
+      "Moka",
+      "Bavarois",
+      "Diplomate"
+    ],
+    "answer": "Moka"
+  },
+  {
+    "source": "11/8",
+    "author": "Philippe Bresoux",
+    "question": "Quel dessert découpe-t-on traditionnellement à la fin du repas de mariage ?",
+    "options": [
+      "Diplomate",
+      "Pièce montée",
+      "Financier",
+      "Ambassadeur"
+    ],
+    "answer": "Pièce montée"
+  },
+  {
+    "source": "11/9",
+    "author": "Philippe Bresoux",
+    "question": "Quels petits fruits rouges entrent dans la préparation du clafoutis ?",
+    "options": [
+      "Framboises",
+      "Cerises",
+      "Groseilles",
+      "Fraises"
+    ],
+    "answer": "Cerises"
+  },
+  {
+    "source": "11/10",
+    "author": "Philippe Bresoux",
+    "question": "Traditionnellement, quel alcool utilise-t-on pour fabriquer un baba ?",
+    "options": [
+      "Vodka",
+      "Cognac",
+      "Rhum",
+      "Whisky"
+    ],
+    "answer": "Rhum"
+  },
+  {
+    "source": "120/2",
+    "author": "Philippe Bresoux",
+    "question": "Quelle couleur symbolise la végétation et la régénération en Égypte ancienne ?",
+    "options": [
+      "Le vert",
+      "Le rouge",
+      "Le blanc",
+      "Le jaune"
+    ],
+    "answer": "Le vert"
+  },
+  {
+    "source": "120/3",
+    "author": "Philippe Bresoux",
+    "question": "Comment appelle-t-on un cadavre préservé de la putréfaction au moyen de l'embaumement ?",
+    "options": [
+      "Un sistre",
+      "Un cataracte",
+      "Un anubis",
+      "Une momie"
+    ],
+    "answer": "Une momie"
+  },
+  {
+    "source": "120/5",
+    "author": "Philippe Bresoux",
+    "question": "Comment appelle-t-on la « cuve » contenant le cercueil et la momie d’un pharaon ?",
+    "options": [
+      "La baignoire",
+      "Le bastet",
+      "Le sarcophage",
+      "Le coffre"
+    ],
+    "answer": "Le sarcophage"
+  },
+  {
+    "source": "120/6",
+    "author": "Philippe Bresoux",
+    "question": "Quelle était la première fonction des monumentales pyramides d'Égypte ?",
+    "options": [
+      "Une maison",
+      "Un décor",
+      "Une bibliothèque",
+      "Une tombe"
+    ],
+    "answer": "Une tombe"
+  },
+  {
+    "source": "120/8",
+    "author": "Philippe Bresoux",
+    "question": "Près de quelle ville importante sont situées les grandes pyramides d’Égypte ?",
+    "options": [
+      "Assiout",
+      "Edfou",
+      "Le Caire",
+      "Esna"
+    ],
+    "answer": "Le Caire"
+  },
+  {
+    "source": "120/10",
+    "author": "Philippe Bresoux",
+    "question": "Combien y a-t-il de grandes pyramides sur le plateau de Gizeh, classé à l'UNESCO ?",
+    "options": [
+      "3",
+      "1",
+      "Aucune",
+      "10"
+    ],
+    "answer": "3"
+  },
+  {
+    "source": "160/1",
+    "author": "Philippe Bresoux",
+    "question": "Quelle ville française était la « cité des papes » au Moyen-Âge ?",
+    "options": [
+      "Metz",
+      "Avignon",
+      "Tours",
+      "Nantes"
+    ],
+    "answer": "Avignon"
+  },
+  {
+    "source": "160/2",
+    "author": "Philippe Bresoux",
+    "question": "Quel diplomate français a succédé au Cardinal de Richelieu ?",
+    "options": [
+      "Jules Mazarin",
+      "Charles de Mantoue",
+      "Philippe Mancini",
+      "Antonio Barberini"
+    ],
+    "answer": "Jules Mazarin"
+  },
+  {
+    "source": "160/3",
+    "author": "Philippe Bresoux",
+    "question": "Quelle reine de France a porté le chapeau dans l'affaire du collier ?",
+    "options": [
+      "Marie-Louise",
+      "Marie-Joséphine",
+      "Marie-Antoinette",
+      "Marie-Thérèse"
+    ],
+    "answer": "Marie-Antoinette"
+  },
+  {
+    "source": "160/4",
+    "author": "Philippe Bresoux",
+    "question": "Quand François Mitterrand fut-il élu président de la France pour la première fois ?",
+    "options": [
+      "1981",
+      "1976",
+      "1986",
+      "1991"
+    ],
+    "answer": "1981"
+  },
+  {
+    "source": "160/5",
+    "author": "Philippe Bresoux",
+    "question": "Quelle ville Jeanne d'Arc a-t-elle héroïquement libérée des Anglais ?",
+    "options": [
+      "Tours",
+      "Orléans",
+      "Le Mans",
+      "Angers"
+    ],
+    "answer": "Orléans"
+  },
+  {
+    "source": "160/7",
+    "author": "Philippe Bresoux",
+    "question": "Quelle héroïne de l'histoire de France était la « Pucelle d'Orléans » ?",
+    "options": [
+      "Rita de Cascia",
+      "Alessandra Scala",
+      "Hélène Duglioli",
+      "Jeanne d'Arc"
+    ],
+    "answer": "Jeanne d'Arc"
+  }
+]

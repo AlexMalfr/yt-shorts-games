@@ -99,7 +99,8 @@ class TeamManager:
             self._strategy = "ALPHA_SPLIT"
             self._pivot = self._compute_median_pivot()
 
-        if self._strategy == "LIST":
+        # Bot names all start with B. Balance them even after the public split.
+        if self._strategy == "LIST" or player.is_bot:
             team: TeamId = (
                 "team_a" if self.count("team_a") <= self.count("team_b") else "team_b"
             )

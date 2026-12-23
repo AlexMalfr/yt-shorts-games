@@ -1,0 +1,64 @@
+.game-vote {
+  display: grid;
+  gap: 10px;
+  font: 600 1rem/1.3 var(--font-body);
+  color: var(--text);
+}
+.game-vote strong {
+  font: 400 1.15rem var(--font-display);
+  color: var(--score);
+}
+.game-vote small {
+  font-size: 0.88rem;
+  color: var(--text-muted, #c3d5eb);
+}
+.game-vote a {
+  color: var(--team-a);
+}
+.game-vote-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.game-vote button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid var(--border-arcade);
+  border-radius: 13px;
+  font: 700 0.95rem/1.15 var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  min-height: 54px;
+  box-shadow: 0 3px var(--border-arcade);
+  background: var(--brand);
+  color: white;
+}
+.game-vote button b {
+  border-radius: 9px;
+  padding: 6px;
+  min-width: 31px;
+  text-align: center;
+  background: var(--bg);
+  color: white;
+  font: 400 1rem var(--font-display);
+}
+.game-vote button:enabled:hover,
+.game-vote button:focus-visible {
+  outline: 3px solid var(--score);
+}
+.game-vote button:disabled {
+  background: #233e51;
+  color: #ccd8df;
+  cursor: default;
+}
+.game-vote button[aria-pressed='true'] {
+  background: var(--score);
+  color: var(--bg);
+}
+.game-vote button.correct {
+  background: var(--primary);
+  color: var(--bg);
+}

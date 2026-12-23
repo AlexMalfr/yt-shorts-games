@@ -47,7 +47,9 @@ function drawStandbyFrame(
   ctx.save();
   ctx.strokeStyle = 'rgba(255, 253, 245, 0.04)';
   ctx.lineWidth = 24;
-  const drift = (nowSec * 28) % 96;
+  const drift = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 0
+    : (nowSec * 28) % 96;
   for (let offset = -STAGE_SIZE; offset < STAGE_SIZE * 2; offset += 96) {
     ctx.beginPath();
     ctx.moveTo(offset + drift, 0);
@@ -56,12 +58,22 @@ function drawStandbyFrame(
   }
   ctx.restore();
 
-  const title = payload?.game ? payload.game.name.toUpperCase() : 'ARÈNE ARCADE';
-  const subtitle = payload
-    ? payload.game
-      ? 'Initialisation du rendu…'
-      : 'En attente du prochain mini-jeu…'
-    : 'Connexion au serveur…';
+  const next = payload?.intermission?.['next_game'] as
+    { name?: string; usage?: string } | undefined;
+  const winner = payload?.results?.['winner_label'];
+  const final = winner === 'team_a' || winner === 'team_b' ? payload?.teams?.[winner].name : null;
+  let title = 'ARÈNE ARCADE';
+  let subtitle = 'Connexion au serveur…';
+  if (payload?.phase === 'RESULTS') {
+    title = final ? `Victoire · ${final}` : 'Match nul';
+    subtitle = payload.results?.['unranked'] ? 'Partie non classée' : 'Résultats de la manche';
+  } else if (payload?.phase === 'INTERMISSION') {
+    title = next?.name ?? 'Prochaine manche';
+    subtitle = `Début dans ${Math.ceil(payload.time_left)} s   ·   ${next?.usage ?? '!ready'}`;
+  } else if (payload?.game) {
+    title = payload.game.name;
+    subtitle = 'Initialisation du rendu…';
+  }
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -87,8 +99,7 @@ export function GameCanvasStage({
   const latestStateRef = useRef<StateUpdatePayload | null>(state);
   const onCommandRef = useRef<((rawCommand: string) => void) | undefined>(onCommand);
 
-  const resolvedIsStreamView =
-    isStreamView ?? (state?.me === undefined && onCommand === undefined);
+  const resolvedIsStreamView = isStreamView ?? (state?.me === undefined && onCommand === undefined);
   const isStreamViewRef = useRef<boolean>(resolvedIsStreamView);
 
   const gameId = state?.game?.id ?? null;
@@ -130,9 +141,7 @@ export function GameCanvasStage({
     if (!renderer?.onState) {
       return;
     }
-    renderer.onState(
-      buildStateFrame(state, isStreamViewRef.current, performance.now() / 1000),
-    );
+    renderer.onState(buildStateFrame(state, isStreamViewRef.current, performance.now() / 1000));
   }, [state]);
 
   useEffect(() => {
@@ -207,10 +216,7 @@ export function GameCanvasStage({
   };
 
   const stageClasses = [styles['stage'], className].filter(Boolean).join(' ');
-  const canvasClasses = [
-    styles['canvas'],
-    onCommand ? styles['interactive'] : undefined,
-  ]
+  const canvasClasses = [styles['canvas'], onCommand ? styles['interactive'] : undefined]
     .filter(Boolean)
     .join(' ');
 
