@@ -105,7 +105,7 @@ class YouTubeChatAdapter(ChatAdapter):
                             text = snippet.text_message_details.message_text or ""
                         elif snippet.HasField("super_chat_details"):
                             text = snippet.super_chat_details.user_comment or ""
-                        elif snippet.display_message:
+                        if not text and snippet.display_message:
                             text = snippet.display_message
 
                         yield NormalizedChatEvent(
@@ -125,7 +125,11 @@ class YouTubeChatAdapter(ChatAdapter):
 
                 if stop_event.is_set():
                     break
-                await asyncio.sleep(0.5)
+                try:
+                    await asyncio.wait_for(stop_event.wait(), timeout=0.5)
+                    break
+                except asyncio.TimeoutError:
+                    continue
 
     async def _resolve_live_chat_id(
         self,
