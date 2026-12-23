@@ -201,6 +201,10 @@ export function putRotation(
   })
 }
 
+export function postFinishGame(token: string): Promise<NextGameResponse> {
+  return adminRequest<NextGameResponse>('/api/admin/finish-game', token, { method: 'POST' })
+}
+
 export function postTiebreaker(token: string): Promise<TiebreakerResponse> {
   return adminRequest<TiebreakerResponse>('/api/admin/tiebreaker', token, {
     method: 'POST',

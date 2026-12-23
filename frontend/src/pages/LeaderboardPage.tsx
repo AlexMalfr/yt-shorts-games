@@ -423,7 +423,7 @@ export function LeaderboardPage() {
                     {match.had_tiebreaker ? (
                       <span className={[styles['metaChip'], styles['tieChip']].join(' ')}>
                         <Fire size={13} weight="fill" aria-hidden="true" />
-                        Tie-breaker
+                        Revanche
                       </span>
                     ) : null}
                     {match.unranked ? (

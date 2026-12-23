@@ -1,84 +1,71 @@
-from __future__ import annotations
+"""A replay uses the real game rules, not a second scoring system."""
 
-from datetime import datetime, timezone
+from sqlalchemy import select
 
-from app.engine.tiebreaker import TieBreaker
-from app.games.sdk import ActivePlayer, TeamId
-
-
-def make_player(key: str, username: str, team: TeamId | None = None) -> ActivePlayer:
-    plat, uid = key.split(":", 1)
-    return ActivePlayer(
-        player_key=key,
-        platform=plat,  # type: ignore[arg-type]
-        platform_user_id=uid,
-        username=username,
-        team=team,
-        joined_at=datetime.now(timezone.utc),
-    )
+from app.games.garden import Garden
+from app.games.quiz import Quiz
+from app.models import Match, MatchParticipant
+from tests.test_orchestrator import _build_orchestrator, _chat_event
 
 
-def test_team_hype_rush_counts_and_resolves_winner():
-    tb = TieBreaker(mode="team", contenders=["team_a", "team_b"], duration_sec=12.0)
-
-    p_a1 = make_player("web:a1", "Alice", team="team_a")
-    p_a2 = make_player("youtube:a2", "Alex", team="team_a")
-    p_b1 = make_player("web:b1", "Bob", team="team_b")
-    p_none = make_player("web:n1", "NoTeam", team=None)
-
-    assert tb.register_action(p_a1) is True
-    assert tb.register_action(p_a2) is True
-    assert tb.register_action(p_b1) is True
-    assert tb.register_action(p_b1) is True
-    assert tb.register_action(p_b1) is True
-    assert tb.register_action(p_none) is False
-
-    state = tb.get_public_state()
-    assert state["mode"] == "team"
-    assert state["counts"] == {"team_a": 2, "team_b": 3}
-    assert state["finished"] is False
-
-    assert tb.tick(6.0) is False
-    assert tb.get_public_state()["time_left"] == 6.0
-    assert tb.tick(6.0) is True
-    assert tb.get_public_state()["finished"] is True
-    assert tb.get_public_state()["time_left"] == 0.0
-
-    # Actions after timer expires are ignored
-    assert tb.register_action(p_a1) is False
-
-    result = tb.resolve()
-    assert result.is_tie is False
-    assert result.winner_team == "team_b"
-
-
-def test_solo_hype_rush_ignores_non_contenders():
-    tb = TieBreaker(mode="solo", contenders=["web:u1", "youtube:u2"], duration_sec=10.0)
-
-    u1 = make_player("web:u1", "Alice")
-    u2 = make_player("youtube:u2", "Bob")
-    u3 = make_player("web:u3", "Outsider")
-
-    assert tb.register_action(u3) is False
-    assert tb.register_action(u1) is True
-    assert tb.register_action(u2) is True
-    assert tb.register_action(u2) is True
-
-    assert tb.tick(10.0) is True
-    result = tb.resolve()
-    assert result.is_tie is False
-    assert result.winner_player_keys == ["youtube:u2"]
+async def test_quiz_rematch_keeps_teams_and_queue_and_only_commits_once():
+    orch, sessions, *_ = _build_orchestrator(Quiz, Garden)
+    orch.set_rotation(queue=["garden"])
+    await orch.force_next_game("quiz")
+    for key in ("alice", "bob"):
+        assert orch.process_event(_chat_event(key, key, key, "B")).accepted
+    before = orch.build_snapshot("youtube:alice")
+    first = orch._active_game
+    await orch.step(120)
+    assert orch.build_snapshot()["phase"] == "TIEBREAKER"
+    with sessions() as db:
+        assert not db.scalars(select(Match)).all()
+    await orch.step(1)
+    replay = orch.build_snapshot("youtube:alice")
+    assert replay["phase"] == "PLAYING"
+    assert replay["game"]["id"] == "quiz"
+    assert replay["tiebreaker"]["type"] == "rematch"
+    assert orch._active_game is not first
+    assert replay["game"]["state"]["turn"] == 1
+    assert replay["game"]["state"]["count"] == 0
+    assert replay["game"]["state"]["points"] == [0, 0]
+    assert replay["me"]["team"] == before["me"]["team"]
+    assert replay["me"]["pawn_id"] == before["me"]["pawn_id"]
+    assert replay["me"]["game_state"]["choice"] is None
+    assert replay["active_players_count"] == 2
+    for key in ("alice", "bob"):
+        assert orch.process_event(_chat_event("again" + key, key, key, "A")).accepted
+    await orch.step(120)
+    assert orch.build_snapshot()["results"]["winner_label"] == "draw"
+    assert not orch.finish_game()
+    with sessions() as db:
+        assert db.scalars(select(Match)).one().had_tiebreaker
+    await orch.step(1)
+    await orch.step(2)
+    assert orch.build_snapshot()["game"]["id"] == "garden"
 
 
-def test_tiebreaker_zero_zero_tie_picks_first_contender_deterministically():
-    tb_team = TieBreaker(mode="team", contenders=["team_a", "team_b"], duration_sec=5.0)
-    assert tb_team.tick(5.0) is True
-    res_team = tb_team.resolve()
-    assert res_team.is_tie is False
-    assert res_team.winner_team == "team_a"
-
-    tb_solo = TieBreaker(mode="solo", contenders=["web:second", "web:first"], duration_sec=5.0)
-    assert tb_solo.tick(5.0) is True
-    res_solo = tb_solo.resolve()
-    assert res_solo.is_tie is False
-    assert res_solo.winner_player_keys == ["web:second"]
+async def test_finish_saves_only_validated_scores_and_skips_replay():
+    orch, sessions, *_ = _build_orchestrator(Quiz, Garden)
+    assert not orch.finish_game()
+    await orch.force_next_game("quiz")
+    orch.set_rotation(queue=["garden"])
+    letter = "ABCD"[orch._active_game.correct]
+    assert orch.process_event(_chat_event("1", "a", "Alice", letter)).accepted
+    await orch.step(20)
+    assert orch.process_event(_chat_event("2", "a", "Alice", "B")).accepted
+    assert orch.finish_game()
+    assert not orch.finish_game()
+    assert orch.build_snapshot()["phase"] == "INTERMISSION"
+    assert orch.get_admin_status()["rotation"]["queue"] == ["garden"]
+    with sessions() as db:
+        match = db.scalars(select(Match)).one()
+        assert match.winner_label == "team_a"
+        assert match.summary_json["points"] == [100, 0]
+        assert db.scalars(select(MatchParticipant)).one().game_score == 1
+    await orch.force_next_game("quiz")
+    assert orch.process_event(_chat_event("3", "a", "Alice", "A")).accepted
+    assert orch.finish_game()
+    assert orch.build_snapshot()["phase"] == "INTERMISSION"
+    with sessions() as db:
+        assert len(db.scalars(select(Match)).all()) == 2

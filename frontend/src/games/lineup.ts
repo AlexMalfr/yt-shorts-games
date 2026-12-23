@@ -110,6 +110,7 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
   c.save();
   const next = st.intermission?.['next_game'] as { name?: string; usage?: string } | undefined;
   const end = st.phase === 'RESULTS';
+  const replay = st.phase === 'TIEBREAKER';
   const winner = st.results?.['winner_label'];
   const victory = winner === 'team_a' || winner === 'team_b' ? teams[winner].name : null;
   const mine = st.me?.team;
@@ -130,7 +131,7 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
   }
   text(
     c,
-    end ? (victory ? 'VICTOIRE' : 'RÉSULTATS') : 'PROCHAINE MANCHE',
+    replay ? 'REVANCHE' : end ? (victory ? 'VICTOIRE' : 'RÉSULTATS') : 'PROCHAINE MANCHE',
     445,
     52,
     32,
@@ -138,12 +139,19 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
     790,
     false,
   );
-  const title = end ? (victory ?? 'Match nul') : (next?.name ?? 'Les équipes');
+  const title = replay
+    ? (st.game?.name ?? 'Même jeu')
+    : end
+      ? (victory ?? 'Match nul')
+      : (next?.name ?? 'Les équipes');
   text(c, title.toUpperCase(), 445, 122, 68, T.text, 810);
   text(c, `${seconds} s`, 957, 98, 64, seconds <= 3 ? T.warning : T.score, 186);
   camp(c, teams.team_a, 26, time, st.me);
   camp(c, teams.team_b, 556, time, st.me);
-  if (end) {
+  if (replay) {
+    text(c, 'MÊMES ÉQUIPES', 540, 928, 58, T.primary, 940);
+    text(c, 'Scores à zéro', 540, 1000, 40, T.text, 940, false);
+  } else if (end) {
     text(
       c,
       st.results?.['unranked'] ? 'PARTIE NON CLASSÉE' : 'MANCHE TERMINÉE',

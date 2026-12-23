@@ -88,13 +88,16 @@ async def test_shared_majority_one_vote_per_player_and_simultaneous_moves():
     assert orch.build_snapshot()["results"]["winner_label"] == "team_a"
 
 
-async def test_shared_simultaneous_finish_is_draw():
+async def test_shared_simultaneous_finish_starts_new_race():
     orch, game = await race(SharedMaze, "AB")
     for d in path(game):
         for name in "AB":
             assert send(orch, name, d).accepted
         await orch.step(3)
-    assert orch.build_snapshot()["results"]["winner_label"] == "draw"
+    assert orch.build_snapshot()["phase"] == "TIEBREAKER"
+    await orch.step(1)
+    assert orch.build_snapshot()["game"]["id"] == "maze_shared"
+    assert orch._active_game is not game and not orch._active_game.ranks
 
 
 async def test_no_absolute_timeout_and_no_renewal_on_wall_or_chat():

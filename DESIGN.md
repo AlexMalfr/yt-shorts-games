@@ -81,7 +81,6 @@ backend/app/
 │   ├── orchestrator.py      # Machine à états de session + boucle asyncio
 │   ├── teams.py             # TeamManager (hybride ≤20 / split alphabétique médian)
 │   ├── scoring.py           # ScoringService + persistance fin de manche
-│   ├── tiebreaker.py        # Micro-défi plateforme en cas d'égalité
 │   └── broadcaster.py       # Fan-out WebSocket vers /ws/stream et /ws/play
 └── games/
     ├── base.py              # Contrat abstrait GameModule + GameResult
@@ -124,16 +123,18 @@ stateDiagram-v2
     [*] --> INTERMISSION
     INTERMISSION --> INTERMISSION : < 2 joueurs et attente active
     INTERMISSION --> PLAYING : Timer écoulé (15–30s)
-    PLAYING --> TIEBREAKER : Fin manche & is_tie == true
-    PLAYING --> RESULTS : Fin manche & vainqueur déterminé
-    TIEBREAKER --> RESULTS : Fin tie-breaker (~15s)
+    PLAYING --> TIEBREAKER : Égalité éligible ou revanche manuelle
+    PLAYING --> RESULTS : Résultat définitif
+    TIEBREAKER --> PLAYING : Revanche (après 5 s)
+    PLAYING --> INTERMISSION : Arrêt admin avec scores
+    TIEBREAKER --> INTERMISSION : Arrêt admin avec scores
     RESULTS --> INTERMISSION : Fin célébration (~10s) + rotation jeu
 ```
 
 - **Boucle de tick** : une tâche `asyncio` cadencée (ex. **10 Hz**, `dt = 0.1 s` ; configurable par jeu jusqu'à 20 Hz) draine la queue des messages entrants, met à jour l'état du phase/jeu actif, puis diffuse le snapshot d'état via `Broadcaster` (soit à chaque tick si l'état a changé, soit à fréquence réduite si rien n'a bougé).
 - **Phase `INTERMISSION`** : écoute la commande `ready` (insensible à la casse) ou l'action web `ready`. Ajoute le joueur au lobby, incrémente la **jauge de hype** (0–100 %), et prépare la sélection du jeu suivant via `GameRegistry`.
 - **Phase `PLAYING`** : instancie le `GameModule`, appelle `on_start(context)` avec les joueurs `ready`, puis route chaque message vers `on_message(player, text)`. Tout joueur non inscrit qui envoie un message valide est inscrit à la volée (`on_player_join`).
-- **Phase `TIEBREAKER`** : si `GameResult.is_tie` est vrai, l'orchestrateur lance un micro-défi générique (par défaut : **« Hype Rush »** sur 12 s — l'équipe ou le joueur en lice qui cumule le plus d'actions/messages uniques remporte le tie-breaker).
+- **Phase `TIEBREAKER`** — Compte à rebours de 5 s avant une nouvelle instance du même jeu, avec les mêmes équipes. Une seule revanche automatique par partie jouée, hors inactivité. Aucun message de départage ne donne de point.
 - **Phase `RESULTS`** : appelle `ScoringService.commit_match(...)` pour persister la manche et mettre à jour les scores globaux en DB, puis diffuse le podium pendant 10 s avant de passer à l'intermission suivante.
 
 ### 3.4 Contrat d'un Mini-Jeu (`GameModule`) & Commandes
@@ -195,11 +196,12 @@ FastAPI expose le schéma OpenAPI des routes implémentées (`/openapi.json`). L
 - `GET /api/leaderboard?period=all|daily&limit=50&offset=0&q=` — Classement paginé et recherchable.
 - `GET /api/players/{player_id}` — Profil joueur (stats agrégées, rang, badges, 20 dernières manches).
 - `GET /api/matches?limit=20` — Historique récent des manches jouées.
+- `POST /api/admin/finish-game` *(Bearer `ADMIN_TOKEN`)* — Enregistrer les scores acquis et retourner en attente (`409 Conflict` hors partie ou compte à rebours de revanche).
 - `POST /api/admin/next-game` *(Bearer `ADMIN_TOKEN`)* — Forcer la transition vers le jeu suivant (ou un `game_id` précis).
 - `GET /api/admin/rotation` *(Bearer `ADMIN_TOKEN`)* — Lire la rotation de jeux active (`registered_games`, `pool`, `queue`, `target_player_count`).
 - `PUT /api/admin/rotation` *(Bearer `ADMIN_TOKEN`)* — Mettre à jour la rotation de jeux.
-- `POST /api/admin/tiebreaker` *(Bearer `ADMIN_TOKEN`)* — Déclencher un tiebreaker sur la manche en cours (`409 Conflict` hors manche active).
-- `POST /api/admin/announce` *(Bearer `ADMIN_TOKEN`)* — Diffuser une annonce sur le stream.
+- `POST /api/admin/tiebreaker` *(Bearer `ADMIN_TOKEN`)* — Relancer le jeu à zéro avec les mêmes équipes (`409 Conflict` hors manche active).
+- `POST /api/admin/announce` *(Bearer `ADMIN_TOKEN`)* — Afficher un message des organisateurs sur le stream et `/play` (200 caractères, six lignes maximum).
 - `GET /api/admin/streams` *(Bearer `ADMIN_TOKEN`)* — Lister les destinations RTMP de YouTube et TikTok, leur activation souhaitée et la présence d’une clé.
 - `PUT /api/admin/streams/{platform}` *(Bearer `ADMIN_TOKEN`)* — Gérer l’adresse, l’activation et la clé d’une destination. La clé est chiffrée en SQLite et le contrat la définit en écriture seule.
 - `GET /api/admin/streams/status` *(Bearer `ADMIN_TOKEN`)* — Lire l’état des encodeurs et la présence du worker.

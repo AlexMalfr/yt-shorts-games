@@ -431,12 +431,68 @@
         ]
       }
     },
+    "/api/admin/finish-game": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Enregistrer les scores actuels et revenir directement en attente",
+        "operationId": "finish_game_api_admin_finish_game_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextGameOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aucune manche à terminer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
     "/api/admin/tiebreaker": {
       "post": {
         "tags": [
           "Administration"
         ],
-        "summary": "Déclencher un tiebreaker sur la manche en cours",
+        "summary": "Rejouer le même jeu avec les mêmes équipes et les scores à zéro",
         "operationId": "trigger_tiebreaker_api_admin_tiebreaker_post",
         "responses": {
           "200": {
@@ -470,7 +526,7 @@
             }
           },
           "409": {
-            "description": "Aucune manche active ne permet de déclencher un tiebreaker.",
+            "description": "Aucune manche active ne permet de lancer une revanche.",
             "content": {
               "application/json": {
                 "schema": {
@@ -492,7 +548,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Diffuser une annonce sur le stream",
+        "summary": "Diffuser un message des organisateurs sur le stream et sur /play",
         "operationId": "announce_api_admin_announce_post",
         "requestBody": {
           "content": {
@@ -1405,7 +1461,8 @@
             "type": "string",
             "maxLength": 200,
             "minLength": 1,
-            "title": "Message"
+            "title": "Message",
+            "description": "Annonce de six lignes maximum"
           }
         },
         "type": "object",

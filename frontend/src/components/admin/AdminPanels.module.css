@@ -94,6 +94,12 @@
   font-size: 0.95rem;
 }
 
+textarea.input {
+  resize: vertical;
+  min-height: 5rem;
+  line-height: 1.4;
+}
+
 .input:focus-visible,
 .select:focus-visible,
 .btn:focus-visible {

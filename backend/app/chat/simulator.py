@@ -140,8 +140,6 @@ class BotSimulator:
 
         if phase == "INTERMISSION":
             return "ready"
-        if phase == "TIEBREAKER":
-            return "hype"
         if phase == "PLAYING":
             if isinstance(ctx, dict) and ctx.get("bot_choices"):
                 return random.choice(ctx["bot_choices"])

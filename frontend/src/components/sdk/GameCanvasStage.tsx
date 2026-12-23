@@ -107,7 +107,7 @@ export function GameCanvasStage({
   const resolvedIsStreamView = isStreamView ?? (state?.me === undefined && onCommand === undefined);
   const isStreamViewRef = useRef<boolean>(resolvedIsStreamView);
 
-  const gameId = state?.game?.id ?? null;
+  const gameId = state?.phase === 'PLAYING' ? state.game?.id : null;
 
   useEffect(() => {
     onCommandRef.current = onCommand;
@@ -171,7 +171,9 @@ export function GameCanvasStage({
       const renderer = rendererRef.current;
 
       ctx.save();
-      if (renderer && currentState?.game) {
+      if (currentState?.phase === 'TIEBREAKER' && currentState.teams) {
+        drawLineup(ctx, currentState, nowSec);
+      } else if (renderer && currentState?.game) {
         const frame: GameRenderFrame = {
           ...buildStateFrame(currentState, isStreamViewRef.current, nowSec),
           dt,
@@ -198,7 +200,7 @@ export function GameCanvasStage({
     const currentState = latestStateRef.current;
     const canvas = canvasRef.current;
 
-    if (!commandHandler || !renderer?.onPointerDown || !currentState?.game || !canvas) {
+    if (!commandHandler || !renderer?.onPointerDown || !currentState?.game || currentState.phase !== 'PLAYING' || !canvas) {
       return;
     }
 

@@ -2,7 +2,8 @@ import { type FormEvent, useState } from 'react'
 import {
   FastForward,
   GameController,
-  Lightning,
+  ArrowClockwise,
+  FlagCheckered,
   Megaphone,
   Plus,
   X,
@@ -10,6 +11,7 @@ import {
 import {
   type AdminStatusResponse,
   postAnnounce,
+  postFinishGame,
   postNextGame,
   postTiebreaker,
   putRotation,
@@ -82,20 +84,21 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
     }
   }
 
-  async function handleTiebreaker() {
+  async function endRound(replay: boolean) {
     setBusy(true)
     setError('')
     setNotice('')
     try {
-      const result = await postTiebreaker(token)
-      setNotice(
-        result.ok
-          ? 'Tiebreaker déclenché.'
-          : `Impossible de déclencher le tiebreaker (phase : ${result.phase}).`,
-      )
+      if (replay) {
+        await postTiebreaker(token)
+        setNotice('Revanche lancée avec les mêmes équipes.')
+      } else {
+        await postFinishGame(token)
+        setNotice('Scores enregistrés. Retour en salle d’attente.')
+      }
       onStatusRefresh()
     } catch (failure: unknown) {
-      setError(failure instanceof Error ? failure.message : 'Erreur tiebreaker.')
+      setError(failure instanceof Error ? failure.message : 'Impossible de terminer la manche.')
     } finally {
       setBusy(false)
     }
@@ -104,7 +107,7 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
   async function handleAnnounce(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = announcement.trim()
-    if (!trimmed) {
+    if (!trimmed || tooManyLines) {
       return
     }
     setBusy(true)
@@ -113,7 +116,7 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
     try {
       await postAnnounce(token, trimmed)
       setAnnouncement('')
-      setNotice('Annonce diffusée à l’antenne.')
+      setNotice('Annonce diffusée sur le stream et sur /play.')
       onStatusRefresh()
     } catch (failure: unknown) {
       setError(failure instanceof Error ? failure.message : 'Erreur lors de l’annonce.')
@@ -161,7 +164,9 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
   }
 
   const queueEntries = toQueueEntries(queue)
-  const canTiebreak = status.phase === 'PLAYING'
+  const canReplay = status.phase === 'PLAYING'
+  const canFinish = canReplay || status.phase === 'TIEBREAKER'
+  const tooManyLines = announcement.trim().split('\n').length > 6
 
   return (
     <section className={styles['panel']} aria-labelledby="session-controls-title">
@@ -205,24 +210,39 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
             <button
               type="button"
               className={`${styles['btn']} ${styles['btnWarn']}`}
-              disabled={busy || !canTiebreak}
-              onClick={handleTiebreaker}
-              title={canTiebreak ? 'Déclencher le tiebreaker' : 'Disponible uniquement en phase PLAYING'}
+              disabled={busy || !canFinish}
+              onClick={() => endRound(false)}
             >
-              <Lightning size={18} weight="bold" aria-hidden="true" />
-              Tiebreaker
+              <FlagCheckered size={18} weight="bold" aria-hidden="true" />
+              Terminer la manche
+            </button>
+            <button
+              type="button"
+              className={styles['btn']}
+              disabled={busy || !canReplay}
+              onClick={() => endRound(true)}
+            >
+              <ArrowClockwise size={18} weight="bold" aria-hidden="true" />
+              Revanche
             </button>
           </div>
         </div>
+        <p className={styles['muted']}>
+          <strong>Terminer</strong> enregistre les scores actuels et revient à l’attente.{' '}
+          <strong>Revanche</strong> relance le même jeu à zéro avec les mêmes équipes.
+        </p>
       </div>
 
       <form className={styles['subCard']} onSubmit={handleAnnounce}>
-        <h3 className={styles['subCardTitle']}>Annonce à l’antenne</h3>
+        <h3 className={styles['subCardTitle']}>Annonce sur le stream et /play</h3>
         <div className={styles['row']}>
           <label className={styles['field']}>
-            <span className={styles['label']}>Message toast (max 200 caractères)</span>
-            <input
-              type="text"
+            <span className={styles['label']}>
+              Message des organisateurs du jeu ({announcement.length}/200)
+            </span>
+            <textarea
+              rows={3}
+              aria-invalid={tooManyLines}
               className={styles['input']}
               value={announcement}
               onChange={(event) => setAnnouncement(event.target.value)}
@@ -230,11 +250,16 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
               placeholder="Ex. Prochaine manche dans 10 secondes !"
               disabled={busy}
             />
+            {tooManyLines && (
+              <span role="alert" className={styles['error']}>
+                Six lignes maximum.
+              </span>
+            )}
           </label>
           <button
             type="submit"
             className={styles['btn']}
-            disabled={busy || announcement.trim().length === 0}
+            disabled={busy || tooManyLines || announcement.trim().length === 0}
           >
             <Megaphone size={18} weight="bold" aria-hidden="true" />
             Diffuser
@@ -319,7 +344,11 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
           )}
 
           <div className={styles['row']}>
-            <button type="submit" className={`${styles['btn']} ${styles['btnPrimary']}`} disabled={busy}>
+            <button
+              type="submit"
+              className={`${styles['btn']} ${styles['btnPrimary']}`}
+              disabled={busy}
+            >
               Enregistrer la rotation
             </button>
           </div>

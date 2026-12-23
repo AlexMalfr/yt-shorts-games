@@ -239,16 +239,14 @@ async def test_tiebreaker_and_results_commit_and_rotate():
     await orch.step(5.1)
     assert orch.build_snapshot()["phase"] == "TIEBREAKER"
 
-    for message in ("bravo", "!hype", "/hype"):
-        assert not orch.process_event(_chat_event(message, "u1", "Alice", message)).accepted
+    assert orch.build_snapshot()["tiebreaker"]["type"] == "rematch"
+    assert orch.process_event(_chat_event("e3", "u1", "Alice", "hype")) is None
     assert not orch.build_snapshot()["recent_feed"][-1]["is_command"]
-
-    # Send tiebreaker action
-    fb = orch.process_event(_chat_event("e3", "u1", "Alice", "hype"))
-    assert fb is not None and fb.accepted is True
-
-    # Expire TIEBREAKER -> RESULTS
     await orch.step(0.6)
+    assert orch.build_snapshot()["phase"] == "PLAYING"
+    assert orch.build_snapshot()["game"]["id"] == "dummy_tap"
+    assert orch.process_event(_chat_event("e4", "u1", "Alice", "tap")).accepted
+    await orch.step(5.1)
     snap = orch.build_snapshot()
     assert snap["phase"] == "RESULTS"
     assert snap["results"] is not None

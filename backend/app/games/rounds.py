@@ -30,7 +30,6 @@ def _pawn(player: ActivePlayer, *, waiting: bool = False) -> dict:
 class VoteGame(GameModule):
     mode = "team"
     allow_manual_team = False
-    auto_tiebreaker = False
     live_votes = False
     rounds: int
     period: int
