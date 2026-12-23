@@ -31,6 +31,7 @@ class VoteGame(GameModule):
     mode = "team"
     allow_manual_team = False
     auto_tiebreaker = False
+    live_votes = False
     rounds: int
     period: int
     voting: int
@@ -55,7 +56,7 @@ class VoteGame(GameModule):
         if key in self.votes:
             return ActionFeedback(accepted=False, reason="already_voted")
         self.votes[key] = option
-        return ActionFeedback(defer_feed=True)
+        return ActionFeedback(defer_feed=not self.live_votes)
 
     def for_team(self, side: TeamId) -> dict[str, int]:
         return {k: v for k, v in self.votes.items() if self.ctx.players[k].team == side}
@@ -88,11 +89,7 @@ class VoteGame(GameModule):
                 self.resolve()
                 # Freeze the published ballot even if a real player joins during the reveal.
                 self.revealed_count = len(self.votes)
-                self.revealed_tokens = [[] for _ in self.bot_choices]
-                for key in reversed(self.votes):
-                    row = self.revealed_tokens[self.votes[key]]
-                    if len(row) < 6:
-                        row.append(_pawn(self.ctx.players[key]))
+                self.revealed_tokens = self._vote_tokens()
                 self.ctx.reveal_commands()
             if age < self.period or self.index + 1 == self.rounds:
                 return self.clock >= self.duration_sec
@@ -100,8 +97,23 @@ class VoteGame(GameModule):
             self.revealed = False
             self.votes.clear()
 
+    def _vote_tokens(self) -> list[list[dict]]:
+        rows: list[list[dict]] = [[] for _ in self.bot_choices]
+        # Bound the snapshot even in large streams. Counts include every vote.
+        limit = 200 if self.live_votes else 6
+        for key in reversed(self.votes):
+            row = rows[self.votes[key]]
+            if len(row) < limit:
+                row.append(_pawn(self.ctx.players[key]))
+        return rows
+
     def common_state(self) -> dict:
-        # Never disclose individual votes or unrevealed answers to spectators.
+        if self.revealed:
+            tokens = self.revealed_tokens
+        elif self.live_votes:
+            tokens = self._vote_tokens()
+        else:
+            tokens = [[] for _ in self.bot_choices]
         avatars = {side: [] for side in SIDES}
         for key in reversed(self.votes):
             p = self.ctx.players[key]
@@ -122,7 +134,7 @@ class VoteGame(GameModule):
             ),
             voting=self.voting,
             avatars=avatars,
-            tokens=self.revealed_tokens if self.revealed else [[] for _ in self.bot_choices],
+            tokens=tokens,
             count=self.revealed_count if self.revealed else len(self.votes),
         )
 

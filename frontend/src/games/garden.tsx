@@ -213,7 +213,7 @@ export const garden: GameClientDefinition<Garden, Personal> = {
       // Draw over the seams after all lanes, so the next row cannot clip a token.
       for (let i = 0; i < 4; i++) {
         const local = choice === i ? me?.game_state?.pawn : undefined;
-        pawnRow(c, s.tokens?.[i] ?? [], 540, laneY(i) - 79, 316, 22, t, local);
+        pawnRow(c, s.tokens?.[i] ?? [], 540, laneY(i) - 64, 340, 32, t, local);
       }
       const b = s.battle;
       const hit = b ? s.breaches - b.previous : 0;

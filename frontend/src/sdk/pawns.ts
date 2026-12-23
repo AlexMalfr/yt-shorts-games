@@ -81,22 +81,20 @@ export function pawnRow(
   local?: AvatarPlayer,
   limit = 6,
 ) {
-  const row = players.slice(0, limit);
-  if (local && !row.some((p) => p.pawn_id === local.pawn_id)) {
-    if (row.length >= limit) row.pop();
-    row.push(local);
+  // Keep the newest voter on screen. Cycle through larger crowds in groups.
+  const others = local ? players.filter((p) => p.pawn_id !== local.pawn_id) : players;
+  const slots = limit - Number(!!local);
+  const row = others.slice(0, slots);
+  if (others.length > slots && !motion.matches) {
+    const start = (Math.floor(time / 2.5) * (slots - 1)) % (others.length - 1);
+    const page = others.slice(start + 1, start + slots);
+    row.splice(1, slots - 1, ...page, ...others.slice(1, slots - page.length));
   }
-  const pitch = Math.min(maxRadius * 2.9, width / Math.max(1, row.length));
-  const radius = Math.min(maxRadius, pitch / 2.9);
-  row.forEach((p, i) =>
-    drawPawn(
-      c,
-      p,
-      x + (i - (row.length - 1) / 2) * pitch,
-      y,
-      radius,
-      time,
-      Boolean(local && local.pawn_id === p.pawn_id),
-    ),
-  );
+  // Draw the newest pawn and the highlighted local pawn on top of overlaps.
+  row.reverse();
+  if (local) row.push(local);
+  const gaps = row.length - 1;
+  const radius = Math.min(maxRadius, width / (2.8 + 1.4 * gaps));
+  const pitch = Math.min(radius * 2.35, (width - 2.8 * radius) / Math.max(1, gaps));
+  row.forEach((p, i) => drawPawn(c, p, x + (i - gaps / 2) * pitch, y, radius, time, p === local));
 }

@@ -681,10 +681,10 @@ export class StreamHudRenderer {
     }
     members.forEach((member, index) => {
       const x = left + (index + 0.5) * step;
-      drawPawn(ctx, member, x, y, 23, time);
+      drawPawn(ctx, member, x, y, 29, time);
       ctx.fillStyle = HYPER_ARCADE_THEME.text;
       ctx.font = this.bodyFont(700, 22);
-      ctx.fillText(truncateText(ctx, member.username, step - 10), x, y + 44);
+      ctx.fillText(truncateText(ctx, member.username, step - 10), x, y + 54);
     });
   }
 

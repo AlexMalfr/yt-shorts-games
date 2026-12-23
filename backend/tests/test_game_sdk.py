@@ -238,7 +238,8 @@ def test_voting_game_commands():
     for game, example in [(Garden, "1"), (Quiz, "A")]:
         cmd, = game.get_commands()
         assert isinstance(cmd, CommandSpec)
-        assert cmd.name == example and cmd.hide_from_feed
+        assert cmd.name == example
+        assert cmd.hide_from_feed is (game is Garden)
         assert cmd.pattern and not cmd.prefix
 
 

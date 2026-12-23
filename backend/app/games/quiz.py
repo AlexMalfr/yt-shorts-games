@@ -28,6 +28,7 @@ class Quiz(VoteGame):
     rounds, period, voting = 6, 20, 15
     duration_sec = rounds * period
     bot_choices = "ABCD"
+    live_votes = True
     teams_config = TeamsConfig(
         team_a=TeamDefinition(name="Éclairs", color_hex="#00EFFF"),
         team_b=TeamDefinition(name="Comètes", color_hex="#FF29B8"),
@@ -47,7 +48,6 @@ class Quiz(VoteGame):
         pattern=r"[a-d1-4]",
         usage="A / B / C / D",
         description="Une réponse par question",
-        hide_from_feed=True,
     )
     def answer(self, ctx: CommandContext) -> ActionFeedback:
         symbol = ctx.raw_text.strip()[-1].upper()
@@ -57,10 +57,13 @@ class Quiz(VoteGame):
     def correct(self) -> int:
         return self.options[self.index].index(self.deck[self.index]["answer"])
 
+    def _vote_counts(self) -> list[int]:
+        answers = list(self.votes.values())
+        return [answers.count(i) for i in range(len(self.bot_choices))]
+
     def resolve(self) -> None:
         self.ctx.emit_sfx("score")
-        answers = list(self.votes.values())
-        self.counts = [answers.count(i) for i in range(4)]
+        self.counts = self._vote_counts()
         for i, side in enumerate(SIDES):
             votes = self.for_team(side)
             winners = [k for k, choice in votes.items() if choice == self.correct]
@@ -77,7 +80,7 @@ class Quiz(VoteGame):
             options=self.options[self.index],
             points=self.points,
             correct=self.correct if self.revealed else None,
-            counts=self.counts if self.revealed else None,
+            counts=self.counts if self.revealed else self._vote_counts(),
             gains=self.gains if self.revealed else None,
         )
 

@@ -125,11 +125,11 @@ export function board(
     c.fillStyle = glow;
     c.fillRect(i * 540, 0, 540, 410);
     const x = i === 0 ? 144 : 936;
-    text(c, labels[i] ?? '', x, 51, 37, color, 236);
+    text(c, labels[i] ?? '', x, 39, 37, color, 236);
     text(c, scores[i] ?? '', i === 0 ? 334 : 746, 81, 68, T.text, 128);
     const players = s.avatars[side];
     if (!players.length) text(c, 'EN ATTENTE', x, 104, 22, T.textMuted, 210, false);
-    pawnRow(c, players, x, 103, 226, 20, time, local?.team === side ? local : undefined);
+    pawnRow(c, players, x, 108, 264, 30, time, local?.team === side ? local : undefined);
   });
   text(c, `${title} ${s.turn}/${s.total}`, 540, 46, 28, T.textMuted, 250, false);
   const urgent = s.remaining <= 4 && !s.revealed;

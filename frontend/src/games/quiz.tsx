@@ -10,11 +10,13 @@ interface Quiz extends Vote {
   options: string[];
   points: [number, number];
   correct: number | null;
-  counts: number[] | null;
+  counts: number[];
   gains: [number, number] | null;
 }
 const letters = 'ABCD';
-const tile = (i: number) => ({ x: (i % 2) * 540, y: 465 + Math.floor(i / 2) * 184 });
+const gridTop = 395;
+const tileHeight = 230;
+const tile = (i: number) => ({ x: (i % 2) * 540, y: gridTop + Math.floor(i / 2) * tileHeight });
 const badges = [T.teamA, T.score, T.teamB, T.warning];
 
 export const quiz: GameClientDefinition<Quiz, Personal> = {
@@ -38,46 +40,46 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         nowSec,
         me?.game_state?.pawn,
       );
-      text(c, 'CULTURE GÉNÉRALE', 540, 222, 28, T.teamA, 900, false);
-      wrap(c, s.question, 540, 342, 974, 194, 58, T.text);
+      wrap(c, s.question, 540, 280, 974, 196, 58, T.text);
       c.fillStyle = '#050B1C55';
-      c.fillRect(0, 465, 1080, 368);
+      c.fillRect(0, gridTop, 1080, tileHeight * 2);
       c.fillStyle = '#ffffff2b';
-      c.fillRect(539, 484, 2, 330);
-      c.fillRect(28, 648, 1024, 2);
+      c.fillRect(539, gridTop + 12, 2, tileHeight * 2 - 24);
+      c.fillRect(28, gridTop + tileHeight - 1, 1024, 2);
       s.options.forEach((option, i) => {
         const { x, y } = tile(i);
         const good = s.correct === i;
         const chosen = i === choice;
         if (good || chosen) {
           c.fillStyle = good ? T.primary : '#FFE60021';
-          c.fillRect(x, y, 540, 184);
+          c.fillRect(x, y, 540, tileHeight);
           if (chosen) {
             c.fillStyle = good ? ink : T.score;
-            c.fillRect(x, y + 176, 540, 8);
+            c.fillRect(x, y + tileHeight - 8, 540, 8);
           }
         }
-        text(c, letters.charAt(i), x + 65, y + 94, 68, good ? ink : badges[i], 85);
-        wrap(c, option, x + 307, y + (s.revealed ? 72 : 93), 392, 105, 46, good ? ink : T.text);
+        text(c, letters.charAt(i), x + 65, y + 62, 68, good ? ink : badges[i], 85);
+        wrap(c, option, x + 307, y + 62, 392, 105, 46, good ? ink : T.text);
         pawnRow(
           c,
           s.tokens?.[i] ?? [],
-          x + 151,
-          y + 3,
-          200,
-          17,
+          x + 214,
+          y + 170,
+          386,
+          35,
           nowSec,
           choice === i ? me?.game_state?.pawn : undefined,
         );
-        if (s.counts) {
+        const count = s.counts?.[i] ?? 0;
+        if (count || good) {
           text(
             c,
-            `${good ? '✓  ' : ''}${s.counts[i]} vote${s.counts[i] === 1 ? '' : 's'}`,
-            x + 307,
-            y + 147,
-            25,
+            (good ? '✓ ' : '×') + count,
+            x + 468,
+            y + 170,
+            36,
             good ? ink : T.textMuted,
-            374,
+            115,
             false,
           );
         }
@@ -110,7 +112,7 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
             key={letters[i]}
             {...tile(i)}
             width={540}
-            height={184}
+            height={tileHeight}
             label={option}
             command={letters.charAt(i)}
             onCommand={onCommand}

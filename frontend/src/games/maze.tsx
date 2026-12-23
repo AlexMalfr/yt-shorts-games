@@ -224,7 +224,7 @@ export const maze: GameClientDefinition<MazeState, Mine> = {
             visible.length > slots ? (Math.floor(s.elapsed / 2) * slots) % visible.length : 0;
           const show = visible.slice(offset).concat(visible.slice(0, offset)).slice(0, slots);
           if (local) show.push(local);
-          const r = show.length === 1 ? 34 : show.length === 2 ? 21 : 17;
+          const r = show.length === 1 ? 37 : show.length === 2 ? 27 : 24;
           show.forEach((p, index) => {
             const key = id(p);
             const prev = motion.get(key);
@@ -236,11 +236,11 @@ export const maze: GameClientDefinition<MazeState, Mine> = {
               !reduced.matches && Math.abs(orig.x - dest.x) + Math.abs(orig.y - dest.y) === pitch;
             const alpha = jump ? Math.min(1, (t - m.changed) / 0.24) : 1;
             const x =
-              orig.x + (dest.x - orig.x) * alpha + (show.length > 1 ? ((index % 2) - 0.5) * 46 : 0);
+              orig.x + (dest.x - orig.x) * alpha + (show.length > 1 ? ((index % 2) - 0.5) * 39 : 0);
             const y =
               orig.y +
               (dest.y - orig.y) * alpha +
-              (show.length > 2 ? (Math.floor(index / 2) - 0.5) * 44 : 0) -
+              (show.length > 2 ? (Math.floor(index / 2) - 0.5) * 38 : 0) -
               Math.sin(alpha * Math.PI) * 9;
             drawPawn(c, p, x, y, r, t, id(p) === myId);
           });
