@@ -149,7 +149,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 28px;
+  gap: 20px;
 }
 
 .controls {
@@ -189,6 +189,8 @@
   background: var(--warning);
 }
 .leaderboardLink {
+  background: var(--brand);
+  color: var(--on-brand);
   font-size: 1.05rem;
 }
 .hype {
@@ -294,8 +296,12 @@
   .scoreValue {
     font-size: 0.78rem;
   }
+  .controls,
+  .error {
+    order: -1;
+  }
   .sidebar {
-    gap: 22px;
+    gap: 18px;
   }
   .headerLeft,
   .headerRight {

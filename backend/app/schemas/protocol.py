@@ -53,10 +53,12 @@ class TeamsPayload(BaseModel):
 
 
 class FeedItem(BaseModel):
-    """Public conversation or command, ordered by arrival within this session."""
+    """Public conversation, arrival or command, ordered by arrival within this session."""
 
     seq: int
     is_command: bool
+    is_join: bool = False
+    avatar_seed: str | None = None
 
     username: str
     avatar_url: str | None = None

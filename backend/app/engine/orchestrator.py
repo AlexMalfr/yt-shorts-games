@@ -189,6 +189,7 @@ class SessionOrchestrator:
         self._had_tiebreaker: bool = False
 
         # A burst of votes must not evict the last few conversations.
+        self._joins: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
         self._messages: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
         self._commands: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
         self._feed_seq = 0
@@ -378,6 +379,7 @@ class SessionOrchestrator:
 
     def _join_match(self, player: ActivePlayer) -> None:
         self._players[player.player_key] = player
+        self._announce_join(player)
         self._safe_on_player_join(player)
         self._balance_fillers(self._players, live=True)
 
@@ -545,7 +547,6 @@ class SessionOrchestrator:
 
         if self._phase == "INTERMISSION":
             if token == "ready":
-                self._append_feed(event, is_command=True)
                 if player_key in self._lobby_players:
                     player = self._lobby_players[player_key]
                     player.username = clean_username
@@ -563,6 +564,7 @@ class SessionOrchestrator:
                     joined_at=event.timestamp,
                 )
                 self._sync_lobby()
+                self._announce_join(self._lobby_players[player_key])
                 if len(self._lobby_players) > self._target_player_count:
                     self._balance_fillers(self._lobby_players)
                 self._hype = min(100, self._hype + 10)
@@ -618,7 +620,6 @@ class SessionOrchestrator:
                     self._team_manager.assign_player(player)
 
             if token == "ready":
-                self._append_feed(event, is_command=True)
                 if is_new:
                     self._join_match(player)
                 return ActionFeedback(accepted=True)
@@ -703,6 +704,24 @@ class SessionOrchestrator:
                 getattr(self._active_game, "game_id", "unknown"),
             )
 
+    def _announce_join(self, player: ActivePlayer) -> None:
+        # A first move can be a secret ballot. Never echo it in the arrival notice.
+        if player.is_bot:
+            return
+        self._feed_seq += 1
+        self._joins.append(
+            FeedItem(
+                seq=self._feed_seq,
+                is_command=False,
+                is_join=True,
+                username=player.username,
+                avatar_url=player.avatar_url,
+                avatar_seed=player.avatar_seed,
+                platform=player.platform,
+                text="a rejoint la partie",
+            )
+        )
+
     def _append_feed(
         self,
         event: NormalizedChatEvent,
@@ -716,6 +735,7 @@ class SessionOrchestrator:
         if not text:
             return
         self._feed_seq += 1
+        web = self._web_players.get(f"{event.platform}:{event.platform_user_id}")
         target = self._commands if is_command else self._messages
         if pending is not None:
             target = pending
@@ -724,6 +744,7 @@ class SessionOrchestrator:
                 seq=self._feed_seq,
                 is_command=is_command,
                 username=sanitize_username(event.username),
+                avatar_seed=web.avatar_seed if web else None,
                 avatar_url=event.avatar_url,
                 platform=event.platform,
                 text=text,
@@ -903,7 +924,7 @@ class SessionOrchestrator:
             )
 
         teams_payload = (
-            self._team_manager.to_payload(full_roster=self._phase in ("INTERMISSION", "RESULTS"))
+            self._team_manager.to_payload(full_roster=True)
             if self._team_manager is not None
             else None
         )
@@ -941,7 +962,9 @@ class SessionOrchestrator:
             active_players_count=active_count,
             game=game_payload,
             teams=teams_payload,  # type: ignore[arg-type]
-            recent_feed=sorted((*self._messages, *self._commands), key=lambda item: item.seq),
+            recent_feed=sorted(
+                (*self._messages, *self._joins, *self._commands), key=lambda item: item.seq
+            ),
             sfx_events=list(self._sfx_events),
             toasts=self._active_toasts(),
             intermission=intermission_info,

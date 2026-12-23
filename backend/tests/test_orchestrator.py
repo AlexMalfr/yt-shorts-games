@@ -213,7 +213,7 @@ async def test_playing_dropin_and_hide_from_feed():
 
     snap = orch.build_snapshot(player_key="youtube:u1")
     assert snap["phase"] == "PLAYING"
-    assert [item["text"] for item in snap["recent_feed"]] == ["tap"]
+    assert [item["text"] for item in snap["recent_feed"] if item["is_command"]] == ["tap"]
     assert snap["me"]["player_key"] == "youtube:u1"
     assert snap["me"]["game_state"] == {"my_taps": 3}
 

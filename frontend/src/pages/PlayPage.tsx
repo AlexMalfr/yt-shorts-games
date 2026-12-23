@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Fire, HandWaving, PencilSimple, Trophy } from '@phosphor-icons/react';
+import {
+  ArrowSquareOut,
+  Clock,
+  Fire,
+  HandWaving,
+  PencilSimple,
+  Trophy,
+} from '@phosphor-icons/react';
+import { PlayerRoster } from '../components/play/PlayerRoster';
 import { LiveChat } from '../components/play/LiveChat';
 import { IdentityModal } from '../components/play/IdentityModal';
 import { GameCanvasStage } from '../components/sdk/GameCanvasStage';
@@ -190,6 +198,7 @@ export function PlayPage() {
         </section>
 
         <aside className={styles['sidebar']}>
+          {teams && <PlayerRoster teams={teams} me={me} />}
           {phase === 'INTERMISSION' ? (
             <section className={styles['controls']}>
               <button
@@ -258,9 +267,16 @@ export function PlayPage() {
               <div className={styles['reward']}>
                 <Trophy size={30} weight="fill" />+{pointsAwarded} pts
               </div>
-              <Link to="/leaderboard" data-cta className={styles['leaderboardLink']}>
-                <Trophy size={20} weight="fill" />
+              <Link
+                to="/leaderboard"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Voir le classement (nouvel onglet)"
+                data-cta
+                className={styles['leaderboardLink']}
+              >
                 <span>Voir le classement</span>
+                <ArrowSquareOut size={21} weight="bold" aria-hidden />
               </Link>
             </section>
           ) : null}

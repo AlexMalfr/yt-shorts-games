@@ -98,6 +98,14 @@
   font: 700 0.85rem var(--font-mono);
   padding: 0;
 }
+.join {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.join svg {
+  color: var(--score);
+  vertical-align: -2px;
+}
 .command svg {
   flex: none;
 }

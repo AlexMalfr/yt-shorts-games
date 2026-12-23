@@ -45,6 +45,8 @@ export interface TeamsPayload {
 export interface FeedItem {
   seq: number;
   is_command: boolean;
+  is_join: boolean;
+  avatar_seed?: string | null;
   username: string;
   avatar_url: string | null;
   platform: Platform;
