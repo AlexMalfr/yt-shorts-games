@@ -23,6 +23,10 @@ Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectate
 | [`streamer/`](streamer/) | Service indépendant qui capture `/stream` et transmet le flux aux destinations RTMP(S) configurées. |
 | [`POCs/`](POCs/) | Expérimentations autonomes et notes de validation. |
 
+## Tester le chat sans diffusion
+
+En développement avec Vite, ouvrir [le stream avec chat](http://127.0.0.1:5173/stream?chat). Entrée envoie le message à la partie locale via `/ws/play`. Tester `ready`, puis les touches affichées au-dessus du jeu. Chaque nouvel onglet ouvert séparément dispose de son propre profil de test. Les votes sont confirmés immédiatement puis apparaissent dans le chat au bilan. Aucun message n’est envoyé à YouTube. Le paramètre est ignoré dans le build de production.
+
 ## Jouer à deux équipes
 
 Ouvrir `/play` dans deux navigateurs avec des sessions distinctes et `/stream` pour voir le rendu vertical. Sur le Web, cliquer sur « Je suis prêt » ou jouer directement sur le plateau. Toucher une ligne dans Potager vs Horde, une réponse ou sa touche colorée dans Quiz Flash. Sur le stream, envoyer `ready` puis le numéro de ligne ou la lettre de la réponse dans le chat. Une voix par joueur et par tour. Le chat Web est en lecture seule. « Discussions » affiche les messages et les arrivées des joueurs. « Tout » ajoute les commandes de jeu publiques. Les avatars sont regroupés par équipe, avec un petit robot pour les bots et un contour jaune pour ton pion. Dans le quiz et le potager, les votes restent masqués sur le site jusqu’au bilan. Seul `ready` sert à rejoindre la partie. Les commandes s’écrivent sans préfixe. Les messages du chat d’origine restent visibles sur leur plateforme.

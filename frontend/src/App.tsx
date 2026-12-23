@@ -16,6 +16,20 @@ import StreamPage from './pages/StreamPage'
 
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 
+const DebugStream = import.meta.env.DEV ? lazy(() => import('./pages/DebugStreamPage')) : null
+
+function StreamRoute() {
+  const [params] = useSearchParams()
+  if (DebugStream && params.has('chat')) {
+    return (
+      <Suspense fallback={null}>
+        <DebugStream />
+      </Suspense>
+    )
+  }
+  return <StreamPage />
+}
+
 function HomeRoute() {
   const [searchParams] = useSearchParams()
   if (searchParams.has('clean')) {
@@ -43,7 +57,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomeRoute />} />
-        <Route path="/stream" element={<StreamPage />} />
+        <Route path="/stream" element={<StreamRoute />} />
         <Route element={<CompanionLayout />}>
           <Route path="/play" element={<PlayPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />

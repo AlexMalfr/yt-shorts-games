@@ -10,11 +10,11 @@ import type { FeedItem } from '../../sdk/types';
 import { PlayerAvatar } from '../sdk/PlayerAvatar';
 import styles from './LiveChat.module.css';
 
-export function LiveChat({ feed }: { feed: FeedItem[] }) {
-  const [all, setAll] = useState(false);
+export function LiveChat({ feed, expanded = false }: { feed: FeedItem[]; expanded?: boolean }) {
+  const [all, setAll] = useState(expanded);
   const items = all ? feed : feed.filter((item) => !item.is_command);
   return (
-    <section className={styles['chat']} aria-label="Chat du live">
+    <section className={styles['chat']} data-expanded={expanded} aria-label="Chat du live">
       <header className={styles['heading']}>
         <h2>
           <ChatCircleDots aria-hidden weight="fill" size={20} /> Chat
