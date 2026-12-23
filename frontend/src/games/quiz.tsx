@@ -18,6 +18,13 @@ const tile = (i: number) => ({ x: 25 + (i % 2) * 525, y: 481 + Math.floor(i / 2)
 const badges = [T.teamA, T.score, T.teamB, T.warning];
 
 export const quiz: GameClientDefinition<Quiz, Personal> = {
+  credits: {
+    source: 'OpenQuizzDB',
+    url: 'https://www.openquizzdb.org/',
+    author: 'Philippe Bresoux',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  },
   createRenderer: () => ({
     render(c, { state: s, me, nowSec, isStreamView }) {
       const choice = me?.game_state?.choice;
@@ -87,20 +94,10 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         c,
         `${s.count} vote${s.count > 1 ? 's' : ''}   •   1 bonne réponse sur 2 = 50 points`,
         540,
-        983,
+        995,
         35,
         T.text,
         1000,
-        false,
-      );
-      text(
-        c,
-        'OpenQuizzDB  ·  Philippe Bresoux  ·  CC BY-SA 4.0',
-        540,
-        1040,
-        24,
-        T.textMuted,
-        988,
         false,
       );
     },

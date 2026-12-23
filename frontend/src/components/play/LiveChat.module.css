@@ -1,0 +1,110 @@
+.chat {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  border: 3px solid var(--border-arcade);
+  box-shadow: var(--shadow-arcade);
+  padding: 12px;
+}
+.heading,
+.heading h2,
+.tabs,
+.command {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.heading h2 {
+  margin: 0;
+  font: 400 1rem var(--font-display);
+}
+.heading h2 svg {
+  color: var(--team-a);
+}
+.tabs {
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: var(--radius-pill);
+}
+.tabs button {
+  color: var(--text-muted);
+  font: 700 0.82rem var(--font-body);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: inherit;
+  padding: 6px 10px;
+  min-height: 32px;
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--team-a);
+  color: var(--on-bright);
+}
+.tabs button:focus-visible {
+  outline: 2px solid var(--score);
+}
+.tabs button[aria-pressed='false']:hover {
+  color: var(--text);
+}
+
+/* Keep new messages at the bottom, without scrolling the page or reversing reading order. */
+.viewport {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: clamp(94px, 21dvh, 194px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-elevated) transparent;
+}
+.viewport p {
+  margin: 4px 0 8px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+.viewport ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: none;
+}
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+.message > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.message > div > svg {
+  color: var(--text-muted);
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.name {
+  color: var(--team-a);
+  font-weight: 800;
+  margin-right: 3px;
+}
+.command {
+  display: inline-flex;
+  max-width: 100%;
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--score);
+  font: 700 0.85rem var(--font-mono);
+  padding: 4px 7px;
+}
+.command svg {
+  flex: none;
+}

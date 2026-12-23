@@ -51,7 +51,7 @@ class VoteGame(GameModule):
         if key in self.votes:
             return ActionFeedback(accepted=False, reason="already_voted")
         self.votes[key] = option
-        return ActionFeedback()
+        return ActionFeedback(defer_feed=True)
 
     def for_team(self, side: TeamId) -> dict[str, int]:
         return {k: v for k, v in self.votes.items() if self.ctx.players[k].team == side}
@@ -83,6 +83,7 @@ class VoteGame(GameModule):
             if age >= self.voting and not self.revealed:
                 self.revealed = True
                 self.resolve()
+                self.ctx.reveal_commands()
             if age < self.period or self.index + 1 == self.rounds:
                 return self.clock >= self.duration_sec
             self.index += 1

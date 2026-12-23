@@ -21,15 +21,11 @@ def _extract_initial(username: str) -> str:
 
 
 def _build_alias_triggers(default_cmd: str, aliases: list[str]) -> set[str]:
-    triggers = {default_cmd.lower()}
-    for alias in aliases:
-        cleaned = alias.strip().lower()
-        if not cleaned:
-            continue
-        triggers.add(cleaned)
-        if not cleaned.startswith("!"):
-            triggers.add(f"!{cleaned}")
-    return triggers
+    return {
+        name.strip().lower()
+        for name in (default_cmd, *aliases)
+        if name.strip() and not name.strip().startswith(("!", "/"))
+    }
 
 
 class TeamManager:
@@ -47,8 +43,8 @@ class TeamManager:
         self._strategy: Strategy = "LIST"
         self._pivot: str | None = None
         self._players: dict[str, ActivePlayer] = {}
-        self._team_a_triggers = _build_alias_triggers("!team1", self._config.team_a.aliases)
-        self._team_b_triggers = _build_alias_triggers("!team2", self._config.team_b.aliases)
+        self._team_a_triggers = _build_alias_triggers("team1", self._config.team_a.aliases)
+        self._team_b_triggers = _build_alias_triggers("team2", self._config.team_b.aliases)
 
     @property
     def strategy(self) -> Strategy:

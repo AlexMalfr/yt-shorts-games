@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Fire, HandWaving, PencilSimple, Trophy } from '@phosphor-icons/react';
+import { LiveChat } from '../components/play/LiveChat';
 import { IdentityModal } from '../components/play/IdentityModal';
 import { GameCanvasStage } from '../components/sdk/GameCanvasStage';
 import { PlayerAvatar } from '../components/sdk/PlayerAvatar';
@@ -75,6 +76,7 @@ export function PlayPage() {
   const teams = state?.teams ?? null;
   const gameClient = game ? getGameClient(game.id) : null;
   const GameControls = gameClient?.Controls;
+  const credits = gameClient?.credits;
 
   const intermission = asRecord(state?.intermission);
   const hype = Math.max(0, Math.min(100, asNumber(intermission?.['hype'], 0)));
@@ -169,6 +171,19 @@ export function PlayPage() {
             isStreamView={false}
             className={styles['stageFrame']}
           />
+          {credits && (
+            <small className={styles['credits']}>
+              <a href={credits.url} target="_blank" rel="noreferrer">
+                {credits.source}
+              </a>
+              {' · '}
+              {credits.author}
+              {' · '}
+              <a href={credits.licenseUrl} target="_blank" rel="noreferrer">
+                {credits.license}
+              </a>
+            </small>
+          )}
         </section>
 
         <aside className={styles['sidebar']}>
@@ -207,7 +222,7 @@ export function PlayPage() {
                 type="button"
                 className={styles['tiebreakerBtn']}
                 disabled={!connected}
-                onClick={() => play('!hype')}
+                onClick={() => play('hype')}
               >
                 <Fire size={22} weight="fill" />
                 <span>HYPE !</span>
@@ -256,6 +271,7 @@ export function PlayPage() {
                     : 'Action refusée'}
             </p>
           )}
+          <LiveChat feed={state?.recent_feed ?? []} />
         </aside>
       </main>
 

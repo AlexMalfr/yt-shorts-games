@@ -41,7 +41,7 @@ class Garden(VoteGame):
     @command(
         "1",
         prefix="",
-        pattern=r"!?[1-4]",
+        pattern=r"[1-4]",
         usage="1 / 2 / 3 / 4",
         description="Choisis une ligne à défendre ou à attaquer",
         hide_from_feed=True,

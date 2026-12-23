@@ -139,9 +139,9 @@ class BotSimulator:
             commands = getattr(ctx, "commands", None) or []
 
         if phase == "INTERMISSION":
-            return "!ready"
+            return "ready"
         if phase == "TIEBREAKER":
-            return "!hype"
+            return "hype"
         if phase == "PLAYING":
             if isinstance(ctx, dict) and ctx.get("bot_choices"):
                 return random.choice(ctx["bot_choices"])
@@ -149,24 +149,21 @@ class BotSimulator:
                 cmd = commands[self._cmd_cursor % len(commands)]
                 self._cmd_cursor += 1
                 return self._format_command_sample(cmd)
-            return "!play"
+            return "play"
         return "gg"
 
     @staticmethod
     def _format_command_sample(cmd: Any) -> str:
         if isinstance(cmd, CommandSpec):
-            prefix = cmd.prefix
             name = cmd.name
             pattern = cmd.pattern
         elif isinstance(cmd, dict):
-            prefix = str(cmd.get("prefix", "!"))
             name = str(cmd.get("name", "play"))
             pattern = cmd.get("pattern")
         else:
-            prefix = str(getattr(cmd, "prefix", "!"))
             name = str(getattr(cmd, "name", "play"))
             pattern = getattr(cmd, "pattern", None)
 
         if pattern and "\\d" in str(pattern):
             return "42"
-        return f"{prefix}{name}"
+        return name

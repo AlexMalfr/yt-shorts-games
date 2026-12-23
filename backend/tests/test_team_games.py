@@ -22,7 +22,7 @@ async def test_quiz_secret_ballots_normalized_scores_and_reconnect():
     event.avatar_url = "https://example.org/avatar.png"
     assert orch.process_event(event).accepted
     assert not orch.process_event(event).accepted
-    assert orch.process_event(_chat_event("2", "b", "Bob", "!" + wrong, "web")).accepted
+    assert orch.process_event(_chat_event("2", "b", "Bob", wrong, "web")).accepted
     assert orch.process_event(_chat_event("3", "c", "Charlie", wrong)).accepted
     before = orch.build_snapshot()
     state = before["game"]["state"]
@@ -59,13 +59,13 @@ async def test_draw_has_no_spam_round():
 async def test_garden_defend_and_last_wave():
     orch, *_ = _build_orchestrator(Garden)
     await orch.force_next_game("garden")
-    assert orch.process_event(_chat_event("r", "a", "Alice", "!ready")).accepted
+    assert orch.process_event(_chat_event("r", "a", "Alice", "ready")).accepted
     assert not orch.process_event(_chat_event("n", "a", "Alice", "5")).accepted
     for n in range(8):
         lane = str(1 + n % 4)
         assert orch.process_event(_chat_event("a", "a", "Alice", lane)).accepted
         assert orch.process_event(
-            _chat_event("b", "b", "Bob", "!" + lane, "web")
+            _chat_event("b", "b", "Bob", lane, "web")
         ).accepted
         assert not orch.process_event(_chat_event("c", "b", "Bob", "3", "web")).accepted
         await orch.step(11)
@@ -105,8 +105,8 @@ async def test_large_lobby_limits_avatar_samples_and_auto_votes():
 async def test_ready_assigns_distinct_pawns_and_preserves_teams_on_start():
     orch, *_ = _build_orchestrator(Garden, Quiz, intermission_sec=10, target_player_count=8)
     orch.register_web_player("a", "Sam", "blue")
-    assert orch.process_event(_chat_event("1", "a", "Sam", "!ready", "web")).accepted
-    photo = _chat_event("2", "b", "Sam", "!ready")
+    assert orch.process_event(_chat_event("1", "a", "Sam", "ready", "web")).accepted
+    photo = _chat_event("2", "b", "Sam", "ready")
     photo.avatar_url = "https://example.org/avatar.png"
     assert orch.process_event(photo).accepted
     assert orch.process_event(_chat_event("3", "b", "Sam", "ready")).accepted
@@ -150,7 +150,7 @@ async def test_large_lobby_and_private_pawn_outside_visible_rows():
     for side in ("team_a", "team_b"):
         assert len(teams[side]["members_preview"]) == 100
     orch.register_web_player("a", "Sam", "orange")
-    orch.process_event(_chat_event("1", "a", "Sam", "!ready", "web"))
+    orch.process_event(_chat_event("1", "a", "Sam", "ready", "web"))
     lobby_me = orch.build_snapshot("web:a")["me"]
     await orch.step(4)
     game = orch.build_snapshot("web:a")
@@ -158,3 +158,47 @@ async def test_large_lobby_and_private_pawn_outside_visible_rows():
     assert len(visible) == 6
     assert all(p["pawn_id"] != lobby_me["pawn_id"] for p in visible)
     assert game["me"]["game_state"]["pawn"]["pawn_id"] == lobby_me["pawn_id"]
+
+
+async def test_chat_and_commands_are_distinct_and_votes_stay_secret_until_reveal():
+    orch, *_ = _build_orchestrator(Quiz)
+    talk = ["salut !", "!ready", "/ready", "join", "/join", "ready pour jouer"]
+    for i, message in enumerate(talk):
+        orch.process_event(_chat_event(str(i), "a", "Sam", message))
+    assert orch.build_snapshot()["active_players_count"] == 0
+    assert orch.process_event(_chat_event("r", "a", "Sam", "READY")).accepted
+    await orch.step(2.1)
+    for i, message in enumerate(["A mon avis", "!A", "/B", "!team1", "/team2"]):
+        talk.append(message)
+        assert not orch.process_event(_chat_event(str(i), "b", "Lou", message)).accepted
+    assert orch.build_snapshot()["active_players_count"] == 1
+    assert orch.process_event(_chat_event("a", "b", "Lou", "a")).accepted
+    assert not orch.process_event(_chat_event("dup", "b", "Lou", "B")).accepted
+    orch.process_event(_chat_event("t", "c", "Rose", "bien joué", "tiktok"))
+    snap = orch.build_snapshot()
+    assert [m["text"] for m in snap["recent_feed"] if not m["is_command"]] == talk + ["bien joué"]
+    assert [m["text"] for m in snap["recent_feed"] if m["is_command"]] == ["READY"]
+    await orch.step(15)
+    feed = orch.build_snapshot()["recent_feed"]
+    assert [(m["text"], m["is_command"]) for m in feed[-2:]] == [("a", True), ("bien joué", False)]
+    assert not orch.process_event(_chat_event("late", "c", "Rose", "d")).accepted
+    assert orch.build_snapshot()["recent_feed"] == feed
+    await orch.step(105)
+    orch.process_event(_chat_event("gg", "b", "Lou", "gg"))
+    assert orch.build_snapshot()["recent_feed"][-1]["text"] == "gg"
+
+
+async def test_chat_survives_command_flood_and_prefixed_lanes_do_not_vote():
+    orch, *_ = _build_orchestrator(Garden)
+    await orch.force_next_game("garden")
+    for message in ["!1", "/1", "2 fleurs !"]:
+        assert not orch.process_event(_chat_event(message, "a", "Sam", message)).accepted
+    for i in range(25):
+        assert orch.process_event(_chat_event(str(i), str(i), "Lou", "ready")).accepted
+    assert orch.build_snapshot()["game"]["state"]["count"] == 0
+    assert orch.process_event(_chat_event("vote", "a", "Sam", "1")).accepted
+    await orch.step(12)
+    feed = orch.build_snapshot()["recent_feed"]
+    assert [m["text"] for m in feed if not m["is_command"]] == ["!1", "/1", "2 fleurs !"]
+    assert feed[-1]["is_command"] and feed[-1]["text"] == "1"
+    assert len(feed) == 23

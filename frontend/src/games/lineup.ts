@@ -141,7 +141,7 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
     const action = mine
       ? `TON ÉQUIPE · ${teams[mine].name.toUpperCase()}`
       : stream
-        ? 'TAPE !READY POUR REJOINDRE'
+        ? 'TAPE READY POUR REJOINDRE'
         : 'APPUIE SUR « JE SUIS PRÊT »';
     box(c, 44, 878, 992, 88, 25, mine ? T.score : T.primary);
     text(c, action, 540, 925, 42, ink, 942);

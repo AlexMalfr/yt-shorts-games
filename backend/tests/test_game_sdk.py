@@ -153,7 +153,7 @@ class RouterTestGame(GameModule):
         self.events.append(("named_wins", None))
         return ActionFeedback(accepted=True)
 
-    @command("named_pat_loser", pattern=r"!named_wins")
+    @command("named_pat_loser", pattern=r"named_wins")
     def handle_named_pat_loser(self, ctx: CommandContext) -> ActionFeedback:
         self.events.append(("named_pat_loser", None))
         return ActionFeedback(accepted=True)
@@ -251,18 +251,22 @@ def test_routing_priority_named_pattern_fallback():
     alice = make_player("web:a", "Alice", "team_a")
 
     # Named command case-insensitive & alias
-    fb, spec = router.dispatch(alice, ctx, "!PING")
+    for text in ("!ping", "/ping"):
+        fb, spec = router.dispatch(alice, ctx, text)
+        assert not fb.accepted and fb.reason == "unmatched" and spec is None
+
+    fb, spec = router.dispatch(alice, ctx, "PING")
     assert fb.accepted is True
     assert spec is not None and spec.name == "ping"
     assert game.events[-1] == ("ping", "ping")
 
     clock.advance(2.0)
-    fb, spec = router.dispatch(alice, ctx, "!Pg")
+    fb, spec = router.dispatch(alice, ctx, "Pg")
     assert fb.accepted is True
     assert spec is not None and spec.name == "ping"
 
     # Named command beats pattern command
-    fb, spec = router.dispatch(alice, ctx, "!named_wins")
+    fb, spec = router.dispatch(alice, ctx, "named_wins")
     assert fb.accepted is True
     assert spec is not None and spec.name == "named_wins"
     assert game.events[-1] == ("named_wins", None)
@@ -316,7 +320,7 @@ def test_team_guard_rejects_wrong_team_without_calling_handler():
     router = CommandRouter(game)
     bob = make_player("web:b", "Bob", "team_b")
 
-    fb, spec = router.dispatch(bob, ctx, "!only_a")
+    fb, spec = router.dispatch(bob, ctx, "only_a")
     assert fb.accepted is False
     assert fb.reason == "wrong_team"
     assert spec is not None and spec.name == "only_a"
@@ -333,26 +337,26 @@ def test_cooldown_guard_and_not_consumed_on_reject_or_invalid_args():
     alice = make_player("web:a", "Alice", "team_a")
 
     # Invalid args do NOT consume cooldown
-    fb, _ = router.dispatch(alice, ctx, "!typed not_an_int")
+    fb, _ = router.dispatch(alice, ctx, "typed not_an_int")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
     assert router.remaining_cooldowns_ms("web:a") == {}
 
     # Handler returning accepted=False does NOT consume cooldown
     game.reject_next = True
-    fb, _ = router.dispatch(alice, ctx, "!typed 3")
+    fb, _ = router.dispatch(alice, ctx, "typed 3")
     assert fb.accepted is False
     assert fb.reason == "rejected_by_handler"
     assert router.remaining_cooldowns_ms("web:a") == {}
 
     # Accepted call DOES consume cooldown
-    fb, _ = router.dispatch(alice, ctx, "!typed 3")
+    fb, _ = router.dispatch(alice, ctx, "typed 3")
     assert fb.accepted is True
     assert router.remaining_cooldowns_ms("web:a") == {"typed": 5000}
 
     # Within cooldown -> rejected
     clock.advance(2.0)
-    fb, _ = router.dispatch(alice, ctx, "!typed 4")
+    fb, _ = router.dispatch(alice, ctx, "typed 4")
     assert fb.accepted is False
     assert fb.reason == "cooldown"
     assert router.remaining_cooldowns_ms("web:a") == {"typed": 3000}
@@ -360,11 +364,11 @@ def test_cooldown_guard_and_not_consumed_on_reject_or_invalid_args():
     # After cooldown expires -> accepted again
     clock.advance(3.0)
     assert router.remaining_cooldowns_ms("web:a") == {}
-    fb, _ = router.dispatch(alice, ctx, "!typed 4")
+    fb, _ = router.dispatch(alice, ctx, "typed 4")
     assert fb.accepted is True
 
     # cooldown_override_sec works
-    fb, _ = router.dispatch(alice, ctx, "!override")
+    fb, _ = router.dispatch(alice, ctx, "override")
     assert fb.accepted is True
     assert router.remaining_cooldowns_ms("web:a")["override"] == 4000
 
@@ -378,47 +382,47 @@ def test_typed_argument_parsing_variants():
     alice = make_player("web:a", "Alice", "team_a")
 
     # Positional + defaults + Literal + bool
-    fb, _ = router.dispatch(alice, ctx, "!t 7 2.25 right true")
+    fb, _ = router.dispatch(alice, ctx, "t 7 2.25 right true")
     assert fb.accepted is True
     assert game.events[-1] == ("typed", (7, 2.25, "right", True))
 
     clock.advance(10.0)
     # Invalid Literal
-    fb, _ = router.dispatch(alice, ctx, "!typed 1 1.0 center")
+    fb, _ = router.dispatch(alice, ctx, "typed 1 1.0 center")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 
     # Too many args
-    fb, _ = router.dispatch(alice, ctx, "!typed 1 1.0 left true extra")
+    fb, _ = router.dispatch(alice, ctx, "typed 1 1.0 left true extra")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 
     # Enum
-    fb, _ = router.dispatch(alice, ctx, "!color blue")
+    fb, _ = router.dispatch(alice, ctx, "color blue")
     assert fb.accepted is True
     assert game.events[-1] == ("color", SampleColor.BLUE)
 
     # GreedyStr captures rest of line
-    fb, _ = router.dispatch(alice, ctx, "!say @bob hello world from chat")
+    fb, _ = router.dispatch(alice, ctx, "say @bob hello world from chat")
     assert fb.accepted is True
     assert game.events[-1] == ("say", ("@bob", "hello world from chat"))
 
     # GreedyStr missing required arg
-    fb, _ = router.dispatch(alice, ctx, "!say @bob")
+    fb, _ = router.dispatch(alice, ctx, "say @bob")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 
     # list[str] captures remaining tokens
-    fb, _ = router.dispatch(alice, ctx, "!tags alpha beta gamma")
+    fb, _ = router.dispatch(alice, ctx, "tags alpha beta gamma")
     assert fb.accepted is True
     assert game.events[-1] == ("tags", ["alpha", "beta", "gamma"])
 
     # Numeric Literal[1, 2, 3]
-    fb, _ = router.dispatch(alice, ctx, "!tier 2")
+    fb, _ = router.dispatch(alice, ctx, "tier 2")
     assert fb.accepted is True
     assert game.events[-1] == ("tier", 2)
 
-    fb, _ = router.dispatch(alice, ctx, "!tier 9")
+    fb, _ = router.dispatch(alice, ctx, "tier 9")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 

@@ -14,7 +14,7 @@ class CommandMeta(BaseModel):
 
     name: str
     aliases: list[str] = Field(default_factory=list)
-    prefix: str = "!"
+    prefix: str = ""
     pattern: str | None = None
     team: TeamId | None = None
     cooldown_sec: float = 0.0
@@ -53,7 +53,10 @@ class TeamsPayload(BaseModel):
 
 
 class FeedItem(BaseModel):
-    """Single item in the recent chat/action feed."""
+    """Public conversation or command, ordered by arrival within this session."""
+
+    seq: int
+    is_command: bool
 
     username: str
     avatar_url: str | None = None

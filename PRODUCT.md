@@ -91,14 +91,14 @@ La plateforme orchestre une boucle infinie composée de phases fixes, indépenda
 1. **Intermission / Cooldown (5-10 s)**
    - Annonce du prochain mini-jeu (nom, mode solo/équipe, commandes clés).
    - Compte à rebours ultra dynamique de la mort qui tue qui hook les viewers entrants.
-   - Les spectateurs peuvent taper `!ready` (ou cliquer sur le bouton *Prêt* sur `/play`) : leur pseudo et leur PP apparaissent alors à l'écran et remplissent une **jauge de hype**.
+   - Les spectateurs peuvent taper `ready` (ou cliquer sur le bouton *Prêt* sur `/play`) : leur pseudo et leur PP apparaissent alors à l'écran et remplissent une **jauge de hype**.
    - Affichage des résultats du jeu précédent (le cas échéant) et du **top leaderboard** et du QR code vers `/play`.
    - Affichage de la liste des joueurs qui s’inscrivent pour le prochain jeu, dynamiquement, avec des animations de fou qui vont bien bien hook les gens et tt.
    - Si moins de joueurs que la cible définie à la fin du décompte, le jeu rajoute automatiquement des bots à la dernière seconde du timer avec une animation et lance le jeu quand même.
    - Pendant quelques secondes avant le début du jeu, alors que les équipes sont “figées” (hors personnes qui rejoignent pendant la partie), on assigne et on affiche les équipes.
 2. **Manche de jeu (`PLAYING`, \~2 minutes)**
    - Le mini-jeu actif prend le contrôle du carré central (`GameStage`).
-   - Les joueurs ayant déjà rejoint la partie avec `!ready` (ou le bouton *Prêt*) sont inscrits dès le départ ; tout nouveau message (que ce soit `!ready` ou une commande de jeu) valide en cours de manche inscrit automatiquement le joueur (drop-in).
+   - Les joueurs ayant déjà rejoint la partie avec `ready` (ou le bouton *Prêt*) sont inscrits dès le départ ; tout nouveau message (que ce soit `ready` ou une commande de jeu) valide en cours de manche inscrit automatiquement le joueur (drop-in).
    - Le HUD affiche le timer, le rappel des commandes, les scores/équipes.
    - Selon les jeux, les actions des joueurs peuvent d’afficher à côté de leur PP à l’écran.
 3. **Tie-breaker (optionnel, \~15 s)**
@@ -123,7 +123,7 @@ Pour les mini-jeux en équipe (ex. PvZ-like), la plateforme fournit un service d
 - **Petit groupe (≤ 20 joueurs actifs)** : affectation équilibrée automatique (round-robin) avec affichage explicite des pseudos/PP dans chaque camp sur le HUD.
   - Sur le HUD : en dessous d’un certain seuil on peut afficher les pseudos en liste, puis on pourra afficher uniquement les PP en grille
 - **Grand groupe (> 20 joueurs actifs)** : bascule automatique sur une **règle publique transparente** affichée en permanence dans le HUD — un **split alphabétique médian** (ex. pseudos `A–M` dans l'Équipe 1, `N–Z` dans l'Équipe 2, ou pivot calculé sur la médiane des pseudos présents en début de manche). Un spectateur qui rejoint en cours de route sait immédiatement dans quel camp il joue.
-- **Override manuel (optionnel)** : si le mini-jeu l'autorise, un joueur peut changer ou choisir son équipe via commande (`!team1` / `!team2`), sous réserve d'équilibrage.
+- **Override manuel (optionnel)** : si le mini-jeu l'autorise, un joueur peut changer ou choisir son équipe via commande (`team1` / `team2`), sous réserve d'équilibrage.
 
 ### Scoring global cross-jeux
 
@@ -144,8 +144,8 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 
 | Route | Public | Rôle & contenu principal |
 | --- | --- | --- |
-| **`/stream`** | Capture serveur (Chromium headless) | Vue **1080×1920** plein écran, 100 % autonome, sans barre de navigation ni popups. Affiche le HUD haut, le carré central `GameStage`, le HUD bas (commandes, QR code `/play`) et joue les effets sonores (Web Audio).<br>⇒ Pas censé être ouvert dans un navigateur |
-| **`/play`** | Joueurs web / mobile | **Miroir interactif temps réel** du carré de jeu synchronisé en WebSocket (\< 100 ms, sans flux vidéo lourd car rendu client) : le joueur peut utiliser des contrôles dynamiques du jeu actif (qui émettent les mêmes commandes que le chat), ou agir directement sur le plateau. L’interface propose un bouton `Ready`, un indicateur d'équipe et le score perso. La saisie de commandes est réservée au chat du stream. |
+| **`/stream`** | Capture serveur (Chromium headless) | Vue **1080×1920** plein écran, 100 % autonome, sans barre de navigation ni popups. Affiche le HUD haut, le carré central `GameStage`, le HUD bas (commandes et crédits du jeu, sans chat) et joue les effets sonores (Web Audio).<br>⇒ Pas censé être ouvert dans un navigateur |
+| **`/play`** | Joueurs web / mobile | **Miroir interactif temps réel** du carré de jeu synchronisé en WebSocket (\< 100 ms, sans flux vidéo lourd car rendu client) : le joueur peut utiliser des contrôles dynamiques du jeu actif (qui émettent les mêmes commandes que le chat), ou agir directement sur le plateau. L’interface propose un bouton `Ready`, un indicateur d'équipe et le score perso. Le chat en lecture seule affiche les discussions par défaut. « Tout » inclut aussi les commandes publiques. Les votes apparaissent au bilan du tour. Les crédits du jeu figurent sous le plateau. |
 | **`/leaderboard`** | Tous les spectateurs | Classement global et journalier (PP, pseudo, plateforme, points, victoires), recherche par pseudo, et historique des dernières jeux jouées. Les bots de simulation en sont toujours exclus. |
 | **`/profile/:id`** | Tous les spectateurs | Fiche joueur : PP, plateforme, rang global, points totaux, taux de victoire, historique des manches récentes et badges débloqués. |
 | **`/admin`** | Équipe / Opérateurs (protégé par token) | Panneau de pilotage : **connecter/changer à chaud** les lives externes (ID YouTube, handle TikTok) sans redémarrer le serveur, forcer le passage au jeu suivant / intermission, déclencher un tie-breaker, bannir/muter un joueur, et **simulateur de bots/messages** (0 à 200 bots en mode non-classé pour tests et démos). |
@@ -165,7 +165,7 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 │                                 │
 │                                 │
 ├─────────────────────────────────┤  ~1440 px
-│  Commandes · Feed · [QR /play]  │  HUD Bas utile (~280 px)
+│  Commandes · Crédits du jeu    │  HUD Bas utile (~280 px)
 │  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
 │  Marge safe zone UI TikTok/YT   │  (~200 px réservés à l'overlay app)
 └─────────────────────────────────┘  1920 px

@@ -9,15 +9,15 @@ def _sample_commands() -> list[CommandSpec]:
     return [
         CommandSpec(
             name="plant",
-            prefix="!",
+            prefix="",
             handler_name="on_plant",
-            usage="!plant",
+            usage="plant",
         ),
         CommandSpec(
             name="jump",
-            prefix="!",
+            prefix="",
             handler_name="on_jump",
-            usage="!jump",
+            usage="jump",
         ),
     ]
 
@@ -35,18 +35,18 @@ def test_bot_simulator_clamps_count_and_respects_phase_and_unranked():
     assert status_neg["count"] == 0
     assert status_neg["unranked"] is False
 
-    # Inject in INTERMISSION -> !ready
+    # Inject in INTERMISSION -> ready
     intermission_events = sim.inject_bots(3)
     assert len(intermission_events) == 3
     assert all(ev.platform == "bot" for ev in intermission_events)
-    assert all(ev.text == "!ready" for ev in intermission_events)
+    assert all(ev.text == "ready" for ev in intermission_events)
 
     # Inject in PLAYING -> valid command samples
     phase_state["phase"] = "PLAYING"
     playing_events = sim.inject_bots(4)
     assert len(playing_events) == 4
     assert all(ev.platform == "bot" for ev in playing_events)
-    assert all(ev.text in {"!plant", "!jump"} for ev in playing_events)
+    assert all(ev.text in {"plant", "jump"} for ev in playing_events)
     assert hub.queue.qsize() == 7
 
 

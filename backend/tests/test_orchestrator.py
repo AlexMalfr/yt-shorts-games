@@ -180,7 +180,7 @@ async def test_intermission_ready_hype_autofill_and_transition_to_playing():
         target_player_count=4,
     )
 
-    fb = orch.process_event(_chat_event("e1", "u1", "Alice", "!ready"))
+    fb = orch.process_event(_chat_event("e1", "u1", "Alice", "ready"))
     assert fb is not None and fb.accepted is True
 
     snap = orch.build_snapshot()
@@ -203,17 +203,17 @@ async def test_playing_dropin_and_hide_from_feed():
     await orch.force_next_game("dummy_tap")
 
     # Drop-in with valid command
-    fb1 = orch.process_event(_chat_event("e1", "u1", "Alice", "!tap"))
+    fb1 = orch.process_event(_chat_event("e1", "u1", "Alice", "tap"))
     assert fb1 is not None and fb1.accepted is True
     assert "youtube:u1" in orch._active_game.joined_players
 
     # Command with hide_from_feed=True should not appear in recent_feed
-    fb2 = orch.process_event(_chat_event("e2", "u1", "Alice", "!secret"))
+    fb2 = orch.process_event(_chat_event("e2", "u1", "Alice", "secret"))
     assert fb2 is not None and fb2.accepted is True
 
     snap = orch.build_snapshot(player_key="youtube:u1")
     assert snap["phase"] == "PLAYING"
-    assert [item["text"] for item in snap["recent_feed"]] == ["!tap"]
+    assert [item["text"] for item in snap["recent_feed"]] == ["tap"]
     assert snap["me"]["player_key"] == "youtube:u1"
     assert snap["me"]["game_state"] == {"my_taps": 3}
 
@@ -232,15 +232,19 @@ async def test_tiebreaker_and_results_commit_and_rotate():
     assert orch.build_snapshot()["game"]["id"] == "dummy_tap"
     orch._active_game.force_tie = True
 
-    orch.process_event(_chat_event("e1", "u1", "Alice", "!tap"))
-    orch.process_event(_chat_event("e2", "u2", "Bob", "!tap"))
+    orch.process_event(_chat_event("e1", "u1", "Alice", "tap"))
+    orch.process_event(_chat_event("e2", "u2", "Bob", "tap"))
 
     # Expire PLAYING (duration_sec=5)
     await orch.step(5.1)
     assert orch.build_snapshot()["phase"] == "TIEBREAKER"
 
+    for message in ("bravo", "!hype", "/hype"):
+        assert not orch.process_event(_chat_event(message, "u1", "Alice", message)).accepted
+    assert not orch.build_snapshot()["recent_feed"][-1]["is_command"]
+
     # Send tiebreaker action
-    fb = orch.process_event(_chat_event("e3", "u1", "Alice", "!hype"))
+    fb = orch.process_event(_chat_event("e3", "u1", "Alice", "hype"))
     assert fb is not None and fb.accepted is True
 
     # Expire TIEBREAKER -> RESULTS
@@ -275,11 +279,11 @@ async def test_bots_never_persisted_and_simulator_unranked_respected():
     )
     simulator.configure(enabled=True, count=2, rate_per_sec=0.0, unranked=True)
 
-    orch.process_event(_chat_event("e1", "u1", "Alice", "!ready", platform="youtube"))
+    orch.process_event(_chat_event("e1", "u1", "Alice", "ready", platform="youtube"))
     await orch.step(0.6)  # -> PLAYING with 1 human + 2 auto bots
     assert orch.build_snapshot()["phase"] == "PLAYING"
 
-    orch.process_event(_chat_event("e2", "u1", "Alice", "!tap", platform="youtube"))
+    orch.process_event(_chat_event("e2", "u1", "Alice", "tap", platform="youtube"))
     await orch.step(5.1)  # -> RESULTS
 
     assert orch.build_snapshot()["phase"] == "RESULTS"
@@ -304,7 +308,7 @@ async def test_exception_isolation_setup_tick_and_command():
     await orch2.force_next_game("broken_runtime")
     assert orch2.build_snapshot()["phase"] == "PLAYING"
 
-    fb = orch2.process_event(_chat_event("e1", "u1", "Alice", "!boom"))
+    fb = orch2.process_event(_chat_event("e1", "u1", "Alice", "boom"))
     assert fb is not None and fb.accepted is False
 
     await orch2.step(0.1)
@@ -388,9 +392,9 @@ async def test_autofilled_bots_force_unranked_even_after_simulator_disabled():
     simulator.configure(enabled=True, count=2, rate_per_sec=0.0, unranked=False)
     simulator.configure(enabled=False, count=0, rate_per_sec=0.0, unranked=False)
 
-    orch.process_event(_chat_event("e1", "u1", "Alice", "!ready", platform="youtube"))
+    orch.process_event(_chat_event("e1", "u1", "Alice", "ready", platform="youtube"))
     await orch.step(0.6)  # -> PLAYING with 1 human + 2 auto-filled bots
-    orch.process_event(_chat_event("e2", "u1", "Alice", "!tap", platform="youtube"))
+    orch.process_event(_chat_event("e2", "u1", "Alice", "tap", platform="youtube"))
     await orch.step(5.1)  # -> RESULTS
 
     assert orch.build_snapshot()["phase"] == "RESULTS"
@@ -406,7 +410,7 @@ async def test_autofilled_bots_force_unranked_even_after_simulator_disabled():
 async def test_rejected_21st_player_dropin_does_not_flip_alpha_split():
     orch, _, _, _, _ = _build_orchestrator(_DummyTapGame, intermission_sec=0.5)
     for i in range(20):
-        fb = orch.process_event(_chat_event(f"r{i}", f"u{i}", f"User{i}", "!ready"))
+        fb = orch.process_event(_chat_event(f"r{i}", f"u{i}", f"User{i}", "ready"))
         assert fb is not None and fb.accepted is True
 
     await orch.force_next_game("dummy_tap")

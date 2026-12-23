@@ -281,7 +281,7 @@ export const garden: GameClientDefinition<Garden, Personal> = {
             {s.revealed ? 'Combat en cours' : locked ? 'Vote validé' : 'Touche une ligne'}
           </output>
         ) : (
-          <button type="button" onClick={() => onCommand('!ready')}>
+          <button type="button" onClick={() => onCommand('ready')}>
             Rejoindre une équipe
           </button>
         )}

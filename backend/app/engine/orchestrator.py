@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy.orm import sessionmaker
 
-from app.chat.base import NormalizedChatEvent, sanitize_username
+from app.chat.base import NormalizedChatEvent, sanitize_text, sanitize_username
 from app.chat.hub import ChatIngestionHub
 from app.chat.simulator import BotSimulator
 from app.config import settings
@@ -71,6 +71,15 @@ class _GameContextImpl:
     def __init__(self, orchestrator: SessionOrchestrator, duration_sec: int) -> None:
         self._orchestrator = orchestrator
         self._duration_sec = duration_sec
+        self.pending_commands: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+
+    def reveal_commands(self) -> None:
+        # Immediate commands (e.g. ready) may have arrived after these votes.
+        commands = self._orchestrator._commands
+        merged = sorted((*commands, *self.pending_commands), key=lambda item: item.seq)
+        commands.clear()
+        commands.extend(merged)
+        self.pending_commands.clear()
 
     @property
     def players(self) -> dict[str, ActivePlayer]:
@@ -178,7 +187,10 @@ class SessionOrchestrator:
         self._started_at: datetime = datetime.now(timezone.utc)
         self._had_tiebreaker: bool = False
 
-        self._recent_feed: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+        # A burst of votes must not evict the last few conversations.
+        self._messages: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+        self._commands: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+        self._feed_seq = 0
         self._sfx_events: list[str] = []
         self._toasts: list[dict[str, Any]] = []
 
@@ -485,8 +497,16 @@ class SessionOrchestrator:
         clean_username = sanitize_username(event.username, max_len=24)
         web = self._web_players.get(player_key)
 
+        token = event.text.strip().lower()
+        if not token:
+            return ActionFeedback(accepted=False, reason="unmatched")
+        if token.startswith(("!", "/")):
+            self._append_feed(event, is_command=False)
+            return ActionFeedback(accepted=False, reason="unmatched")
+
         if self._phase == "INTERMISSION":
-            if event.text.strip().lower() in ("!ready", "ready"):
+            if token == "ready":
+                self._append_feed(event, is_command=True)
                 if player_key in self._lobby_players:
                     player = self._lobby_players[player_key]
                     player.username = clean_username
@@ -505,8 +525,8 @@ class SessionOrchestrator:
                 )
                 self._sync_lobby()
                 self._hype = min(100, self._hype + 10)
-                self._append_feed(clean_username, event.avatar_url, event.platform, event.text)
                 return ActionFeedback(accepted=True)
+            self._append_feed(event, is_command=False)
             return None
 
         if self._phase == "PLAYING":
@@ -545,16 +565,15 @@ class SessionOrchestrator:
                         elif old_team is not None and old_team != new_team:
                             self._safe_on_player_team_change(player, old_team, new_team)
                         self._active_action_keys.add(player_key)
-                        self._append_feed(
-                            player.username, player.avatar_url, player.platform, event.text
-                        )
+                        self._append_feed(event, is_command=True)
                         return ActionFeedback(accepted=True)
                     return ActionFeedback(accepted=False, reason=err)
 
                 if is_new:
                     self._team_manager.assign_player(player)
 
-            if event.text.strip().lower() in ("!ready", "ready"):
+            if token == "ready":
+                self._append_feed(event, is_command=True)
                 if is_new:
                     self._players[player_key] = player
                     self._safe_on_player_join(player)
@@ -573,6 +592,8 @@ class SessionOrchestrator:
                 return ActionFeedback(accepted=False, reason="internal_error")
 
             if not feedback.accepted:
+                if spec is None and feedback.reason == "unmatched" and not feedback.hide_from_feed:
+                    self._append_feed(event, is_command=False)
                 if is_new and self._team_manager is not None:
                     self._team_manager.remove_player(player_key)
                 return feedback
@@ -590,13 +611,16 @@ class SessionOrchestrator:
                 if feedback.hide_from_feed is not None
                 else (spec.hide_from_feed if spec is not None else False)
             )
-            if not hide:
-                self._append_feed(
-                    player.username, player.avatar_url, player.platform, event.text
-                )
+            if feedback.defer_feed:
+                self._append_feed(event, is_command=True, pending=self._game_ctx.pending_commands)
+            elif not hide:
+                self._append_feed(event, is_command=True)
             return feedback
 
         if self._phase == "TIEBREAKER":
+            if token != "hype":
+                self._append_feed(event, is_command=token == "ready")
+                return ActionFeedback(accepted=False, reason="unmatched")
             if self._tiebreaker is None:
                 return ActionFeedback(accepted=False, reason="no_tiebreaker")
             player = self._players.get(player_key)
@@ -605,12 +629,11 @@ class SessionOrchestrator:
             accepted = self._tiebreaker.register_action(player)
             if accepted:
                 self._active_action_keys.add(player_key)
-                self._append_feed(
-                    player.username, player.avatar_url, player.platform, event.text
-                )
+                self._append_feed(event, is_command=True)
                 return ActionFeedback(accepted=True)
             return ActionFeedback(accepted=False, reason="not_contender")
 
+        self._append_feed(event, is_command=token == "ready")
         return None
 
     def _safe_on_player_join(self, player: ActivePlayer) -> None:
@@ -639,16 +662,27 @@ class SessionOrchestrator:
 
     def _append_feed(
         self,
-        username: str,
-        avatar_url: str | None,
-        platform: Any,
-        text: str,
+        event: NormalizedChatEvent,
+        *,
+        is_command: bool,
+        pending: deque[FeedItem] | None = None,
     ) -> None:
-        self._recent_feed.append(
+        if event.platform == "bot":
+            return
+        text = sanitize_text(event.text)
+        if not text:
+            return
+        self._feed_seq += 1
+        target = self._commands if is_command else self._messages
+        if pending is not None:
+            target = pending
+        target.append(
             FeedItem(
-                username=username,
-                avatar_url=avatar_url,
-                platform=platform,
+                seq=self._feed_seq,
+                is_command=is_command,
+                username=sanitize_username(event.username),
+                avatar_url=event.avatar_url,
+                platform=event.platform,
                 text=text,
             )
         )
@@ -857,7 +891,7 @@ class SessionOrchestrator:
             active_players_count=active_count,
             game=game_payload,
             teams=teams_payload,  # type: ignore[arg-type]
-            recent_feed=list(self._recent_feed),
+            recent_feed=sorted((*self._messages, *self._commands), key=lambda item: item.seq),
             sfx_events=list(self._sfx_events),
             toasts=self._active_toasts(),
             intermission=intermission_info,

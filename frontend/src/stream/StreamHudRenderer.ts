@@ -1,17 +1,11 @@
-import {
-  drawPlayerAvatar,
-  HYPER_ARCADE_THEME,
-  traceRoundedRect,
-} from '../sdk/canvas';
+import { HYPER_ARCADE_THEME, traceRoundedRect } from '../sdk/canvas';
 import { drawLineup } from '../games/lineup';
 import { drawPawn, pawnRow } from '../sdk/pawns';
 import { getGameClient } from '../sdk/registry';
 import {
   STAGE_SIZE,
-  type FeedItem,
   type GameCanvasRenderer,
   type GameRenderFrame,
-  type Platform,
   type StateUpdatePayload,
   type TeamId,
   type TeamsPayload,
@@ -193,22 +187,6 @@ function drawPeopleIcon(
   ctx.arc(cx + 7, cy + 8, 7, Math.PI, 0);
   ctx.fill();
   ctx.restore();
-}
-
-function getPlatformBadge(platform: Platform): { label: string; bg: string; fg: string } {
-  switch (platform) {
-    case 'youtube':
-      return { label: 'YT', bg: HYPER_ARCADE_THEME.danger, fg: HYPER_ARCADE_THEME.onBrand };
-    case 'tiktok':
-      return { label: 'TT', bg: HYPER_ARCADE_THEME.teamB, fg: HYPER_ARCADE_THEME.onBright };
-    case 'twitch':
-      return { label: 'TW', bg: HYPER_ARCADE_THEME.brand, fg: HYPER_ARCADE_THEME.onBrand };
-    case 'bot':
-      return { label: 'BOT', bg: HYPER_ARCADE_THEME.textMuted, fg: HYPER_ARCADE_THEME.onBright };
-    case 'web':
-    default:
-      return { label: 'PLAY', bg: HYPER_ARCADE_THEME.primary, fg: HYPER_ARCADE_THEME.onBright };
-  }
 }
 
 function buildConfetti(): ConfettiPiece[] {
@@ -961,11 +939,13 @@ export class StreamHudRenderer {
     ctx.font = this.displayFont(42);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('TAPE !READY OU REJOINS /PLAY', 0, 2);
+    ctx.fillText('TAPE READY OU REJOINS /PLAY', 0, 2);
     ctx.restore();
 
     // Recent ready players strip from recent_feed
-    const recent = st.recent_feed.slice(-6);
+    const recent = st.recent_feed
+      .filter((item) => item.is_command && item.text.toLowerCase() === 'ready')
+      .slice(-6);
     if (recent.length > 0) {
       const spacing = 136;
       const startX = STAGE_SIZE / 2 - ((recent.length - 1) * spacing) / 2;
@@ -1047,7 +1027,7 @@ export class StreamHudRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText('TIE-BREAKER !', STAGE_SIZE / 2, 162);
     ctx.font = this.bodyFont(800, 28);
-    ctx.fillText('HYPE RUSH — SPAMMEZ LE CHAT POUR GAGNER', STAGE_SIZE / 2, 232);
+    ctx.fillText('TAPE HYPE POUR TON ÉQUIPE', STAGE_SIZE / 2, 232);
 
     const tb = st.tiebreaker;
     const mode = readString(tb, 'mode') ?? st.game?.mode ?? 'team';
@@ -1400,13 +1380,24 @@ export class StreamHudRenderer {
   private drawBottomHud(ctx: CanvasRenderingContext2D): void {
     const st = this.state;
     const topY = BOTTOM_HUD_TOP + 16; // 1456
-    const feedBoxW = HUD_WIDTH; // 928px (keeps 120px right safe margin)
+    this.drawCommandsStrip(ctx, st, HUD_LEFT, topY, HUD_WIDTH, 54);
 
-    // 1. Commands help strip (y = 1456..1510)
-    this.drawCommandsStrip(ctx, st, HUD_LEFT, topY, feedBoxW, 54);
-
-    // 2. Recent feed box (y = 1522..1704)
-    this.drawRecentFeed(ctx, st?.recent_feed ?? [], HUD_LEFT, topY + 66, feedBoxW, 182);
+    // Non-essential attribution below the board, clear of the right action rail.
+    const credits = st?.game && getGameClient(st.game.id)?.credits;
+    if (credits) {
+      const label = [credits.source, credits.author, credits.license].join('  ·  ');
+      ctx.save();
+      ctx.font = this.bodyFont(600, 24);
+      const width = Math.min(HUD_WIDTH, Math.ceil(ctx.measureText(label).width) + 40);
+      ctx.fillStyle = '#0A1016E6';
+      traceRoundedRect(ctx, HUD_LEFT, topY + 72, width, 48, 14);
+      ctx.fill();
+      ctx.fillStyle = HYPER_ARCADE_THEME.text;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, HUD_LEFT + 20, topY + 96, width - 40);
+      ctx.restore();
+    }
   }
 
   private drawCommandsStrip(
@@ -1428,11 +1419,13 @@ export class StreamHudRenderer {
     const commands = st?.game?.commands ?? [];
     ctx.textBaseline = 'middle';
 
-    if (commands.length === 0) {
+    if (commands.length === 0 || st?.phase === 'TIEBREAKER') {
       const hint =
         st?.phase === 'INTERMISSION'
-          ? 'COMMANDES: !ready · /play pour rejoindre en 1 clic'
-          : 'CHAT: envoyez vos commandes ou jouez sur /play';
+          ? 'Tape ready ou rejoins /play'
+          : st?.phase === 'TIEBREAKER'
+            ? 'Tape hype'
+            : 'Joue sur /play';
       ctx.fillStyle = HYPER_ARCADE_THEME.primary;
       ctx.font = this.bodyFont(700, 20);
       ctx.textAlign = 'left';
@@ -1447,7 +1440,7 @@ export class StreamHudRenderer {
       if (!cmd) {
         continue;
       }
-      const label = cmd.usage || `${cmd.prefix}${cmd.name}`;
+      const label = cmd.usage || cmd.name;
       ctx.font = this.bodyFont(800, 18);
       const pillW = Math.min(200, Math.ceil(ctx.measureText(label).width) + 26);
       if (cursorX + pillW > x + width - 12) {
@@ -1473,69 +1466,4 @@ export class StreamHudRenderer {
     }
   }
 
-  private drawRecentFeed(
-    ctx: CanvasRenderingContext2D,
-    feed: readonly FeedItem[],
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-  ): void {
-    drawArcadeBox(ctx, x, y, width, height, {
-      fill: '#1B3178',
-      radius: 16,
-      borderWidth: 4,
-      borderColor: HYPER_ARCADE_THEME.teamA,
-      shadowOffset: 5,
-    });
-
-    const visible = feed.slice(-3);
-    if (visible.length === 0) {
-      ctx.fillStyle = HYPER_ARCADE_THEME.textMuted;
-      ctx.font = this.bodyFont(600, 22);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('EN ATTENTE DE MESSAGES DU CHAT…', x + width / 2, y + height / 2);
-      return;
-    }
-
-    const rowH = 52;
-    for (let idx = 0; idx < visible.length; idx += 1) {
-      const item = visible[idx];
-      if (!item) {
-        continue;
-      }
-      const rowY = y + 14 + idx * rowH;
-      const badge = getPlatformBadge(item.platform);
-
-      drawPlayerAvatar(ctx, item, x + 36, rowY + 24, 18);
-
-      drawArcadeBox(ctx, x + 64, rowY + 10, 52, 28, {
-        fill: badge.bg,
-        radius: 8,
-        borderWidth: 2,
-        shadowOffset: 0,
-      });
-      ctx.fillStyle = badge.fg;
-      ctx.font = this.bodyFont(800, 14);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(badge.label, x + 90, rowY + 24);
-
-      ctx.fillStyle = HYPER_ARCADE_THEME.score;
-      ctx.font = this.bodyFont(700, 20);
-      ctx.textAlign = 'left';
-      const userLabel = truncateText(ctx, item.username, 170);
-      ctx.fillText(userLabel, x + 126, rowY + 24);
-
-      const userW = Math.min(176, ctx.measureText(userLabel).width + 12);
-      ctx.fillStyle = HYPER_ARCADE_THEME.text;
-      ctx.font = this.bodyFont(500, 20);
-      const textStart = x + 126 + userW;
-      const remainingW = x + width - 18 - textStart;
-      if (remainingW > 40) {
-        ctx.fillText(truncateText(ctx, item.text, remainingW), textStart, rowY + 24);
-      }
-    }
-  }
 }

@@ -150,7 +150,7 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
 - **Seuil configurable** : `TEAM_LIST_THRESHOLD = 20` (par défaut).
 - **Mode `LIST` (`nb_joueurs ≤ 20`)** : chaque joueur est assigné en round-robin équilibré à son arrivée ; le payload d'état inclut la liste des joueurs par camp pour affichage direct sur le HUD.
 - **Mode `ALPHA_SPLIT` (`nb_joueurs > 20`)** : dès que le seuil est dépassé (ou si déjà > 20 au démarrage), le `TeamManager` calcule la **lettre pivot médiane** des pseudos présents (ex. `M`, donnant `0–M` = Équipe A, `N–Z` = Équipe B) et l'expose dans le HUD (`split_rule: { pivot: "M", team_a_label: "A–M", team_b_label: "N–Z" }`). Tout nouveau joueur en cours de manche est classé instantanément selon cette règle publique, sans changer l'équipe des joueurs déjà affectés.
-- **Commande manuelle** : si `allow_manual_team` est vrai, `!team1` / `!team2` (ou alias configurés par le jeu, ex. `!plantes` / `!zombies`) permet de basculer tant que l'écart entre les deux équipes reste inférieur à un seuil d'équilibrage (ex. 20 % ou 2 joueurs).
+- **Commande manuelle** : si `allow_manual_team` est vrai, `team1` / `team2` (ou alias configurés par le jeu, ex. `plantes` / `zombies`) permet de basculer tant que l'écart entre les deux équipes reste inférieur à un seuil d'équilibrage (ex. 20 % ou 2 joueurs).
 
 ---
 
@@ -169,7 +169,7 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
       "id": "pvz",
       "name": "Plantes vs Zombies",
       "mode": "team",
-      "commands": [{ "name": "plant", "usage": "!p A2", "team": "team_a", "cooldown_sec": 2.0 }],
+      "commands": [{ "name": "plant", "usage": "p A2", "team": "team_a", "cooldown_sec": 2.0 }],
       "state": { "...": "spécifique au GameModule" }
     },
     "teams": {
@@ -177,14 +177,14 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
       "team_a": { "id": "team_a", "name": "Plantes", "color_hex": "#00EFFF", "rule": "A–M", "count": 24, "members_preview": [] },
       "team_b": { "id": "team_b", "name": "Zombies", "color_hex": "#FF29B8", "rule": "N–Z", "count": 23, "members_preview": [] }
     },
-    "recent_feed": [{ "username": "Lucas", "avatar_url": "...", "platform": "youtube", "text": "!p B2" }],
+    "recent_feed": [{ "seq": 1, "is_command": true, "username": "Lucas", "avatar_url": "...", "platform": "youtube", "text": "p B2" }],
     "sfx_events": ["spawn_plant"]
   }
   ```
 - **`GET /ws/play`** *(bidirectionnel)* :
   - *Client → Serveur* :
     - `{ "type": "hello", "session_id": "uuid", "username": "Julien", "avatar_seed": "julien-1" }` (identification invité zéro friction).
-    - `{ "type": "chat", "text": "!p B2" }` ou `{ "type": "ready" }`.
+    - `{ "type": "chat", "text": "p B2" }` ou `{ "type": "ready" }`.
   - *Serveur → Client* : mêmes `state_update` que `/ws/stream` + un bloc personnel `me` (`player_key`, `username`, `team`, `score_in_match`, `global_score`, `cooldowns_ms`, `game_state` — voir [GAME_SDK.md](GAME_SDK.md)).
 
 ### 4.2 API REST (`/api/*`)
@@ -275,11 +275,11 @@ erDiagram
   - Sur `/play`, le même moteur Canvas 2D rend le plateau 1:1 dans la vue joueur et les contrôles interactifs React associés (boutons A/B/C/D, actions rapides, clics sur la grille) émettent sur `/ws/play` exactement les mêmes commandes texte normalisées que le chat.
 - **Spécificités `/stream` (rendu intégral sur `<canvas>`)** :
   - Canvas natif verrouillé en **1080×1920** (`<canvas data-stream-canvas>`, mis à l'échelle par CSS en dev local sans altérer sa résolution interne) afin d'être capturé directement par `streamer/` via `canvas.captureStream()`.
-  - Composition complète dans le Canvas 2D : HUD haut, carré de jeu 1:1, HUD bas (commandes, feed, QR code `/play`) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
+  - Composition complète dans le Canvas 2D : HUD haut, carré de jeu 1:1, HUD bas (commandes et crédits du jeu, sans chat) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
   - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
   - **Audio** : les SFX et la musique d'antenne (fichiers locaux CC0 préchargés dans `frontend/public/audio/`) sont routés vers la destination Web Audio fournie par le service de diffusion via l'événement `broadcastaudio`.
 - **Spécificités `/play` & pages compagnon** :
-  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), des zones tactiles sur le plateau et le bouton `Ready`. Les commandes textuelles sont réservées au chat du stream.
+  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), des zones tactiles sur le plateau et le bouton `Ready`. Le chat Web est en lecture seule. Le serveur conserve séparément les 20 dernières discussions et les 20 dernières commandes publiques. Il les ordonne par `seq` dans `recent_feed`. Le filtre « Discussions » masque les entrées marquées `is_command`. Les votes restent côté serveur jusqu’au bilan et les crédits se placent sous le carré.
   - Identité invitée persistée dans `localStorage` (`session_id`, `username`, `avatar_seed`), modifiable à tout moment.
 
 ---

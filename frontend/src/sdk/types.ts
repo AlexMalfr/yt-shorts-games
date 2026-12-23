@@ -43,6 +43,8 @@ export interface TeamsPayload {
 }
 
 export interface FeedItem {
+  seq: number;
+  is_command: boolean;
   username: string;
   avatar_url: string | null;
   platform: Platform;
@@ -144,6 +146,13 @@ export interface GameClientDefinition<
   TGameState = Record<string, unknown>,
   TPlayerState = Record<string, unknown>,
 > {
+  credits?: {
+    source: string;
+    url: string;
+    author: string;
+    license: string;
+    licenseUrl: string;
+  };
   createRenderer: () => GameCanvasRenderer<TGameState, TPlayerState>;
   /** Native hit areas positioned over the square, available only to web players. */
   BoardControls?: ComponentType<GameControlsProps<TGameState, TPlayerState>> | undefined;

@@ -57,7 +57,7 @@ class CommandSpec(BaseModel):
 
     name: str
     aliases: list[str] = Field(default_factory=list)
-    prefix: str = "!"
+    prefix: Literal[""] = ""
     pattern: str | None = None
     team: TeamId | None = None
     cooldown_sec: float = 0.0
@@ -82,6 +82,7 @@ class ActionFeedback(BaseModel):
     accepted: bool = True
     reason: str | None = None
     hide_from_feed: bool | None = None
+    defer_feed: bool = False
     sfx_id: str | None = None
     cooldown_override_sec: float | None = None
 
@@ -110,6 +111,8 @@ class GameContext(Protocol):
 
     @property
     def duration_sec(self) -> int: ...
+
+    def reveal_commands(self) -> None: ...
 
     def emit_sfx(self, sfx_id: str) -> None: ...
     def emit_toast(self, message: str, team: TeamId | None = None) -> None: ...
@@ -148,7 +151,7 @@ def command(
     name: str,
     *,
     aliases: tuple[str, ...] | list[str] = (),
-    prefix: str = "!",
+    prefix: Literal[""] = "",
     pattern: str | None = None,
     team: TeamId | None = None,
     cooldown_sec: float = 0.0,

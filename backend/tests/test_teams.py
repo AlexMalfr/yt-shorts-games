@@ -26,8 +26,8 @@ def make_player(
 
 def test_list_mode_round_robin_and_payload():
     config = TeamsConfig(
-        team_a=TeamDefinition(name="Plantes", color_hex="#00EFFF", aliases=["!plantes"]),
-        team_b=TeamDefinition(name="Zombies", color_hex="#FF29B8", aliases=["!zombies"]),
+        team_a=TeamDefinition(name="Plantes", color_hex="#00EFFF", aliases=["plantes"]),
+        team_b=TeamDefinition(name="Zombies", color_hex="#FF29B8", aliases=["zombies"]),
     )
     tm = TeamManager(config=config, threshold=20, allow_manual=True)
     assert isinstance(tm, TeamView)
@@ -123,8 +123,8 @@ def test_alpha_split_clamps_pivot_when_all_names_start_with_z():
 
 def test_manual_switch_balanced_imbalance_and_aliases():
     config = TeamsConfig(
-        team_a=TeamDefinition(name="Bleus", color_hex="#3b82f6", aliases=["!bleu"]),
-        team_b=TeamDefinition(name="Rouges", color_hex="#ef4444", aliases=["!rouge"]),
+        team_a=TeamDefinition(name="Bleus", color_hex="#3b82f6", aliases=["bleu"]),
+        team_b=TeamDefinition(name="Rouges", color_hex="#ef4444", aliases=["rouge"]),
     )
     tm = TeamManager(config=config, threshold=20, allow_manual=True)
 
@@ -135,24 +135,24 @@ def test_manual_switch_balanced_imbalance_and_aliases():
     # max(2, int(4 * 0.2)) = 2
 
     # Non-team command is ignored
-    assert tm.try_handle_team_command(players[1], "!pull 2") == (False, None, None)
-    assert tm.try_handle_team_command(players[1], "!bleu extra") == (False, None, None)
+    assert tm.try_handle_team_command(players[1], "pull 2") == (False, None, None)
+    assert tm.try_handle_team_command(players[1], "bleu extra") == (False, None, None)
 
     # First switch team_b -> team_a (3 vs 1, diff=2 <= 2) succeeds via alias
-    handled, team, err = tm.try_handle_team_command(players[1], "!bleu")
+    handled, team, err = tm.try_handle_team_command(players[1], "bleu")
     assert (handled, team, err) == (True, "team_a", None)
     assert tm.get_team("web:u1") == "team_a"
     assert players[1].team == "team_a"
 
     # Second switch team_b -> team_a (4 vs 0, diff=4 > 2) fails
-    handled2, team2, err2 = tm.try_handle_team_command(players[3], "!team1")
+    handled2, team2, err2 = tm.try_handle_team_command(players[3], "team1")
     assert handled2 is True
     assert team2 is None
     assert err2 is not None
     assert tm.get_team("web:u3") == "team_b"
 
     # Switching toward the smaller team (team_a -> team_b) succeeds
-    handled3, team3, err3 = tm.try_handle_team_command(players[1], "!ROUGE")
+    handled3, team3, err3 = tm.try_handle_team_command(players[1], "ROUGE")
     assert (handled3, team3, err3) == (True, "team_b", None)
     assert tm.get_team("web:u1") == "team_b"
 
@@ -180,7 +180,7 @@ def test_manual_switch_respects_percentage_threshold_and_disabled_flag():
     ok_locked, err_locked = tm_locked.try_switch(p1, "team_a")
     assert ok_locked is False
     assert err_locked is not None
-    handled, team, err_cmd = tm_locked.try_handle_team_command(p1, "!team1")
+    handled, team, err_cmd = tm_locked.try_handle_team_command(p1, "team1")
     assert handled is True
     assert team is None
     assert err_cmd is not None

@@ -44,7 +44,7 @@ class Quiz(VoteGame):
     @command(
         "A",
         prefix="",
-        pattern=r"!?[a-d1-4]",
+        pattern=r"[a-d1-4]",
         usage="A / B / C / D",
         description="Une réponse par question",
         hide_from_feed=True,

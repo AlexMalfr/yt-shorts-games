@@ -60,8 +60,7 @@ class CommandRouter:
 
         for spec in module.get_commands():
             if spec.pattern is None:
-                triggers = {f"{spec.prefix}{spec.name}".lower()}
-                triggers.update(f"{spec.prefix}{alias}".lower() for alias in spec.aliases)
+                triggers = {name.lower() for name in (spec.name, *spec.aliases)}
                 self._named_commands.append((spec, triggers))
             else:
                 compiled = re.compile(spec.pattern, re.IGNORECASE)
@@ -241,7 +240,7 @@ class CommandRouter:
         raw_text: str,
     ) -> tuple[ActionFeedback, CommandSpec | None]:
         stripped = raw_text.strip()
-        if not stripped:
+        if not stripped or stripped.startswith(("!", "/")):
             return ActionFeedback(accepted=False, reason="unmatched"), None
 
         token_matches = list(_TOKEN_RE.finditer(stripped))
