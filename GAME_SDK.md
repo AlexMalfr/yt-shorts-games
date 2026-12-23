@@ -12,7 +12,7 @@
    - `async def setup(ctx)` est appelé **une fois** avant le début de la manche (pendant l'intermission) pour charger des données externes (ex. questions de quiz depuis la DB).
    - Tous les hooks temps réel (`on_start`, `on_player_join`, `on_tick`, handlers `@command`, `@fallback_handler`, `get_public_state`, `get_player_state`, `get_results`) sont **strictement synchrones** : état pur en mémoire, zéro race condition, testable unitairement sans `asyncio`.
 3. **Commandes déclaratives** : Les commandes sont déclarées par décorateur `@command(...)` sur les méthodes du `GameModule`. Le routeur de la plateforme gère automatiquement le matching, les vérifications d'équipe, le cooldown par commande, le parsing/typage des arguments et la génération de l'aide affichée sur `/stream` et `/play`.
-4. **Même commande pour Chat et `/play`** : Un clic direct sur le plateau Canvas (`onPointerDown`) ou sur les contrôles React `/play` (`Controls`) appelle `onCommand("!plant B2")`, qui passe dans exactement le même routeur de commandes que les messages YouTube et TikTok.
+4. **Même commande pour Chat et `/play`** : Un clic direct sur le plateau Canvas (`onPointerDown`) ou sur les contrôles React `/play` (`Controls`) appelle `onCommand("plant B2")`, qui passe dans exactement le même routeur de commandes que les messages YouTube et TikTok.
 
 ---
 
@@ -53,7 +53,7 @@ class TeamDefinition(BaseModel):
     """Personnalisation d'un camp par un mini-jeu en équipe."""
     name: str                     # ex. "Plantes"
     color_hex: str                # ex. "#22c55e"
-    aliases: list[str] = Field(default_factory=list)  # ex. ["!plantes", "!p"]
+    aliases: list[str] = Field(default_factory=list)  # ex. ["plantes", "p"]
 
 
 class TeamsConfig(BaseModel):
@@ -68,13 +68,13 @@ class CommandSpec(BaseModel):
     """Métadonnées d'une commande enregistrée (exposées au HUD /stream et à /play)."""
     name: str                     # Identifiant logique (ex. "plant")
     aliases: list[str] = Field(default_factory=list)
-    prefix: str = "!"             # "!" par défaut, "" pour commande sans préfixe (ex. "A", "B")
-    pattern: str | None = None    # Regex optionnelle (prioritaire sur prefix+name si définie)
+    prefix: Literal[""] = ""      # Les commandes sont toujours sans préfixe.
+    pattern: str | None = None    # Regex optionnelle (prioritaire sur le nom si définie)
     team: TeamId | None = None    # Si défini, réservé à cette équipe
     cooldown_sec: float = 0.0     # Cooldown par joueur pour cette commande
     hide_from_feed: bool = False  # True = ne pas afficher le message dans recent_feed
     description: str = ""         # Description courte
-    usage: str = ""               # Exemple affiché dans le HUD (ex. "!p B2")
+    usage: str = ""               # Exemple affiché dans le HUD (ex. "p B2")
     handler_name: str             # Nom de la méthode sur le GameModule
 
 
@@ -82,6 +82,7 @@ class ActionFeedback(BaseModel):
     """Résultat retourné par un handler de commande."""
     accepted: bool = True
     reason: str | None = None           # Message d'erreur court renvoyé sur /play si accepted=False
+    defer_feed: bool = False  # Publier à l’appel de ctx.reveal_commands()
     hide_from_feed: bool | None = None  # Surcharge ponctuelle du hide_from_feed de @command
     sfx_id: str | None = None           # Effet sonore à déclencher sur /stream
     cooldown_override_sec: float | None = None
@@ -105,6 +106,7 @@ class GameContext(Protocol):
     @property
     def duration_sec(self) -> int: ...
 
+    def reveal_commands(self) -> None: ...
     def emit_sfx(self, sfx_id: str) -> None: ...
     def emit_toast(self, message: str, team: TeamId | None = None) -> None: ...
 
@@ -201,7 +203,7 @@ def command(
     name: str,
     *,
     aliases: tuple[str, ...] | list[str] = (),
-    prefix: str = "!",
+    prefix: Literal[""] = "",
     pattern: str | None = None,
     team: TeamId | None = None,
     cooldown_sec: float = 0.0,
@@ -227,8 +229,10 @@ def fallback_handler(
 
 Pour chaque `NormalizedChatEvent` entrant :
 
-1. **Commandes plateforme** : si `mode == "team"` et `allow_manual_team == True`, le routeur vérifie d'abord `!team1`, `!team2` ainsi que `teams_config.team_a.aliases` / `team_b.aliases`.
-2. **Commandes `@command` nommées** (`pattern is None`) : matching insensible à la casse du premier token contre `f"{prefix}{name}"` et `f"{prefix}{alias}"`.
+Tous les messages commençant par `!` ou `/` sont des discussions. Seul `ready` inscrit explicitement un joueur pendant l’attente ou en cours de jeu. Un premier vote valide permet aussi de rejoindre directement la partie. Le départage utilise `hype`.
+
+1. **Commandes plateforme** : si `mode == "team"` et `allow_manual_team == True`, le routeur vérifie d'abord `team1`, `team2` ainsi que `teams_config.team_a.aliases` / `team_b.aliases`.
+2. **Commandes `@command` nommées** (`pattern is None`) : matching insensible à la casse du premier token contre `name` et ses alias.
 3. **Commandes `@command(pattern=...)`** : matching regex (`re.fullmatch` insensible à la casse) évalué dans l'ordre de déclaration sur la classe.
 4. **`@fallback_handler`** : appelé si aucun des cas précédents n'a matché et que le jeu en définit un.
 
@@ -296,6 +300,8 @@ export interface TeamsPayload {
 }
 
 export interface FeedItem {
+  seq: number;
+  is_command: boolean;
   username: string;
   avatar_url: string | null;
   platform: Platform;
@@ -383,7 +389,7 @@ export interface GameControlsProps<
   timeLeft: number;
   phase: Phase;
   me?: MeState<TPlayerState>;
-  /** Envoie une commande brute (ex. "!pull 2") sur /ws/play. */
+  /** Envoie une commande brute (ex. "pull 2") sur /ws/play. */
   onCommand: (rawCommand: string) => void;
 }
 
@@ -393,6 +399,8 @@ export interface GameClientDefinition<
   TPlayerState = Record<string, unknown>,
 > {
   createRenderer: () => GameCanvasRenderer<TGameState, TPlayerState>;
+  credits?: { source: string; url: string; author: string; license: string; licenseUrl: string };
+  BoardControls?: ComponentType<GameControlsProps<TGameState, TPlayerState>>;
   /** Optionnel : contrôles dédiés sur /play (boutons A/B/C/D, actions rapides…). */
   Controls?: ComponentType<GameControlsProps<TGameState, TPlayerState>>;
 }
@@ -401,7 +409,7 @@ export interface GameClientDefinition<
 ### Cycle de vie Canvas côté plateforme
 
 - **Sur `/stream`** : la plateforme dessine le HUD haut et bas dans l'unique `<canvas data-stream-canvas>` (1080×1920), fait `ctx.save()`, translate et clippe la zone centrale **1080×1080**, puis appelle `renderer.render(ctx, frame)` à chaque `requestAnimationFrame` (`dt` borné à `0.1 s`, `isStreamView = true`). Le mini-jeu dessine toujours dans `(0, 0) → (1080, 1080)` sans se soucier du HUD autour.
-- **Sur `/play`** : la plateforme monte un `<canvas width={1080} height={1080}>` responsive piloté par le **même `renderer`** (`isStreamView = false`), convertit automatiquement les clics/taps en coordonnées `0..1080` pour `onPointerDown`, et rend le composant React `Controls` à côté ou sous le plateau lorsqu'il est défini.
+- **Sur `/play`** : la plateforme monte un `<canvas width={1080} height={1080}>` responsive piloté par le **même `renderer`** (`isStreamView = false`), convertit automatiquement les clics/taps en coordonnées `0..1080` pour `onPointerDown`, et rend le composant React `Controls` à côté ou sous le plateau lorsqu'il est défini. Pour les jeux à zones cliquables, `BoardControls` remplace `onPointerDown` par des contrôles React superposés au carré. Le composant reçoit les mêmes props que `Controls`. Utiliser des boutons natifs activés au clic pour permettre le défilement tactile et le jeu au clavier. Garder les indications du chat sur le stream et éviter de répéter le contenu du plateau dans les commandes Web.
 
 ### Enregistrement côté Frontend (`frontend/src/sdk/registry.ts`)
 
@@ -456,8 +464,8 @@ class TugOfWarGame(GameModule):
     mode = "team"
     duration_sec = 45
     teams_config = TeamsConfig(
-        team_a=TeamDefinition(name="Bleus", color_hex="#3b82f6", aliases=["!bleu"]),
-        team_b=TeamDefinition(name="Rouges", color_hex="#ef4444", aliases=["!rouge"]),
+        team_a=TeamDefinition(name="Bleus", color_hex="#3b82f6", aliases=["bleu"]),
+        team_b=TeamDefinition(name="Rouges", color_hex="#ef4444", aliases=["rouge"]),
     )
 
     def on_start(self, ctx: GameContext) -> None:
@@ -465,7 +473,7 @@ class TugOfWarGame(GameModule):
         self.position = 0.0          # -100 (team_a gagne) à +100 (team_b gagne)
         self.pulls: dict[str, int] = {}
 
-    @command("pull", aliases=["p"], prefix="!", cooldown_sec=1.5, usage="!pull [1-3]", description="Tirer la corde")
+    @command("pull", aliases=["p"], cooldown_sec=1.5, usage="pull [1-3]", description="Tirer la corde")
     def handle_pull(self, ctx: CommandContext, power: int = 1) -> ActionFeedback:
         power = max(1, min(3, power))
         delta = -power if ctx.player.team == "team_a" else power
@@ -536,7 +544,7 @@ function createTugOfWarRenderer(): GameCanvasRenderer<TugState, TugPlayerState> 
 
 function TugOfWarControls({ me, onCommand }: GameControlsProps<TugState, TugPlayerState>) {
   return (
-    <button type="button" onClick={() => onCommand("!pull 2")}>
+    <button type="button" onClick={() => onCommand("pull 2")}>
       Tirer ! ({me?.game_state?.my_pulls ?? 0})
     </button>
   );

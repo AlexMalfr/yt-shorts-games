@@ -101,7 +101,7 @@ async def ws_play(ws: WebSocket) -> None:
                 continue
 
             if msg_type == "ready":
-                text = "!ready"
+                text = "ready"
             elif msg_type == "chat":
                 raw_text = data.get("text")
                 if not isinstance(raw_text, str):

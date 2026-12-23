@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy.orm import sessionmaker
 
-from app.chat.base import NormalizedChatEvent, sanitize_username
+from app.chat.base import NormalizedChatEvent, sanitize_text, sanitize_username
 from app.chat.hub import ChatIngestionHub
 from app.chat.simulator import BotSimulator
 from app.config import settings
@@ -71,6 +71,15 @@ class _GameContextImpl:
     def __init__(self, orchestrator: SessionOrchestrator, duration_sec: int) -> None:
         self._orchestrator = orchestrator
         self._duration_sec = duration_sec
+        self.pending_commands: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+
+    def reveal_commands(self) -> None:
+        # Immediate commands (e.g. ready) may have arrived after these votes.
+        commands = self._orchestrator._commands
+        merged = sorted((*commands, *self.pending_commands), key=lambda item: item.seq)
+        commands.clear()
+        commands.extend(merged)
+        self.pending_commands.clear()
 
     @property
     def players(self) -> dict[str, ActivePlayer]:
@@ -171,13 +180,17 @@ class SessionOrchestrator:
         self._router: CommandRouter | None = None
         self._game_ctx: _GameContextImpl | None = None
         self._team_manager: TeamManager | None = None
+        self._lobby_game: type[GameModule] | None = None
         self._tiebreaker: TieBreaker | None = None
         self._last_game_result: GameResult | None = None
         self._results_summary: dict[str, Any] | None = None
         self._started_at: datetime = datetime.now(timezone.utc)
         self._had_tiebreaker: bool = False
 
-        self._recent_feed: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+        # A burst of votes must not evict the last few conversations.
+        self._messages: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+        self._commands: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
+        self._feed_seq = 0
         self._sfx_events: list[str] = []
         self._toasts: list[dict[str, Any]] = []
 
@@ -229,8 +242,10 @@ class SessionOrchestrator:
 
         if self._phase == "INTERMISSION":
             self._time_left = max(0.0, self._time_left - dt)
-            if self._time_left <= 0.0:
+            if self._time_left <= 4.0 and len(self._lobby_players) < self._target_player_count:
                 self._autofill_bots_if_needed()
+                self._sync_lobby()
+            if self._time_left <= 0.0:
                 await self._start_game(None)
 
         elif self._phase == "PLAYING":
@@ -293,6 +308,24 @@ class SessionOrchestrator:
                 break
             self.process_event(event)
 
+    def _sync_lobby(self) -> None:
+        """Assign ready players before the countdown ends without consuming the queue."""
+        upcoming = self._registry.upcoming()
+        if self._lobby_game is not upcoming:
+            self._lobby_game = upcoming
+            self._team_manager = None
+            if upcoming and upcoming.mode == "team":
+                self._team_manager = TeamManager(
+                    config=upcoming.teams_config,
+                    threshold=self._team_list_threshold,
+                    allow_manual=upcoming.allow_manual_team,
+                )
+        for player in self._lobby_players.values():
+            if self._team_manager:
+                self._team_manager.assign_player(player)
+            else:
+                player.team = None
+
     def _autofill_bots_if_needed(self) -> None:
         if self._target_player_count <= 0:
             return
@@ -337,11 +370,12 @@ class SessionOrchestrator:
         self._had_tiebreaker = False
 
         if module.mode == "team":
-            self._team_manager = TeamManager(
-                config=module.teams_config,
-                threshold=self._team_list_threshold,
-                allow_manual=module.allow_manual_team,
-            )
+            if self._lobby_game is not type(module) or self._team_manager is None:
+                self._team_manager = TeamManager(
+                    config=module.teams_config,
+                    threshold=self._team_list_threshold,
+                    allow_manual=module.allow_manual_team,
+                )
             for player in self._players.values():
                 self._team_manager.assign_player(player)
         else:
@@ -349,6 +383,7 @@ class SessionOrchestrator:
             for player in self._players.values():
                 player.team = None
 
+        self._lobby_game = None
         self._active_game = module
         self._router = CommandRouter(module, clock=self._clock)
         self._game_ctx = _GameContextImpl(self, duration_sec=module.duration_sec)
@@ -380,7 +415,7 @@ class SessionOrchestrator:
         self._last_game_result = result
         self._player_scores.update(result.scores_by_player)
 
-        if result.is_tie:
+        if result.is_tie and self._active_game and self._active_game.auto_tiebreaker:
             self._enter_tiebreaker(result)
         else:
             self._enter_results(result)
@@ -449,6 +484,7 @@ class SessionOrchestrator:
         self._router = None
         self._game_ctx = None
         self._team_manager = None
+        self._lobby_game = None
         self._tiebreaker = None
         self._last_game_result = None
         self._results_summary = None
@@ -459,23 +495,38 @@ class SessionOrchestrator:
     def process_event(self, event: NormalizedChatEvent) -> ActionFeedback | None:
         player_key = f"{event.platform}:{event.platform_user_id}"
         clean_username = sanitize_username(event.username, max_len=24)
+        web = self._web_players.get(player_key)
+
+        token = event.text.strip().lower()
+        if not token:
+            return ActionFeedback(accepted=False, reason="unmatched")
+        if token.startswith(("!", "/")):
+            self._append_feed(event, is_command=False)
+            return ActionFeedback(accepted=False, reason="unmatched")
 
         if self._phase == "INTERMISSION":
-            if event.text.strip().lower() in ("!ready", "ready"):
-                is_new = player_key not in self._lobby_players
+            if token == "ready":
+                self._append_feed(event, is_command=True)
+                if player_key in self._lobby_players:
+                    player = self._lobby_players[player_key]
+                    player.username = clean_username
+                    player.avatar_url = event.avatar_url or player.avatar_url
+                    return ActionFeedback(accepted=True)
                 self._lobby_players[player_key] = ActivePlayer(
                     player_key=player_key,
                     platform=event.platform,
                     platform_user_id=event.platform_user_id,
                     username=clean_username,
                     avatar_url=event.avatar_url,
+                    avatar_seed=web.avatar_seed if web else None,
                     team=None,
                     is_bot=(event.platform == "bot"),
                     joined_at=event.timestamp,
                 )
-                self._hype = min(100, self._hype + (10 if is_new else 2))
-                self._append_feed(clean_username, event.avatar_url, event.platform, event.text)
+                self._sync_lobby()
+                self._hype = min(100, self._hype + 10)
                 return ActionFeedback(accepted=True)
+            self._append_feed(event, is_command=False)
             return None
 
         if self._phase == "PLAYING":
@@ -494,6 +545,7 @@ class SessionOrchestrator:
                 platform_user_id=event.platform_user_id,
                 username=clean_username,
                 avatar_url=event.avatar_url,
+                avatar_seed=web.avatar_seed if web else None,
                 team=None,
                 is_bot=(event.platform == "bot"),
                 joined_at=event.timestamp,
@@ -513,14 +565,19 @@ class SessionOrchestrator:
                         elif old_team is not None and old_team != new_team:
                             self._safe_on_player_team_change(player, old_team, new_team)
                         self._active_action_keys.add(player_key)
-                        self._append_feed(
-                            player.username, player.avatar_url, player.platform, event.text
-                        )
+                        self._append_feed(event, is_command=True)
                         return ActionFeedback(accepted=True)
                     return ActionFeedback(accepted=False, reason=err)
 
                 if is_new:
                     self._team_manager.assign_player(player)
+
+            if token == "ready":
+                self._append_feed(event, is_command=True)
+                if is_new:
+                    self._players[player_key] = player
+                    self._safe_on_player_join(player)
+                return ActionFeedback(accepted=True)
 
             # 2. Dispatch to GameModule via CommandRouter
             try:
@@ -535,6 +592,8 @@ class SessionOrchestrator:
                 return ActionFeedback(accepted=False, reason="internal_error")
 
             if not feedback.accepted:
+                if spec is None and feedback.reason == "unmatched" and not feedback.hide_from_feed:
+                    self._append_feed(event, is_command=False)
                 if is_new and self._team_manager is not None:
                     self._team_manager.remove_player(player_key)
                 return feedback
@@ -552,13 +611,16 @@ class SessionOrchestrator:
                 if feedback.hide_from_feed is not None
                 else (spec.hide_from_feed if spec is not None else False)
             )
-            if not hide:
-                self._append_feed(
-                    player.username, player.avatar_url, player.platform, event.text
-                )
+            if feedback.defer_feed:
+                self._append_feed(event, is_command=True, pending=self._game_ctx.pending_commands)
+            elif not hide:
+                self._append_feed(event, is_command=True)
             return feedback
 
         if self._phase == "TIEBREAKER":
+            if token != "hype":
+                self._append_feed(event, is_command=token == "ready")
+                return ActionFeedback(accepted=False, reason="unmatched")
             if self._tiebreaker is None:
                 return ActionFeedback(accepted=False, reason="no_tiebreaker")
             player = self._players.get(player_key)
@@ -567,12 +629,11 @@ class SessionOrchestrator:
             accepted = self._tiebreaker.register_action(player)
             if accepted:
                 self._active_action_keys.add(player_key)
-                self._append_feed(
-                    player.username, player.avatar_url, player.platform, event.text
-                )
+                self._append_feed(event, is_command=True)
                 return ActionFeedback(accepted=True)
             return ActionFeedback(accepted=False, reason="not_contender")
 
+        self._append_feed(event, is_command=token == "ready")
         return None
 
     def _safe_on_player_join(self, player: ActivePlayer) -> None:
@@ -601,16 +662,27 @@ class SessionOrchestrator:
 
     def _append_feed(
         self,
-        username: str,
-        avatar_url: str | None,
-        platform: Any,
-        text: str,
+        event: NormalizedChatEvent,
+        *,
+        is_command: bool,
+        pending: deque[FeedItem] | None = None,
     ) -> None:
-        self._recent_feed.append(
+        if event.platform == "bot":
+            return
+        text = sanitize_text(event.text)
+        if not text:
+            return
+        self._feed_seq += 1
+        target = self._commands if is_command else self._messages
+        if pending is not None:
+            target = pending
+        target.append(
             FeedItem(
-                username=username,
-                avatar_url=avatar_url,
-                platform=platform,
+                seq=self._feed_seq,
+                is_command=is_command,
+                username=sanitize_username(event.username),
+                avatar_url=event.avatar_url,
+                platform=event.platform,
                 text=text,
             )
         )
@@ -642,6 +714,7 @@ class SessionOrchestrator:
         if game_id is not None:
             # Validate existence before transitioning
             self._registry.create(game_id)
+        self._autofill_bots_if_needed()
         await self._start_game(game_id)
 
     def set_rotation(
@@ -656,6 +729,8 @@ class SessionOrchestrator:
             self._registry.set_queue(queue)
         if target_player_count is not None:
             self._target_player_count = max(0, int(target_player_count))
+        if self._phase == "INTERMISSION":
+            self._sync_lobby()
         return {
             **self._registry.get_state(),
             "target_player_count": self._target_player_count,
@@ -681,6 +756,7 @@ class SessionOrchestrator:
         existing = self._players.get(player_key) or self._lobby_players.get(player_key)
         if existing is not None:
             existing.username = clean_username
+            existing.avatar_seed = avatar_seed
             self._web_players[player_key] = existing
             return existing
 
@@ -688,6 +764,7 @@ class SessionOrchestrator:
             player_key=player_key,
             platform="web",
             platform_user_id=session_id,
+            avatar_seed=avatar_seed,
             username=clean_username,
             avatar_url=None,
             team=None,
@@ -726,8 +803,14 @@ class SessionOrchestrator:
         me = MeState(
             player_key=player.player_key,
             username=player.username,
-            team=player.team,
-            score_in_match=self._player_scores.get(player_key, 0),
+            team=(
+                player.team
+                if player_key in self._players or player_key in self._lobby_players
+                else None
+            ),
+            pawn_id=player.pawn_id,
+            avatar_seed=player.avatar_seed,
+            score_in_match=self._player_scores.get(player_key, (game_state or {}).get("score", 0)),
             global_score=self._global_scores.get(player_key, 0),
             cooldowns_ms=cooldowns,
             game_state=game_state,
@@ -735,6 +818,8 @@ class SessionOrchestrator:
         return me.model_dump()
 
     def build_snapshot(self, player_key: str | None = None) -> dict[str, Any]:
+        if self._phase == "INTERMISSION" and self._lobby_game is not self._registry.upcoming():
+            self._sync_lobby()
         game_payload: GamePayload | None = None
         if self._active_game is not None and self._phase in ("PLAYING", "TIEBREAKER"):
             try:
@@ -768,9 +853,8 @@ class SessionOrchestrator:
             )
 
         teams_payload = (
-            self._team_manager.to_payload()
+            self._team_manager.to_payload(full_roster=self._phase in ("INTERMISSION", "RESULTS"))
             if self._team_manager is not None
-            and self._phase in ("PLAYING", "TIEBREAKER", "RESULTS")
             else None
         )
 
@@ -784,6 +868,7 @@ class SessionOrchestrator:
             {
                 "hype": self._hype,
                 "ready_count": len(self._lobby_players),
+                "next_game": self._registry.preview(),
             }
             if self._phase == "INTERMISSION"
             else None
@@ -806,7 +891,7 @@ class SessionOrchestrator:
             active_players_count=active_count,
             game=game_payload,
             teams=teams_payload,  # type: ignore[arg-type]
-            recent_feed=list(self._recent_feed),
+            recent_feed=sorted((*self._messages, *self._commands), key=lambda item: item.seq),
             sfx_events=list(self._sfx_events),
             toasts=self._active_toasts(),
             intermission=intermission_info,
@@ -828,6 +913,7 @@ class SessionOrchestrator:
         return {
             "phase": self._phase,
             "commands": commands,
+            "bot_choices": self._active_game.bot_choices if self._active_game else "",
         }
 
     def get_admin_status(self) -> dict[str, Any]:

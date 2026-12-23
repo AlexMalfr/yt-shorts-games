@@ -14,7 +14,7 @@ class CommandMeta(BaseModel):
 
     name: str
     aliases: list[str] = Field(default_factory=list)
-    prefix: str = "!"
+    prefix: str = ""
     pattern: str | None = None
     team: TeamId | None = None
     cooldown_sec: float = 0.0
@@ -29,6 +29,7 @@ class PlayerSummary(BaseModel):
     platform: Platform
     username: str
     avatar_url: str | None = None
+    avatar_seed: str | None = None
     team: TeamId | None = None
 
 
@@ -52,7 +53,10 @@ class TeamsPayload(BaseModel):
 
 
 class FeedItem(BaseModel):
-    """Single item in the recent chat/action feed."""
+    """Public conversation or command, ordered by arrival within this session."""
+
+    seq: int
+    is_command: bool
 
     username: str
     avatar_url: str | None = None
@@ -76,6 +80,8 @@ class MeState(BaseModel):
     player_key: str
     username: str
     team: TeamId | None = None
+    pawn_id: str | None = None
+    avatar_seed: str | None = None
     score_in_match: int = 0
     global_score: int = 0
     cooldowns_ms: dict[str, int] = Field(default_factory=dict)

@@ -150,7 +150,7 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
 - **Seuil configurable** : `TEAM_LIST_THRESHOLD = 20` (par défaut).
 - **Mode `LIST` (`nb_joueurs ≤ 20`)** : chaque joueur est assigné en round-robin équilibré à son arrivée ; le payload d'état inclut la liste des joueurs par camp pour affichage direct sur le HUD.
 - **Mode `ALPHA_SPLIT` (`nb_joueurs > 20`)** : dès que le seuil est dépassé (ou si déjà > 20 au démarrage), le `TeamManager` calcule la **lettre pivot médiane** des pseudos présents (ex. `M`, donnant `0–M` = Équipe A, `N–Z` = Équipe B) et l'expose dans le HUD (`split_rule: { pivot: "M", team_a_label: "A–M", team_b_label: "N–Z" }`). Tout nouveau joueur en cours de manche est classé instantanément selon cette règle publique, sans changer l'équipe des joueurs déjà affectés.
-- **Commande manuelle** : si `allow_manual_team` est vrai, `!team1` / `!team2` (ou alias configurés par le jeu, ex. `!plantes` / `!zombies`) permet de basculer tant que l'écart entre les deux équipes reste inférieur à un seuil d'équilibrage (ex. 20 % ou 2 joueurs).
+- **Commande manuelle** : si `allow_manual_team` est vrai, `team1` / `team2` (ou alias configurés par le jeu, ex. `plantes` / `zombies`) permet de basculer tant que l'écart entre les deux équipes reste inférieur à un seuil d'équilibrage (ex. 20 % ou 2 joueurs).
 
 ---
 
@@ -169,7 +169,7 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
       "id": "pvz",
       "name": "Plantes vs Zombies",
       "mode": "team",
-      "commands": [{ "name": "plant", "usage": "!p A2", "team": "team_a", "cooldown_sec": 2.0 }],
+      "commands": [{ "name": "plant", "usage": "p A2", "team": "team_a", "cooldown_sec": 2.0 }],
       "state": { "...": "spécifique au GameModule" }
     },
     "teams": {
@@ -177,14 +177,14 @@ Pour les jeux `mode == "team"` (2 équipes : `team_a`, `team_b`) :
       "team_a": { "id": "team_a", "name": "Plantes", "color_hex": "#00EFFF", "rule": "A–M", "count": 24, "members_preview": [] },
       "team_b": { "id": "team_b", "name": "Zombies", "color_hex": "#FF29B8", "rule": "N–Z", "count": 23, "members_preview": [] }
     },
-    "recent_feed": [{ "username": "Lucas", "avatar_url": "...", "platform": "youtube", "text": "!p B2" }],
+    "recent_feed": [{ "seq": 1, "is_command": true, "username": "Lucas", "avatar_url": "...", "platform": "youtube", "text": "p B2" }],
     "sfx_events": ["spawn_plant"]
   }
   ```
 - **`GET /ws/play`** *(bidirectionnel)* :
   - *Client → Serveur* :
     - `{ "type": "hello", "session_id": "uuid", "username": "Julien", "avatar_seed": "julien-1" }` (identification invité zéro friction).
-    - `{ "type": "chat", "text": "!p B2" }` ou `{ "type": "ready" }`.
+    - `{ "type": "chat", "text": "p B2" }` ou `{ "type": "ready" }`.
   - *Serveur → Client* : mêmes `state_update` que `/ws/stream` + un bloc personnel `me` (`player_key`, `username`, `team`, `score_in_match`, `global_score`, `cooldowns_ms`, `game_state` — voir [GAME_SDK.md](GAME_SDK.md)).
 
 ### 4.2 API REST (`/api/*`)
@@ -275,11 +275,11 @@ erDiagram
   - Sur `/play`, le même moteur Canvas 2D rend le plateau 1:1 dans la vue joueur et les contrôles interactifs React associés (boutons A/B/C/D, actions rapides, clics sur la grille) émettent sur `/ws/play` exactement les mêmes commandes texte normalisées que le chat.
 - **Spécificités `/stream` (rendu intégral sur `<canvas>`)** :
   - Canvas natif verrouillé en **1080×1920** (`<canvas data-stream-canvas>`, mis à l'échelle par CSS en dev local sans altérer sa résolution interne) afin d'être capturé directement par `streamer/` via `canvas.captureStream()`.
-  - Composition complète dans le Canvas 2D : HUD haut, carré de jeu 1:1, HUD bas (commandes, feed, QR code `/play`) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
+  - Composition complète dans le Canvas 2D : HUD haut, carré de jeu 1:1, HUD bas (commandes et crédits du jeu, sans chat) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
   - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
   - **Audio** : les SFX et la musique d'antenne (fichiers locaux CC0 préchargés dans `frontend/public/audio/`) sont routés vers la destination Web Audio fournie par le service de diffusion via l'événement `broadcastaudio`.
 - **Spécificités `/play` & pages compagnon** :
-  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), un champ chat libre et le bouton `Ready`.
+  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), des zones tactiles sur le plateau et le bouton `Ready`. Le chat Web est en lecture seule. Le serveur conserve séparément les 20 dernières discussions et les 20 dernières commandes publiques. Il les ordonne par `seq` dans `recent_feed`. Le filtre « Discussions » masque les entrées marquées `is_command`. Les votes restent côté serveur jusqu’au bilan et les crédits se placent sous le carré.
   - Identité invitée persistée dans `localStorage` (`session_id`, `username`, `avatar_seed`), modifiable à tout moment.
 
 ---
@@ -315,7 +315,7 @@ Le déploiement sur **VPS dédié 24/7** (avec nom de domaine et HTTPS/WSS pour 
   - **TikTok (MVP, best-effort)** : **`TikTokLive`** (`>=7.0.1`).
   - **Twitch** : **hors MVP** (extension V2 prévue via client IRC sur `websockets`).
 - **Styling frontend & icônes** *(cohérents avec la direction artistique Hyper Arcade, section 9)* :
-  - **CSS** : **CSS Modules** (`.module.css`, natif Vite 8, sans framework UI tiers) adossés au fichier de design tokens `frontend/src/styles/theme.css` (section 9.3), adapté aux aplats francs, contours foncés 3–5 px, ombres décalées dures et animations `@keyframes` (avec `prefers-reduced-motion`).
+  - **CSS** : **CSS Modules** (`.module.css`, natif Vite 8, sans framework UI tiers) adossés au fichier de design tokens `frontend/src/styles/theme.css` (section 9.3), adapté aux aplats francs, aux reliefs des boutons principaux et aux animations `@keyframes` (avec `prefers-reduced-motion`).
   - **Icônes** : **`@phosphor-icons/react`** (`weight="fill"` et `"duotone"` sur `/play`, `/leaderboard`, `/profile` pour coller à l'esthétique cartoon/arcade ; `weight="bold"` ou `"regular"` sur `/admin`), complété ponctuellement par des SVG custom si des besoins spécifiques apparaissent.
 - **Base de données & migrations** : **Alembic dès maintenant** avec `render_as_batch=True` pour supporter proprement les `ALTER TABLE` sous **SQLite en mode WAL** tout en restant compatible **PostgreSQL** ; un reset (*squash*) en une migration initiale propre pourra être effectué juste avant la mise en production persistante.
 - **Polices, assets visuels, animations & audio de `/stream`** :
@@ -410,8 +410,12 @@ Centralisés dans `frontend/src/styles/theme.css` (importé par les pages compag
 - PLAYING : fond sombre pour le HUD, équipe A cyan / équipe B rose, timer blanc puis orange à l'approche de la fin. Les mini-jeux restent libres de leur palette interne.
 - TIEBREAKER : accents orange et cobalt, contours épais, animation de transition ponctuelle.
 - RESULTS : podium jaune solaire, confettis multicolores, score en gros chiffres, fond sombre ou cobalt.
-- /leaderboard et /profile : même identité, cartes sombres et accents lime/jaune ; /admin : version plus sobre avec états explicites.
-- Utiliser des aplats francs, contours foncés de 3–5 px à 1080p, ombres décalées, typographie massive et pictogrammes. Éviter les petits textes néon sur néon, notamment en H.264 4:2:0.
+- Sur le site, le plateau et le stream, poser les informations directement sur le fond. Structurer les groupes par l’alignement, l’espace, la taille du texte et, si nécessaire, un filet fin. Éviter les cartes imbriquées.
+- Conserver les grandes formes géométriques animées du fond de stream. Assombrir le décor derrière les textes avec un dégradé et laisser les couleurs franches aux extrémités du flux.
+- La navigation principale propose « Jouer » et « Classement ». Garder `/stream` et `/admin` accessibles par URL directe, hors de ce menu. Souligner le lien actif et les onglets sélectionnés. Sur le classement, le profil et l’administration, privilégier les listes et les titres de section.
+- Réserver les fonds vifs, les coins arrondis et les ombres décalées aux actions principales et aux commandes de jeu. Conserver les contours utiles à la lecture des pions, des champs et du focus clavier.
+- À l’appui, les boutons principaux s’enfoncent en 55 ms puis remontent avec un léger rebond en 185 ms. Avec `prefers-reduced-motion`, conserver le changement de luminosité sans rebond.
+- Utiliser une typographie massive et des pictogrammes. Éviter les petits textes néon sur néon, notamment en H.264 4:2:0.
 - Les ratios du tableau sont calculés en sRGB selon la formule WCAG pour les couples indiqués. Conserver au moins 4,5:1 pour les textes usuels, 3:1 pour les grands textes et éléments fonctionnels ; ajouter libellés, formes ou icônes aux couleurs d'équipe et aux états. Tester le rendu réel sur mobile et après compression RTMP.
 - Animation énergique mais lisible : rebonds, squash & stretch, transitions, particules, compteurs animés en réponse aux événements. Éviter les stroboscopes et les clignotements rapides ; respecter prefers-reduced-motion sur le web et exclure les flashs dangereux du stream. Les animations ne doivent pas masquer les commandes, scores ou timers.
 

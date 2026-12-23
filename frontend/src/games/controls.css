@@ -1,0 +1,154 @@
+.game-target {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-target:disabled {
+  cursor: default;
+}
+.game-target:focus-visible,
+.game-target:enabled:active {
+  outline: 4px solid var(--primary);
+  outline-offset: -3px;
+  background: #c6ff0026;
+}
+@media (hover: hover) {
+  .game-target:enabled:hover {
+    box-shadow: inset 0 0 0 3px var(--primary);
+    background: #c6ff001c;
+  }
+}
+
+.quiz-pad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding-bottom: 6px;
+}
+.quiz-pad button,
+.garden-guide button {
+  position: relative;
+  border: none;
+  box-shadow:
+    inset 0 5px #ffffff42,
+    inset 0 -7px #05090d26,
+    0 6px var(--border-arcade);
+  border-radius: 12px;
+  color: var(--on-bright);
+  font: 400 clamp(2.5rem, 6vw, 4rem)/1 var(--font-display);
+  min-height: clamp(76px, 13dvh, 118px);
+  padding: 0 0 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.quiz-pad button:focus-visible,
+.garden-guide button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .quiz-pad button:enabled:hover,
+  .garden-guide button:enabled:hover {
+    translate: 0 -2px;
+    filter: brightness(1.09);
+  }
+}
+.quiz-pad button:disabled,
+.garden-guide button:disabled {
+  cursor: default;
+}
+.quiz-pad button:disabled[aria-pressed='false'][data-correct='false'] {
+  filter: saturate(0.5) brightness(0.56);
+}
+.quiz-pad button[aria-pressed='true'] {
+  translate: 0 3px;
+  box-shadow:
+    inset 0 5px #05090d33,
+    0 1px var(--border-arcade);
+  outline: 3px solid var(--text);
+  outline-offset: 0;
+}
+.quiz-pad button[data-correct='true'] {
+  outline: 4px solid var(--primary);
+  outline-offset: 0;
+}
+.quiz-pad svg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.quiz-pad button[data-correct='true'] svg {
+  background: var(--primary);
+}
+.game-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.garden-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.garden-guide canvas {
+  width: min(100%, 185px);
+  height: auto;
+}
+.garden-guide output {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--team-a);
+  font: 400 1.24rem/1.2 var(--font-display);
+}
+.garden-guide[data-team='team_b'] output {
+  color: var(--team-b);
+}
+.garden-guide button {
+  background: var(--primary);
+  font-size: 1.14rem;
+  padding: 12px;
+  width: 100%;
+  min-height: 58px;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 819px) {
+  .quiz-pad button {
+    min-height: clamp(50px, 8dvh, 72px);
+  }
+  .quiz-pad svg {
+    width: 22px;
+    height: 22px;
+  }
+  .garden-guide {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .garden-guide canvas {
+    width: 28%;
+  }
+  .garden-guide output {
+    font-size: 1.08rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-pad button,
+  .garden-guide button {
+    transition: none;
+  }
+}

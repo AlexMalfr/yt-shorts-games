@@ -7,7 +7,7 @@ Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectate
 ## Expérience visée
 
 - Entre 2 et environ 200 joueurs partagent le même plateau. Ils peuvent rejoindre une manche en cours depuis YouTube Live, TikTok selon les accès disponibles ou `/play` sans compte.
-- La première rotation associe **Potager vs Horde**, un jeu en équipe, et un **quiz de culture générale** en individuel. L’intermission présente les résultats et le jeu suivant. Les bots complètent le groupe selon la configuration de l’opérateur.
+- La première rotation associe **Potager vs Horde**, un jeu en équipe, et **Quiz Flash**, un quiz de culture générale par équipes. L’intermission présente les résultats et le jeu suivant. Les bots complètent le groupe selon la configuration de l’opérateur.
 - Le site compagnon propose une vue de jeu interactive, des classements et des profils. `/admin` sert au pilotage des jeux et de la diffusion.
 
 [Spécification produit](PRODUCT.md) · [Page du projet dans Notion](https://app.notion.com/p/3f2f74572f8780438087d808132d08f3)
@@ -21,7 +21,18 @@ Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectate
 | [`streamer/`](streamer/) | Service indépendant qui capture `/stream` et transmet le flux aux destinations RTMP(S) configurées. |
 | [`POCs/`](POCs/) | Expérimentations autonomes et notes de validation. |
 
-Le dépôt contient une première démo **Potager vs Horde**, accessible avec un simulateur de chat sur la page d’accueil. `/stream` réutilise son rendu vertical. `/play` est une page d’attente. `/admin` gère les destinations YouTube et TikTok. La rotation, le quiz, les connecteurs de chat et l’administration des jeux font partie du périmètre à développer.
+## Jouer à deux équipes
+
+Ouvrir `/play` dans deux navigateurs avec des sessions distinctes et `/stream` pour voir le rendu vertical. Sur le Web, cliquer sur « Je suis prêt » ou jouer directement sur le plateau. Toucher une ligne dans Potager vs Horde, une réponse ou sa touche colorée dans Quiz Flash. Sur le stream, envoyer `ready` puis le numéro de ligne ou la lettre de la réponse dans le chat. Une voix par joueur et par tour. Le chat Web est en lecture seule. « Discussions » masque les commandes et « Tout » les inclut. Les votes restent masqués sur le site jusqu’au bilan. Seul `ready` sert à rejoindre la partie. Les commandes s’écrivent sans préfixe. Les messages du chat d’origine restent visibles sur leur plateforme.
+
+- **Potager vs Horde** (`garden`) · Voter de `1` à `4` pendant 11 s. Chaque équipe joue sa ligne la plus votée. Un tirage tranche les ex æquo et choisit pour un camp sans vote. Le Potager ajoute une fleur à deux tirs. La Horde envoie deux monstres. Chaque fleur tire une fois par vague, d’abord sur les plus proches. Les fleurs initiales ont un seul tir. Survivre à deux salves donne une intrusion. La Horde gagne à cinq intrusions, sinon le Potager gagne après huit vagues et la dernière salve. Le score personnel compte les votes qui ont emporté la décision.
+- **Quiz Flash** (`quiz`) · Six questions de 15 s suivies chacune de 5 s de correction. Répondre par `A`, `B`, `C` ou `D` (ou de `1` à `4`). Le score de chaque équipe augmente du pourcentage arrondi de bonnes réponses parmi ses votants. Le score personnel compte les bonnes réponses. Une égalité reste un match nul.
+
+Le classement global utilise le barème commun de la plateforme. Pour une démo sans live externe, régler la cible de joueurs dans `/admin` ou définir `TARGET_PLAYER_COUNT=8` au lancement du backend. Le remplissage automatique produit des parties non classées.
+
+### Crédits du quiz
+
+[Questions](backend/app/games/questions.json) de Philippe Bresoux, [OpenQuizzDB](https://www.openquizzdb.org/), extraites du [miroir Zeuh](https://github.com/Zeuh/OpenQuizzDB/tree/a16819964d171e40e6652368fc562f3bd27d0c5b/data). Le champ `source` indique le numéro du fichier puis l’identifiant de la question. Sélection débutant, conversion du format, corrections typographiques et mélange des choix. La banque adaptée est redistribuée sous [CC BY-SA 4.0](backend/app/games/LICENSE-OpenQuizzDB.txt).
 
 ## Démarrage local
 

@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from re import Match
 from typing import Annotated, Any, Callable, Literal, Protocol, runtime_checkable
+from uuid import uuid4
 
 from pydantic import BaseModel, Field, SkipValidation
 
@@ -22,11 +23,13 @@ GreedyStr = Annotated[str, _GreedyStrMarker()]
 class ActivePlayer(BaseModel):
     """Représentation en mémoire d'un joueur actif dans la manche."""
 
+    pawn_id: str = Field(default_factory=lambda: uuid4().hex[:16])
     player_key: str  # Clé unique en mémoire : f"{platform}:{platform_user_id}"
     platform: Platform
     platform_user_id: str
     username: str  # Sanitisé, max 24 caractères
     avatar_url: str | None = None
+    avatar_seed: str | None = None
     team: TeamId | None = None  # Toujours None si mode == "solo"
     is_bot: bool = False
     joined_at: datetime
@@ -54,7 +57,7 @@ class CommandSpec(BaseModel):
 
     name: str
     aliases: list[str] = Field(default_factory=list)
-    prefix: str = "!"
+    prefix: Literal[""] = ""
     pattern: str | None = None
     team: TeamId | None = None
     cooldown_sec: float = 0.0
@@ -79,6 +82,7 @@ class ActionFeedback(BaseModel):
     accepted: bool = True
     reason: str | None = None
     hide_from_feed: bool | None = None
+    defer_feed: bool = False
     sfx_id: str | None = None
     cooldown_override_sec: float | None = None
 
@@ -107,6 +111,8 @@ class GameContext(Protocol):
 
     @property
     def duration_sec(self) -> int: ...
+
+    def reveal_commands(self) -> None: ...
 
     def emit_sfx(self, sfx_id: str) -> None: ...
     def emit_toast(self, message: str, team: TeamId | None = None) -> None: ...
@@ -145,7 +151,7 @@ def command(
     name: str,
     *,
     aliases: tuple[str, ...] | list[str] = (),
-    prefix: str = "!",
+    prefix: Literal[""] = "",
     pattern: str | None = None,
     team: TeamId | None = None,
     cooldown_sec: float = 0.0,
@@ -208,6 +214,8 @@ class GameModule(ABC):
     duration_sec: int = 120
     grace_period_sec: float = 0.0
     allow_manual_team: bool = True
+    auto_tiebreaker: bool = True
+    bot_choices: str = ""
     teams_config: TeamsConfig = TeamsConfig()
 
     async def setup(self, ctx: SetupContext) -> None:

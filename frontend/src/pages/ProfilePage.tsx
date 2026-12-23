@@ -139,6 +139,7 @@ export function ProfilePage() {
             {error ? (
               <button
                 type="button"
+                data-cta
                 className={styles['primaryBtn']}
                 onClick={() => setReloadTick((prev) => prev + 1)}
               >

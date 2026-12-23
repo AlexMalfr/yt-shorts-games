@@ -7,8 +7,8 @@ from typing import Literal
 import pytest
 
 from app.games import base as games_base
-from app.games.demo.quick_guess import QuickGuessGame
-from app.games.demo.tug_of_war import TugOfWarGame
+from app.games.quiz import Quiz
+from app.games.garden import Garden
 from app.games.registry import GameRegistry, default_registry
 from app.games.router import CommandRouter
 from app.games.sdk import (
@@ -153,7 +153,7 @@ class RouterTestGame(GameModule):
         self.events.append(("named_wins", None))
         return ActionFeedback(accepted=True)
 
-    @command("named_pat_loser", pattern=r"!named_wins")
+    @command("named_pat_loser", pattern=r"named_wins")
     def handle_named_pat_loser(self, ctx: CommandContext) -> ActionFeedback:
         self.events.append(("named_pat_loser", None))
         return ActionFeedback(accepted=True)
@@ -234,20 +234,12 @@ def test_sdk_reexported_by_base():
         assert hasattr(games_base, name), f"Missing {name} in app.games.base"
 
 
-def test_demo_games_get_commands():
-    tug_cmds = TugOfWarGame.get_commands()
-    assert len(tug_cmds) == 1
-    assert isinstance(tug_cmds[0], CommandSpec)
-    assert tug_cmds[0].name == "pull"
-    assert tug_cmds[0].aliases == ["p"]
-    assert tug_cmds[0].prefix == "!"
-    assert tug_cmds[0].cooldown_sec == 1.5
-    assert tug_cmds[0].handler_name == "handle_pull"
-
-    guess_cmds = QuickGuessGame.get_commands()
-    assert len(guess_cmds) == 1
-    assert guess_cmds[0].name == "hint"
-    assert guess_cmds[0].prefix == "!"
+def test_voting_game_commands():
+    for game, example in [(Garden, "1"), (Quiz, "A")]:
+        cmd, = game.get_commands()
+        assert isinstance(cmd, CommandSpec)
+        assert cmd.name == example and cmd.hide_from_feed
+        assert cmd.pattern and not cmd.prefix
 
 
 def test_routing_priority_named_pattern_fallback():
@@ -259,18 +251,22 @@ def test_routing_priority_named_pattern_fallback():
     alice = make_player("web:a", "Alice", "team_a")
 
     # Named command case-insensitive & alias
-    fb, spec = router.dispatch(alice, ctx, "!PING")
+    for text in ("!ping", "/ping"):
+        fb, spec = router.dispatch(alice, ctx, text)
+        assert not fb.accepted and fb.reason == "unmatched" and spec is None
+
+    fb, spec = router.dispatch(alice, ctx, "PING")
     assert fb.accepted is True
     assert spec is not None and spec.name == "ping"
     assert game.events[-1] == ("ping", "ping")
 
     clock.advance(2.0)
-    fb, spec = router.dispatch(alice, ctx, "!Pg")
+    fb, spec = router.dispatch(alice, ctx, "Pg")
     assert fb.accepted is True
     assert spec is not None and spec.name == "ping"
 
     # Named command beats pattern command
-    fb, spec = router.dispatch(alice, ctx, "!named_wins")
+    fb, spec = router.dispatch(alice, ctx, "named_wins")
     assert fb.accepted is True
     assert spec is not None and spec.name == "named_wins"
     assert game.events[-1] == ("named_wins", None)
@@ -324,7 +320,7 @@ def test_team_guard_rejects_wrong_team_without_calling_handler():
     router = CommandRouter(game)
     bob = make_player("web:b", "Bob", "team_b")
 
-    fb, spec = router.dispatch(bob, ctx, "!only_a")
+    fb, spec = router.dispatch(bob, ctx, "only_a")
     assert fb.accepted is False
     assert fb.reason == "wrong_team"
     assert spec is not None and spec.name == "only_a"
@@ -341,26 +337,26 @@ def test_cooldown_guard_and_not_consumed_on_reject_or_invalid_args():
     alice = make_player("web:a", "Alice", "team_a")
 
     # Invalid args do NOT consume cooldown
-    fb, _ = router.dispatch(alice, ctx, "!typed not_an_int")
+    fb, _ = router.dispatch(alice, ctx, "typed not_an_int")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
     assert router.remaining_cooldowns_ms("web:a") == {}
 
     # Handler returning accepted=False does NOT consume cooldown
     game.reject_next = True
-    fb, _ = router.dispatch(alice, ctx, "!typed 3")
+    fb, _ = router.dispatch(alice, ctx, "typed 3")
     assert fb.accepted is False
     assert fb.reason == "rejected_by_handler"
     assert router.remaining_cooldowns_ms("web:a") == {}
 
     # Accepted call DOES consume cooldown
-    fb, _ = router.dispatch(alice, ctx, "!typed 3")
+    fb, _ = router.dispatch(alice, ctx, "typed 3")
     assert fb.accepted is True
     assert router.remaining_cooldowns_ms("web:a") == {"typed": 5000}
 
     # Within cooldown -> rejected
     clock.advance(2.0)
-    fb, _ = router.dispatch(alice, ctx, "!typed 4")
+    fb, _ = router.dispatch(alice, ctx, "typed 4")
     assert fb.accepted is False
     assert fb.reason == "cooldown"
     assert router.remaining_cooldowns_ms("web:a") == {"typed": 3000}
@@ -368,11 +364,11 @@ def test_cooldown_guard_and_not_consumed_on_reject_or_invalid_args():
     # After cooldown expires -> accepted again
     clock.advance(3.0)
     assert router.remaining_cooldowns_ms("web:a") == {}
-    fb, _ = router.dispatch(alice, ctx, "!typed 4")
+    fb, _ = router.dispatch(alice, ctx, "typed 4")
     assert fb.accepted is True
 
     # cooldown_override_sec works
-    fb, _ = router.dispatch(alice, ctx, "!override")
+    fb, _ = router.dispatch(alice, ctx, "override")
     assert fb.accepted is True
     assert router.remaining_cooldowns_ms("web:a")["override"] == 4000
 
@@ -386,139 +382,57 @@ def test_typed_argument_parsing_variants():
     alice = make_player("web:a", "Alice", "team_a")
 
     # Positional + defaults + Literal + bool
-    fb, _ = router.dispatch(alice, ctx, "!t 7 2.25 right true")
+    fb, _ = router.dispatch(alice, ctx, "t 7 2.25 right true")
     assert fb.accepted is True
     assert game.events[-1] == ("typed", (7, 2.25, "right", True))
 
     clock.advance(10.0)
     # Invalid Literal
-    fb, _ = router.dispatch(alice, ctx, "!typed 1 1.0 center")
+    fb, _ = router.dispatch(alice, ctx, "typed 1 1.0 center")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 
     # Too many args
-    fb, _ = router.dispatch(alice, ctx, "!typed 1 1.0 left true extra")
+    fb, _ = router.dispatch(alice, ctx, "typed 1 1.0 left true extra")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 
     # Enum
-    fb, _ = router.dispatch(alice, ctx, "!color blue")
+    fb, _ = router.dispatch(alice, ctx, "color blue")
     assert fb.accepted is True
     assert game.events[-1] == ("color", SampleColor.BLUE)
 
     # GreedyStr captures rest of line
-    fb, _ = router.dispatch(alice, ctx, "!say @bob hello world from chat")
+    fb, _ = router.dispatch(alice, ctx, "say @bob hello world from chat")
     assert fb.accepted is True
     assert game.events[-1] == ("say", ("@bob", "hello world from chat"))
 
     # GreedyStr missing required arg
-    fb, _ = router.dispatch(alice, ctx, "!say @bob")
+    fb, _ = router.dispatch(alice, ctx, "say @bob")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
 
     # list[str] captures remaining tokens
-    fb, _ = router.dispatch(alice, ctx, "!tags alpha beta gamma")
+    fb, _ = router.dispatch(alice, ctx, "tags alpha beta gamma")
     assert fb.accepted is True
     assert game.events[-1] == ("tags", ["alpha", "beta", "gamma"])
 
     # Numeric Literal[1, 2, 3]
-    fb, _ = router.dispatch(alice, ctx, "!tier 2")
+    fb, _ = router.dispatch(alice, ctx, "tier 2")
     assert fb.accepted is True
     assert game.events[-1] == ("tier", 2)
 
-    fb, _ = router.dispatch(alice, ctx, "!tier 9")
+    fb, _ = router.dispatch(alice, ctx, "tier 9")
     assert fb.accepted is False
     assert fb.reason == "invalid_args"
-
-
-def test_tug_of_war_game_flow():
-    game = TugOfWarGame()
-    ctx = FakeGameContext()
-    game.on_start(ctx)
-    clock = FakeClock()
-    router = CommandRouter(game, clock=clock)
-
-    alice = make_player("web:a", "Alice", "team_a")
-    bob = make_player("web:b", "Bob", "team_b")
-
-    assert game.get_public_state() == {"position": 0.0}
-    assert game.get_results().is_tie is True
-
-    # Pull with alias and power
-    fb, _ = router.dispatch(alice, ctx, "!p 3")
-    assert fb.accepted is True
-    assert fb.sfx_id == "rope_pull"
-    assert game.get_public_state() == {"position": -3.0}
-    assert game.get_player_state("web:a") == {"my_pulls": 3}
-
-    # Bob pulls back (power clamped to 3)
-    fb, _ = router.dispatch(bob, ctx, "!pull 99")
-    assert fb.accepted is True
-    assert game.get_public_state() == {"position": 0.0}
-    assert game.get_player_state("web:b") == {"my_pulls": 3}
-    assert game.on_tick(0.1, 1.0) is False
-
-    # Alice pulls to -100 to trigger early end
-    for _ in range(34):
-        clock.advance(2.0)
-        router.dispatch(alice, ctx, "!pull 3")
-
-    assert game.get_public_state()["position"] == -100.0
-    assert game.on_tick(0.1, 5.0) is True
-    res = game.get_results()
-    assert res.is_tie is False
-    assert res.winner_team == "team_a"
-    assert res.scores_by_player["web:a"] > res.scores_by_player["web:b"]
-
-
-def test_quick_guess_game_flow():
-    game = QuickGuessGame()
-    ctx = FakeGameContext()
-    game.on_start(ctx)
-    clock = FakeClock()
-    router = CommandRouter(game, clock=clock)
-
-    alice = make_player("web:a", "Alice", None)
-    bob = make_player("web:b", "Bob", None)
-
-    pub = game.get_public_state()
-    assert "prompt" in pub
-    assert "answer" not in pub
-    expected_answer = game.current_answer
-
-    # Wrong guess does not score
-    fb, spec = router.dispatch(bob, ctx, "definitely_wrong_answer_xyz")
-    assert spec is None
-    assert fb.accepted is False
-    assert game.get_player_state("web:b")["score"] == 0
-
-    # Correct free-text guess scores and updates player state
-    fb, spec = router.dispatch(alice, ctx, f"  {expected_answer.upper()}  ")
-    assert spec is None
-    assert fb.accepted is True
-    alice_state = game.get_player_state("web:a")
-    assert alice_state["score"] > 0
-    assert alice_state["solved"] == 1
-    assert game.get_public_state()["round"] == 2
-
-    # Hint command works
-    fb, spec = router.dispatch(bob, ctx, "!hint")
-    assert fb.accepted is True
-    assert spec is not None and spec.name == "hint"
-    assert game.get_player_state("web:b")["hint"] is not None
-
-    res = game.get_results()
-    assert res.is_tie is False
-    assert res.winner_player_keys == ["web:a"]
-    assert res.scores_by_player["web:a"] > 0
 
 
 def test_game_registry_discovery_and_rotation():
     games = default_registry.list_games()
     ids = {g["game_id"] for g in games}
-    assert {"tug_of_war", "quick_guess"} <= ids
-    assert isinstance(default_registry.create("tug_of_war"), TugOfWarGame)
-    assert isinstance(default_registry.create("quick_guess"), QuickGuessGame)
+    assert {"garden", "quiz"} <= ids
+    assert isinstance(default_registry.create("garden"), Garden)
+    assert isinstance(default_registry.create("quiz"), Quiz)
 
     with pytest.raises(KeyError):
         default_registry.create("does_not_exist")

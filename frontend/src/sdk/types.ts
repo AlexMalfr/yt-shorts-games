@@ -19,6 +19,7 @@ export interface CommandMeta {
 }
 
 export interface PlayerSummary {
+  avatar_seed?: string | null;
   player_key: string;
   platform: Platform;
   username: string;
@@ -42,6 +43,8 @@ export interface TeamsPayload {
 }
 
 export interface FeedItem {
+  seq: number;
+  is_command: boolean;
   username: string;
   avatar_url: string | null;
   platform: Platform;
@@ -60,6 +63,8 @@ export interface MeState<TPlayerState = Record<string, unknown>> {
   player_key: string;
   username: string;
   team: TeamId | null;
+  pawn_id?: string | null;
+  avatar_seed?: string | null;
   score_in_match: number;
   global_score: number;
   cooldowns_ms: Record<string, number>;
@@ -141,6 +146,15 @@ export interface GameClientDefinition<
   TGameState = Record<string, unknown>,
   TPlayerState = Record<string, unknown>,
 > {
+  credits?: {
+    source: string;
+    url: string;
+    author: string;
+    license: string;
+    licenseUrl: string;
+  };
   createRenderer: () => GameCanvasRenderer<TGameState, TPlayerState>;
+  /** Native hit areas positioned over the square, available only to web players. */
+  BoardControls?: ComponentType<GameControlsProps<TGameState, TPlayerState>> | undefined;
   Controls?: ComponentType<GameControlsProps<TGameState, TPlayerState>> | undefined;
 }

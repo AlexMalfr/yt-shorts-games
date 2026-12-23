@@ -215,6 +215,8 @@ class ScoringService:
                     "game_score": result.scores_by_player.get(pk, 0),
                     "team": players[pk].team if pk in players else None,
                     "username": players[pk].username if pk in players else pk,
+                    "avatar_url": players[pk].avatar_url if pk in players else None,
+                    "avatar_seed": players[pk].avatar_seed if pk in players else None,
                     "platform": players[pk].platform if pk in players else None,
                     "is_bot": _is_bot_player(players[pk]) if pk in players else False,
                 }

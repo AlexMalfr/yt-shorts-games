@@ -21,15 +21,11 @@ def _extract_initial(username: str) -> str:
 
 
 def _build_alias_triggers(default_cmd: str, aliases: list[str]) -> set[str]:
-    triggers = {default_cmd.lower()}
-    for alias in aliases:
-        cleaned = alias.strip().lower()
-        if not cleaned:
-            continue
-        triggers.add(cleaned)
-        if not cleaned.startswith("!"):
-            triggers.add(f"!{cleaned}")
-    return triggers
+    return {
+        name.strip().lower()
+        for name in (default_cmd, *aliases)
+        if name.strip() and not name.strip().startswith(("!", "/"))
+    }
 
 
 class TeamManager:
@@ -47,8 +43,8 @@ class TeamManager:
         self._strategy: Strategy = "LIST"
         self._pivot: str | None = None
         self._players: dict[str, ActivePlayer] = {}
-        self._team_a_triggers = _build_alias_triggers("!team1", self._config.team_a.aliases)
-        self._team_b_triggers = _build_alias_triggers("!team2", self._config.team_b.aliases)
+        self._team_a_triggers = _build_alias_triggers("team1", self._config.team_a.aliases)
+        self._team_b_triggers = _build_alias_triggers("team2", self._config.team_b.aliases)
 
     @property
     def strategy(self) -> Strategy:
@@ -99,7 +95,8 @@ class TeamManager:
             self._strategy = "ALPHA_SPLIT"
             self._pivot = self._compute_median_pivot()
 
-        if self._strategy == "LIST":
+        # Bot names all start with B. Balance them even after the public split.
+        if self._strategy == "LIST" or player.is_bot:
             team: TeamId = (
                 "team_a" if self.count("team_a") <= self.count("team_b") else "team_b"
             )
@@ -173,22 +170,26 @@ class TeamManager:
         return True, None, err
 
     def _build_team_snapshot(
-        self, team_id: TeamId, rule: str | None
+        self, team_id: TeamId, rule: str | None, full_roster: bool
     ) -> dict[str, Any]:
         definition = self._config.team_a if team_id == "team_a" else self._config.team_b
         members = self.get_members(team_id)
+        # Keep people ahead of simulated players in crowded previews.
+        if full_roster and len(members) > 200:
+            members.sort(key=lambda member: member.is_bot)
         members_preview = (
             [
                 {
-                    "player_key": p.player_key,
+                    "player_key": p.pawn_id,
+                    "avatar_seed": p.avatar_seed or p.username,
                     "platform": p.platform,
                     "username": p.username,
                     "avatar_url": p.avatar_url,
                     "team": p.team,
                 }
-                for p in members
+                for p in members[:200]
             ]
-            if self._strategy == "LIST"
+            if full_roster or self._strategy == "LIST"
             else []
         )
         return {
@@ -200,7 +201,7 @@ class TeamManager:
             "members_preview": members_preview,
         }
 
-    def to_payload(self) -> dict[str, Any]:
+    def to_payload(self, *, full_roster: bool = False) -> dict[str, Any]:
         if self._strategy == "ALPHA_SPLIT":
             pivot = self._pivot or "M"
             next_letter = chr(ord(pivot) + 1)
@@ -212,8 +213,8 @@ class TeamManager:
 
         return {
             "strategy": self._strategy,
-            "team_a": self._build_team_snapshot("team_a", rule_a),
-            "team_b": self._build_team_snapshot("team_b", rule_b),
+            "team_a": self._build_team_snapshot("team_a", rule_a, full_roster),
+            "team_b": self._build_team_snapshot("team_b", rule_b, full_roster),
         }
 
 

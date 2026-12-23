@@ -48,9 +48,6 @@
 
 .stream-admin-card {
   padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--panel);
 }
 
 .stream-admin-login {

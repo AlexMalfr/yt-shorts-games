@@ -13,11 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 18px 20px;
-  background: var(--gradient-arena);
-  border: 3px solid var(--border-arcade);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-arcade-lg);
+  padding: 12px 0;
 }
 
 .heroTitleGroup {
@@ -29,14 +25,12 @@
 .heroIcon {
   width: 50px;
   height: 50px;
-  border-radius: 14px;
-  border: 3px solid var(--border-arcade);
-  background: var(--score);
-  color: var(--on-bright);
+
+  color: var(--score);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 3px 3px 0 var(--border-arcade);
+
   flex-shrink: 0;
 }
 
@@ -59,19 +53,19 @@
   align-items: center;
   gap: 8px;
   padding: 9px 15px;
-  border-radius: 12px;
-  border: 2.5px solid var(--border-arcade);
-  background: var(--surface);
+
   color: var(--text);
   font-family: var(--font-body);
   font-size: 0.9rem;
   font-weight: 700;
-  box-shadow: 3px 3px 0 var(--border-arcade);
+
   cursor: pointer;
+  background: none;
+  border: none;
 }
 
 .refreshBtn:hover {
-  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .layout {
@@ -89,11 +83,7 @@
 
 .boardCard,
 .matchesCard {
-  background: var(--surface);
-  border: 3px solid var(--border-arcade);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-arcade);
-  padding: 16px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -112,14 +102,11 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
-  border-radius: 12px;
-  border: 2px solid var(--border-arcade);
-  background: var(--bg);
 }
 
 .periodTab {
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -134,8 +121,8 @@
 }
 
 .periodTabActive {
-  background: var(--primary);
-  color: var(--on-bright);
+  color: var(--primary);
+  box-shadow: inset 0 -2px var(--primary);
 }
 
 .searchWrap {
@@ -213,9 +200,7 @@
 
 .stateBox {
   padding: 28px 16px;
-  border-radius: 12px;
-  border: 2px dashed var(--line);
-  background: var(--bg);
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -262,27 +247,26 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: 14px;
-  border: 2.5px solid var(--border-arcade);
-  background: var(--surface-elevated);
+
   color: var(--text);
   text-decoration: none;
-  box-shadow: 3px 3px 0 var(--border-arcade);
-  transition: transform 0.08s ease, border-color 0.12s ease;
+
+  transition:
+    transform 0.08s ease,
+    border-color 0.12s ease;
+  border-bottom: 1px solid var(--line);
 }
 
 .row:hover {
-  transform: translateY(-1px);
-  border-color: var(--primary);
+  background: #00efff0a;
+  color: var(--team-a);
 }
 
 .rankBadge {
   min-width: 48px;
   height: 34px;
   padding: 0 8px;
-  border-radius: 10px;
-  border: 2px solid var(--border-arcade);
-  background: var(--bg);
+
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.9rem;
@@ -295,18 +279,15 @@
 }
 
 .rankGold {
-  background: var(--score);
-  color: var(--on-bright);
+  color: var(--score);
 }
 
 .rankSilver {
-  background: #d6e4f0;
-  color: var(--on-bright);
+  color: #d6e4f0;
 }
 
 .rankBronze {
-  background: var(--warning);
-  color: var(--on-bright);
+  color: var(--warning);
 }
 
 .playerInfo {
@@ -335,9 +316,7 @@
 
 .platformPill {
   padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-arcade);
-  background: var(--bg);
+
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 800;
@@ -386,14 +365,14 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border-radius: 10px;
-  border: 2px solid var(--border-arcade);
-  background: var(--surface-elevated);
+
   color: var(--text);
   font-family: var(--font-body);
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
+  background: none;
+  border: none;
 }
 
 .pageBtn:disabled {
@@ -432,12 +411,11 @@
 
 .matchItem {
   padding: 11px 12px;
-  border-radius: 12px;
-  border: 2px solid var(--border-arcade);
-  background: var(--bg);
+
   display: flex;
   flex-direction: column;
   gap: 6px;
+  border-bottom: 1px solid var(--line);
 }
 
 .matchTop {
@@ -478,19 +456,16 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-arcade);
-  background: var(--surface);
+
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 700;
 }
 
 .tieChip {
-  background: rgba(255, 121, 0, 0.2);
   color: var(--warning);
 }
 
 .unrankedChip {
-  background: rgba(157, 179, 196, 0.14);
+  color: var(--text-muted);
 }

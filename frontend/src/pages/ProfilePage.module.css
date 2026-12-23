@@ -13,18 +13,15 @@
   gap: 8px;
   align-self: flex-start;
   padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--border-arcade);
-  background: var(--surface);
+
   color: var(--text);
   font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 2px 2px 0 var(--border-arcade);
 }
 
 .backLink:hover {
-  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .backLink:focus-visible,
@@ -35,10 +32,6 @@
 }
 
 .stateCard {
-  background: var(--surface);
-  border: 3px solid var(--border-arcade);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-arcade);
   padding: 36px 20px;
   display: flex;
   flex-direction: column;
@@ -93,10 +86,6 @@
   align-items: center;
   gap: 18px;
   padding: 20px;
-  background: var(--gradient-arena);
-  border: 3px solid var(--border-arcade);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-arcade-lg);
 }
 
 .heroInfo {
@@ -124,31 +113,20 @@
 .platformPill,
 .rankPill,
 .bannedPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--border-arcade);
-  font-size: 0.78rem;
+  font-size: .85rem;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .platformPill {
-  background: var(--surface);
   color: var(--text-muted);
 }
 
 .rankPill {
-  background: var(--score);
-  color: var(--on-bright);
-  font-family: var(--font-mono);
+  color: var(--score);
 }
 
 .bannedPill {
-  background: var(--danger);
-  color: var(--on-bright);
+  color: var(--danger);
 }
 
 .heroDates {
@@ -166,16 +144,13 @@
 }
 
 .statsGrid {
+  border-block: 1px solid var(--line);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
 
 .statCard {
-  background: var(--surface);
-  border: 3px solid var(--border-arcade);
-  border-radius: 14px;
-  box-shadow: var(--shadow-arcade);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -224,10 +199,6 @@
 }
 
 .card {
-  background: var(--surface);
-  border: 3px solid var(--border-arcade);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-arcade);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -267,18 +238,13 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
-  border: 2px solid var(--border-arcade);
-  background: var(--bg);
 }
 
 .badgeIcon {
+  color: var(--score);
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  border: 2px solid var(--border-arcade);
-  background: var(--score);
-  color: var(--on-bright);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -312,15 +278,13 @@
 }
 
 .matchRow {
+  border-bottom: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 12px;
-  border: 2px solid var(--border-arcade);
-  background: var(--bg);
 }
 
 .matchMain {
@@ -346,36 +310,26 @@
 .outcomePill,
 .teamPill,
 .unrankedPill {
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-arcade);
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .outcomeWin {
-  background: var(--primary);
-  color: var(--on-bright);
+  color: var(--primary);
 }
 
 .outcomeLoss {
-  background: var(--surface-elevated);
   color: var(--text-muted);
 }
 
 .teamA {
-  background: var(--team-a);
-  color: var(--on-bright);
+  color: var(--team-a);
 }
 
 .teamB {
-  background: var(--team-b);
-  color: var(--on-bright);
+  color: var(--team-b);
 }
 
 .unrankedPill {
-  background: rgba(157, 179, 196, 0.14);
   color: var(--text-muted);
 }
 
