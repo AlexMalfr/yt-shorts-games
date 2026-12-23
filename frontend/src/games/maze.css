@@ -81,7 +81,7 @@
     padding: 0;
     margin: 0;
     min-width: 0;
-    width: min(78%, 250px);
+    width: min(78%, 250px, 35dvh);
     gap: 10px 8px;
   }
   .maze-pad button {

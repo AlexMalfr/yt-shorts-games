@@ -56,7 +56,7 @@ def generate_maze() -> tuple[list[dict[str, int]], dict[int, int]]:
 @register_game
 class Maze(GameModule):
     game_id = "maze"
-    display_name = "Laby · chacun son pion"
+    display_name = "Laby individuel"
     shared = False
     mode = "team"
     allow_manual_team = False
@@ -116,7 +116,7 @@ class Maze(GameModule):
     @command(
         "move", pattern=r"(?:h(?:aut)?|g(?:auche)?|b(?:as)?|d(?:roite)?)",
         usage="H ↑   G ←   B ↓   D →",
-        description="Haut, gauche, bas ou droite. Un vote par tour en mode partagé.",
+        description="Haut, gauche, bas ou droite",
     )
     def move(self, ctx: CommandContext) -> ActionFeedback:
         player = ctx.player
@@ -254,6 +254,6 @@ class Maze(GameModule):
 @register_game
 class SharedMaze(Maze):
     game_id = "maze_shared"
-    display_name = "Laby · pion partagé"
+    display_name = "Laby partagé"
     shared = True
     duration_sec = 90

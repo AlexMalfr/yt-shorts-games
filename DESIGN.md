@@ -29,12 +29,12 @@ flowchart LR
 
     subgraph Users["Navigateurs / Mobiles"]
         PLAY["/play (WS bidirectionnel)"]
-        WEB["/leaderboard · /profile · /admin"]
+        WEB["/leaderboard / /profile / /admin"]
     end
 
     subgraph Docker["Docker Compose (Serveur 24/7)"]
         FE["frontend (Caddy)<br/>SPA React + TLS + Proxy /api & /ws"]
-        BE["backend (FastAPI asyncio)<br/>ChatHub · Orchestrator · Games · DB"]
+        BE["backend (FastAPI asyncio)<br/>ChatHub / Orchestrator / Games / DB"]
         ST["streamer<br/>Chromium headless + FFmpeg<br/>Canvas 1080×1920"]
         DB[("SQLite WAL<br/>(Alembic)")]
     end
@@ -277,7 +277,8 @@ erDiagram
   - Sur `/play`, le même moteur Canvas 2D rend le plateau 1:1 dans la vue joueur et les contrôles interactifs React associés (boutons A/B/C/D, actions rapides, clics sur la grille) émettent sur `/ws/play` exactement les mêmes commandes texte normalisées que le chat.
 - **Spécificités `/stream` (rendu intégral sur `<canvas>`)** :
   - Canvas natif verrouillé en **1080×1920** (`<canvas data-stream-canvas>`, mis à l'échelle par CSS en dev local sans altérer sa résolution interne) afin d'être capturé directement par `streamer/` via `canvas.captureStream()`.
-  - Composition complète dans le Canvas 2D : HUD haut, carré de jeu 1:1, HUD bas (commandes et crédits du jeu, sans chat) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
+  - Composition complète dans le Canvas 2D : HUD haut (commandes du chat entre x=32 et x=960, au-dessus du plateau), carré de jeu 1:1, HUD bas (équipes, domaine et crédits du jeu, sans chat) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
+  - Sur le stream et sur /play, limiter les consignes à environ six mots et privilégier les pictogrammes. Éviter les points médians dans toute l’interface.
   - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
   - **Audio** : les SFX et la musique d'antenne (fichiers locaux CC0 préchargés dans `frontend/public/audio/`) sont routés vers la destination Web Audio fournie par le service de diffusion via l'événement `broadcastaudio`.
 - **Spécificités `/play` & pages compagnon** :

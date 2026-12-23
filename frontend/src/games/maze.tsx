@@ -139,7 +139,7 @@ function drawHeader(c: Ctx, s: MazeState) {
   text(c, s.shared ? 'PION PARTAGÉ' : 'CHACUN SON PION', 540, 45, 46, T.text, 550);
   text(
     c,
-    s.shared ? '1 pion par équipe · Votez ensemble' : '1 adversaire devancé = 1 point',
+    s.shared ? 'Votez ensemble' : '+1 par adversaire devancé',
     540,
     91,
     31,
@@ -187,6 +187,7 @@ interface Motion {
 }
 
 export const maze: GameClientDefinition<MazeState, Mine> = {
+  chatKeys: directions.map(({ d, dx, dy }) => ({ key: d, arrow: { dx, dy } })),
   createRenderer() {
     const motion = new Map<string, Motion>();
     return {
@@ -260,15 +261,15 @@ export const maze: GameClientDefinition<MazeState, Mine> = {
         const warning = timeLeft <= 15;
         const first = s.pawns.find((p) => p.rank === 1);
         const status = warning
-          ? `Inactivité · fin dans ${Math.ceil(timeLeft)} s`
+          ? `Inactivité, fin dans ${Math.ceil(timeLeft)} s`
           : s.shared
             ? `Prochain pas dans ${Math.ceil(s.vote_left ?? 0)} s`
             : first
-              ? `1er · ${first.username}   /   ${s.remaining} en piste`
+              ? `1er   ${first.username}   /   ${s.remaining} en piste`
               : isStreamView
-                ? 'Trouve la sortie pour ton équipe'
+                ? 'Atteins le drapeau'
                 : mine
-                  ? 'Ton pion est entouré de jaune'
+                  ? 'Repère le cercle jaune'
                   : 'Rejoins la course';
         text(c, status, 540, 1020, 42, warning ? T.warning : T.text, 1004, false);
         c.restore();
@@ -339,8 +340,11 @@ export const maze: GameClientDefinition<MazeState, Mine> = {
     if (mine.rank) {
       return (
         <output className="maze-status">
-          <Trophy weight="fill" size={40} />#{mine.rank} · +{mine.score} pt
-          {mine.score > 1 ? 's' : ''}
+          <Trophy weight="fill" size={40} />#{mine.rank}{' '}
+          <span>
+            +{mine.score} pt
+            {mine.score > 1 ? 's' : ''}
+          </span>
         </output>
       );
     }
@@ -367,13 +371,7 @@ export const maze: GameClientDefinition<MazeState, Mine> = {
             </button>
           ))}
         </fieldset>
-        <output className="maze-status">
-          {s.shared
-            ? mine.choice
-              ? 'Vote enregistré'
-              : 'Vote pour la direction'
-            : 'Déplace ton pion'}
-        </output>
+        <output className="game-sr">{mine.choice ? 'Vote enregistré' : ''}</output>
       </div>
     );
   },

@@ -195,6 +195,7 @@ const pieces = {
 };
 
 export const garden: GameClientDefinition<Garden, Personal> = {
+  chatKeys: ['1', '2', '3', '4'].map((key) => ({ key })),
   createRenderer: () => ({
     render(c, { state: s, me, nowSec, isStreamView }) {
       const t = reduced.matches ? 0 : nowSec;
@@ -216,49 +217,34 @@ export const garden: GameClientDefinition<Garden, Personal> = {
       }
       const b = s.battle;
       const hit = b ? s.breaches - b.previous : 0;
-      text(
-        c,
-        b
-          ? `PLANTE L${b.plant + 1}   /   HORDE L${b.attack + 1}`
-          : typeof choice === 'number'
-            ? `LIGNE ${choice + 1} ENREGISTRÉE`
-            : isStreamView
-              ? 'CHOISIS UNE LIGNE  ·  1 À 4'
-              : me?.team === 'team_a'
-                ? 'PLANTE UNE FLEUR'
-                : me?.team === 'team_b'
-                  ? 'ENVOIE DEUX MONSTRES'
-                  : 'CHOISIS UNE LIGNE',
-        540,
-        915,
-        48,
-        T.primary,
-        1010,
-      );
-      text(
-        c,
-        b
-          ? hit
-            ? `+${hit} intrusion${hit > 1 ? 's' : ''}`
-            : 'Aucune intrusion'
+      // Reuse the pieces and team colours instead of explaining the two roles.
+      c.save();
+      c.translate(95, 962);
+      c.scale(0.9, 0.9);
+      bloom(c, 0, 0, 0, t);
+      critter(c, 881, 0, t);
+      critter(c, 982, 0, t + 0.3);
+      c.restore();
+      text(c, b ? `L${b.plant + 1}` : '+1', 210, 966, 49, T.teamA, 105);
+      text(c, b ? `L${b.attack + 1}` : '+2', 776, 966, 49, T.teamB, 105);
+      const action = b
+        ? hit
+          ? `+${countLabel(hit, 'intrusion')}`
+          : 'Défense réussie'
+        : typeof choice === 'number'
+          ? `Ligne ${choice + 1}`
           : isStreamView
-            ? 'Potager +1 fleur     •     Horde +2 monstres'
-            : 'Chaque camp joue sa ligne la plus votée',
-        540,
-        977,
-        39,
-        hit ? T.warning : T.text,
-        1002,
-        false,
-      );
+            ? 'Quelle ligne ?'
+            : 'Choisis une ligne';
+      text(c, action, 494, 930, 45, hit ? T.warning : T.primary, 410);
       text(
         c,
-        `La Horde gagne à ${s.goal} intrusions   •   ${s.count} vote${s.count > 1 ? 's' : ''}`,
-        540,
-        1033,
-        32,
-        T.text,
+        b ? `${s.breaches}/${s.goal} intrusions` : countLabel(s.count, 'vote'),
+        494,
         998,
+        37,
+        T.text,
+        355,
         false,
       );
     },
@@ -274,7 +260,7 @@ export const garden: GameClientDefinition<Garden, Personal> = {
             y={laneY(i) - 83}
             width={1080}
             height={166}
-            label={`Ligne ${i + 1} · ${countLabel(row.length, 'fleur')} · ${countLabel(s.incoming[i] ?? 0, 'monstre')} en approche`}
+            label={`Ligne ${i + 1}, ${countLabel(row.length, 'fleur')}, ${countLabel(s.incoming[i] ?? 0, 'monstre')} en approche`}
             command={String(i + 1)}
             onCommand={onCommand}
             selected={choice === i}

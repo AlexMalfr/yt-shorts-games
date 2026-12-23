@@ -148,6 +148,8 @@ export interface GameClientDefinition<
   TGameState = Record<string, unknown>,
   TPlayerState = Record<string, unknown>,
 > {
+  /** Short, unprefixed inputs shown above the board on stream. */
+  chatKeys?: ReadonlyArray<{ key: string; color?: string; arrow?: { dx: number; dy: number } }>;
   credits?: {
     source: string;
     url: string;

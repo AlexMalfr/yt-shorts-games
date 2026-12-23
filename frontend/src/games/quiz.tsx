@@ -18,6 +18,7 @@ const tile = (i: number) => ({ x: (i % 2) * 540, y: 465 + Math.floor(i / 2) * 18
 const badges = [T.teamA, T.score, T.teamB, T.warning];
 
 export const quiz: GameClientDefinition<Quiz, Personal> = {
+  chatKeys: badges.map((color, i) => ({ key: letters.charAt(i), color })),
   credits: {
     source: 'OpenQuizzDB',
     url: 'https://www.openquizzdb.org/',
@@ -71,7 +72,7 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         if (s.counts) {
           text(
             c,
-            `${good ? 'BONNE RÉPONSE · ' : ''}${s.counts[i]} vote${s.counts[i] === 1 ? '' : 's'}`,
+            `${good ? '✓  ' : ''}${s.counts[i]} vote${s.counts[i] === 1 ? '' : 's'}`,
             x + 307,
             y + 147,
             25,
@@ -88,9 +89,9 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         text(
           c,
           typeof choice === 'number'
-            ? `VOTE ENREGISTRÉ  ·  ${letters[choice]}`
+            ? `TON VOTE   ${letters[choice]}`
             : isStreamView
-              ? 'TAPE A, B, C OU D'
+              ? 'À VOUS DE VOTER !'
               : 'CHOISIS TA RÉPONSE',
           540,
           904,
@@ -98,16 +99,7 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
           T.primary,
         );
       }
-      text(
-        c,
-        `${s.count} vote${s.count > 1 ? 's' : ''}   •   1 bonne réponse sur 2 = 50 points`,
-        540,
-        995,
-        35,
-        T.text,
-        1000,
-        false,
-      );
+      text(c, `${s.count} vote${s.count > 1 ? 's' : ''}`, 540, 995, 35, T.text, 1000, false);
     },
   }),
   BoardControls({ state: s, me, onCommand }) {
@@ -143,7 +135,7 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
               type="button"
               key={letters[i]}
               style={{ backgroundColor: badges[i] }}
-              aria-label={`${letters[i]} · ${option}${correct ? ' · Bonne réponse' : ''}`}
+              aria-label={`${letters[i]}, ${option}${correct ? ', bonne réponse' : ''}`}
               aria-pressed={chosen}
               data-correct={correct}
               disabled={typeof choice === 'number' || s.revealed}
@@ -156,9 +148,9 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         })}
         <output className="game-sr">
           {s.revealed && s.correct !== null
-            ? `Bonne réponse · ${s.options[s.correct]}`
+            ? `Bonne réponse, ${s.options[s.correct]}`
             : typeof choice === 'number'
-              ? `Vote enregistré · ${s.options[choice]}`
+              ? `Vote enregistré, ${s.options[choice]}`
               : s.question}
         </output>
       </div>

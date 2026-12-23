@@ -133,7 +133,7 @@ export function BotSimulatorPanel({ token, status, onStatusRefresh }: BotSimulat
       </form>
 
       <details className={styles['simulation']}>
-        <summary>Simulateur de chat · {simulator.running ? 'actif' : 'tests avancés'}</summary>
+        <summary>Simulateur de chat {simulator.running ? '(actif)' : '(tests avancés)'}</summary>
         <p className={styles['muted']}>
           Messages émis depuis le démarrage :{' '}
           <strong className={styles['mono']}>{simulator.emitted_count}</strong>

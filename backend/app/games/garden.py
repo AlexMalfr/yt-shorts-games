@@ -43,7 +43,7 @@ class Garden(VoteGame):
         prefix="",
         pattern=r"[1-4]",
         usage="1 / 2 / 3 / 4",
-        description="Choisis une ligne à défendre ou à attaquer",
+        description="Choisis une ligne",
         hide_from_feed=True,
     )
     def choose(self, ctx: CommandContext) -> ActionFeedback:

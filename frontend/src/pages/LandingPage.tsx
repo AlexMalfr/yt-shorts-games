@@ -15,25 +15,25 @@ const games = [
     name: 'Quiz Flash',
     icon: Lightning,
     color: 'var(--score)',
-    rule: 'Choisis A, B, C ou D. Chaque bonne réponse fait monter le score de ton équipe.',
+    rule: 'Trouve la bonne réponse.',
   },
   {
     name: 'Potager vs Horde',
     icon: Flower,
     color: 'var(--team-b)',
-    rule: 'Choisis une ligne de 1 à 4. Selon ton camp, plante une fleur ou envoie deux monstres.',
+    rule: 'Plante une fleur ou attaque !',
   },
   {
-    name: 'Laby · chacun son pion',
+    name: 'Laby individuel',
     icon: SneakerMove,
     color: 'var(--team-a)',
-    rule: 'Fonce vers la sortie. Chaque adversaire que tu devances rapporte un point à ton équipe.',
+    rule: 'Bats tes adversaires à la course.',
   },
   {
-    name: 'Laby · pion partagé',
+    name: 'Laby partagé',
     icon: UsersThree,
     color: 'var(--primary)',
-    rule: 'Ton équipe pilote un seul pion. Vote pour la prochaine direction toutes les 3 secondes.',
+    rule: 'Un pion par équipe. Votez ensemble !',
   },
 ];
 
@@ -44,14 +44,13 @@ export function LandingPage() {
         <div className={styles['intro']}>
           <p className={styles['eyebrow']}>
             <Broadcast weight="bold" size={23} aria-hidden />
-            BIMZ · Mini-jeux en direct
+            Mini-jeux en direct
           </p>
           <h1 id="landing-title" className={styles['title']}>
             Tous aux <span>manettes !</span>
           </h1>
           <p className={styles['pitch']}>
-            Sur le site ou dans le chat du live, tu joues sur le même plateau. Ton avatar devient
-            ton pion. À toi de faire gagner ton équipe !
+            Ton avatar devient ton pion. Fais gagner ton équipe ici ou dans le chat du live !
           </p>
           <div className={styles['actions']}>
             <Link to="/play" data-cta className={styles['play']}>

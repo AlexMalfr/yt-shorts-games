@@ -187,9 +187,7 @@ export function PlayPage() {
               <a href={credits.url} target="_blank" rel="noreferrer">
                 {credits.source}
               </a>
-              {' · '}
-              {credits.author}
-              {' · '}
+              <span>{credits.author}</span>
               <a href={credits.licenseUrl} target="_blank" rel="noreferrer">
                 {credits.license}
               </a>

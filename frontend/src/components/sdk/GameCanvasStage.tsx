@@ -70,7 +70,7 @@ function drawStandbyFrame(
   let title = 'BIMZ';
   let subtitle = 'Connexion au serveur…';
   if (payload?.phase === 'RESULTS') {
-    title = final ? `Victoire · ${final}` : 'Match nul';
+    title = final ? final : 'Match nul';
     subtitle = payload.results?.['unranked'] ? 'Partie non classée' : 'Résultats de la manche';
   } else if (payload?.phase === 'INTERMISSION') {
     title = next?.name ?? 'Prochaine manche';

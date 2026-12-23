@@ -21,13 +21,12 @@ const BOTTOM_HUD_TOP = STAGE_TOP + STAGE_SIZE; // 1440
 // 1440..1720 is Bottom HUD (280px); 1720..1920 is the 200px bottom mobile safe zone
 const RIGHT_SAFE_MARGIN = 120;
 const HUD_LEFT = 32;
-const TOP_HUD_WIDTH = STREAM_WIDTH - HUD_LEFT * 2; // 1016px, centered at 540px with GameStage
-const HUD_WIDTH = STREAM_WIDTH - HUD_LEFT - RIGHT_SAFE_MARGIN; // 928px (bottom HUD safe margin for YT/TikTok icons)
+const HUD_WIDTH = STREAM_WIDTH - HUD_LEFT - RIGHT_SAFE_MARGIN; // x = 32..960 for both HUDs
 
 const PLAY_HINTS: Record<string, string> = {
-  garden: 'Touche ta ligne directement sur',
+  garden: 'Touche ta ligne sur',
   quiz: 'Réponds en un clic sur',
-  maze: 'Déplace ton pion au clavier sur',
+  maze: 'Joue au clavier sur',
   maze_shared: 'Vote avec les flèches sur',
 };
 const PROMPT_SECONDS = 5;
@@ -300,7 +299,7 @@ export class StreamHudRenderer {
     this.drawBackdrop(ctx, nowSec);
 
     // Top HUD (y = 80..360)
-    this.drawTopHud(ctx, nowSec);
+    this.drawTopHud(ctx);
 
     // Central GameStage (y = 360..1440, 1080x1080 clipped)
     ctx.save();
@@ -500,7 +499,7 @@ export class StreamHudRenderer {
     ctx.fillRect(0, BOTTOM_HUD_TOP, STREAM_WIDTH, STREAM_HEIGHT - BOTTOM_HUD_TOP);
   }
 
-  private drawTopHud(ctx: CanvasRenderingContext2D, nowSec: number): void {
+  private drawTopHud(ctx: CanvasRenderingContext2D): void {
     const st = this.state;
     const t = HYPER_ARCADE_THEME;
     const title = st?.game?.name ?? (st?.phase === 'RESULTS' ? 'Fin de manche' : 'BIMZ');
@@ -509,52 +508,98 @@ export class StreamHudRenderer {
     ctx.textAlign = 'left';
     ctx.fillStyle = t.text;
     ctx.font = this.displayFont(48);
-    ctx.fillText(title.toUpperCase(), HUD_LEFT, 139, 592);
+    ctx.fillText(title.toUpperCase(), HUD_LEFT, 139, 530);
 
     const elapsed = readNumber(st?.game?.state, 'elapsed');
     const time = elapsed ?? st?.time_left ?? 0;
     ctx.textAlign = 'center';
     ctx.font = this.displayFont(49);
     ctx.fillStyle = elapsed === null && time > 0 && time <= 10 ? t.warning : t.score;
-    ctx.fillText(formatCountdown(time), 755, 139, 196);
+    ctx.fillText(formatCountdown(time), 674, 139, 174);
     const count = String(st?.active_players_count ?? 0);
     ctx.font = this.displayFont(40);
     ctx.save();
-    ctx.translate(STREAM_WIDTH - HUD_LEFT - Math.min(ctx.measureText(count).width, 88) - 40, 138);
+    ctx.translate(HUD_LEFT + HUD_WIDTH - Math.min(ctx.measureText(count).width, 88) - 40, 138);
     ctx.scale(1.7, 1.7);
     drawPeopleIcon(ctx, 0, 0, t.primary);
     ctx.restore();
     ctx.textAlign = 'right';
     ctx.fillStyle = t.text;
-    ctx.fillText(count, STREAM_WIDTH - HUD_LEFT, 139, 88);
+    ctx.fillText(count, HUD_LEFT + HUD_WIDTH, 139, 88);
 
-    if (st?.teams && st.phase !== 'INTERMISSION') {
-      this.drawRoster(ctx, st.teams.team_a, HUD_LEFT, t.teamA, nowSec);
-      this.drawRoster(ctx, st.teams.team_b, STREAM_WIDTH / 2 + 16, t.teamB, nowSec);
-    } else if (st?.phase === 'INTERMISSION') {
-      const hype = Math.max(0, Math.min(100, readNumber(st.intermission, 'hype') ?? 0));
-      ctx.fillStyle = t.text;
-      ctx.font = this.bodyFont(800, 30);
-      ctx.textAlign = 'left';
-      ctx.fillText('HYPE', HUD_LEFT, 241);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = t.score;
-      ctx.fillText(`${Math.round(hype)} %`, STREAM_WIDTH - HUD_LEFT, 241);
-      ctx.fillStyle = '#FFFFFF25';
-      ctx.fillRect(HUD_LEFT, 281, TOP_HUD_WIDTH, 16);
-      const grad = ctx.createLinearGradient(HUD_LEFT, 0, STREAM_WIDTH - HUD_LEFT, 0);
-      grad.addColorStop(0, t.teamB);
-      grad.addColorStop(0.55, t.warning);
-      grad.addColorStop(1, t.score);
-      ctx.fillStyle = grad;
-      ctx.fillRect(HUD_LEFT, 281, (TOP_HUD_WIDTH * hype) / 100, 16);
+    if (st && st.phase !== 'RESULTS') {
+      this.drawChatKeys(ctx, st);
+      if (st.phase === 'INTERMISSION') {
+        const hype = Math.max(0, Math.min(100, readNumber(st.intermission, 'hype') ?? 0));
+        ctx.fillStyle = '#FFFFFF25';
+        ctx.fillRect(HUD_LEFT, 330, HUD_WIDTH, 10);
+        const grad = ctx.createLinearGradient(HUD_LEFT, 0, HUD_LEFT + HUD_WIDTH, 0);
+        grad.addColorStop(0, t.teamB);
+        grad.addColorStop(0.55, t.warning);
+        grad.addColorStop(1, t.score);
+        ctx.fillStyle = grad;
+        ctx.fillRect(HUD_LEFT, 330, (HUD_WIDTH * hype) / 100, 10);
+      }
     } else {
       ctx.textAlign = 'center';
       ctx.fillStyle = t.primary;
-      ctx.font = this.bodyFont(800, 34);
-      ctx.fillText(st ? 'EN SOLO' : 'CONNEXION…', STREAM_WIDTH / 2, 254);
+      ctx.font = this.displayFont(48);
+      ctx.fillText(st ? 'PROCHAINE MANCHE' : 'CONNEXION…', HUD_LEFT + HUD_WIDTH / 2, 255);
     }
     ctx.restore();
+  }
+
+  // Keep the entire prompt above the square and left of the platform action rail.
+  private drawChatKeys(ctx: CanvasRenderingContext2D, st: StateUpdatePayload) {
+    const t = HYPER_ARCADE_THEME;
+    const game = st.phase === 'PLAYING' ? st.game : null;
+    const keys = game && getGameClient(game.id)?.chatKeys;
+    const closed = game?.state['revealed'] === true;
+    const y = 247;
+    const left = HUD_LEFT + 300;
+    const width = HUD_WIDTH - 300;
+    ctx.fillStyle = closed ? t.score : t.text;
+    ctx.textAlign = 'center';
+    ctx.font = this.bodyFont(800, 41);
+    ctx.fillText(closed ? 'VOTE' : 'ÉCRIS', HUD_LEFT + 135, y - 22, 270);
+    ctx.fillText(closed ? 'TERMINÉ' : 'DANS LE CHAT', HUD_LEFT + 135, y + 23, 270);
+    if (!keys?.length) {
+      const command =
+        st.phase === 'INTERMISSION'
+          ? 'READY'
+          : st.phase === 'TIEBREAKER'
+            ? 'HYPE'
+            : (game?.commands.map((cmd) => cmd.usage || cmd.name).join('   ') ?? '');
+      ctx.font = this.displayFont(85);
+      ctx.fillStyle = t.primary;
+      ctx.fillText(command, left + width / 2, y, width);
+      return;
+    }
+    const step = width / keys.length;
+    keys.forEach(({ key, color, arrow }, i) => {
+      const x = left + (i + 0.5) * step;
+      ctx.font = this.displayFont(arrow ? 68 : 86);
+      ctx.fillStyle = closed ? t.textMuted : (color ?? t.primary);
+      ctx.fillText(key, x - (arrow ? 32 : 0), y, step / 2);
+      if (arrow) {
+        // Use the same silhouette in all four directions, independent of font fallback.
+        ctx.save();
+        ctx.translate(x + 25, y);
+        ctx.rotate(Math.atan2(arrow.dy, arrow.dx));
+        ctx.fillStyle = t.text;
+        ctx.beginPath();
+        ctx.moveTo(-22, -8);
+        ctx.lineTo(0, -8);
+        ctx.lineTo(0, -22);
+        ctx.lineTo(24, 0);
+        ctx.lineTo(0, 22);
+        ctx.lineTo(0, 8);
+        ctx.lineTo(-22, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    });
   }
 
   private drawRoster(
@@ -564,18 +609,19 @@ export class StreamHudRenderer {
     color: string,
     time: number,
   ) {
-    const w = TOP_HUD_WIDTH / 2 - 16;
+    const w = HUD_WIDTH / 2 - 16;
+    const y = BOTTOM_HUD_TOP + 44;
     ctx.fillStyle = color;
-    ctx.fillRect(left, 198, w, 4);
+    ctx.fillRect(left, BOTTOM_HUD_TOP + 3, w, 4);
     ctx.textAlign = 'center';
     const members = team.members_preview.slice(0, 4);
     if (!members.length || team.rule) {
       ctx.font = this.bodyFont(800, 29);
-      ctx.fillText(`${team.name.toUpperCase()}  ·  ${team.count}`, left + w / 2, 257, w - 24);
+      ctx.fillText(`${team.name.toUpperCase()}   ${team.count}`, left + w / 2, y, w - 24);
       if (team.rule) {
         ctx.fillStyle = HYPER_ARCADE_THEME.text;
         ctx.font = this.bodyFont(700, 24);
-        ctx.fillText(`Nouveaux · ${team.rule}`, left + w / 2, 305, w - 24);
+        ctx.fillText(`Pseudos ${team.rule}`, left + w / 2, y + 40, w - 24);
       }
       return;
     }
@@ -583,14 +629,14 @@ export class StreamHudRenderer {
     const step = w / (members.length + (extra > 0 ? 1 : 0));
     if (extra > 0) {
       ctx.font = this.bodyFont(800, 34);
-      ctx.fillText(`+${extra}`, left + w - step / 2, 256, step - 8);
+      ctx.fillText(`+${extra}`, left + w - step / 2, y, step - 8);
     }
     members.forEach((member, index) => {
       const x = left + (index + 0.5) * step;
-      drawPawn(ctx, member, x, 256, 27, time);
+      drawPawn(ctx, member, x, y, 23, time);
       ctx.fillStyle = HYPER_ARCADE_THEME.text;
       ctx.font = this.bodyFont(700, 22);
-      ctx.fillText(truncateText(ctx, member.username, step - 10), x, 319);
+      ctx.fillText(truncateText(ctx, member.username, step - 10), x, y + 44);
     });
   }
 
@@ -684,12 +730,7 @@ export class StreamHudRenderer {
     ctx.fillStyle = HYPER_ARCADE_THEME.text;
     ctx.font = this.bodyFont(700, 30);
     const next = st.intermission?.['next_game'] as { name?: string; usage?: string } | undefined;
-    ctx.fillText(
-      next?.name ? `${next.name}   ·   ${next.usage ?? ''}` : 'PROCHAINE MANCHE DANS UN INSTANT',
-      STAGE_SIZE / 2,
-      282,
-      890,
-    );
+    ctx.fillText(next?.name ?? 'PROCHAINE MANCHE', STAGE_SIZE / 2, 282, 890);
 
     // Hype gauge card
     const hype = Math.max(0, Math.min(100, readNumber(st.intermission, 'hype') ?? 0));
@@ -758,13 +799,11 @@ export class StreamHudRenderer {
     ctx.font = this.displayFont(42);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('TAPE READY OU REJOINS /PLAY', 0, 2);
+    ctx.fillText('REJOINS LA PARTIE', 0, 2);
     ctx.restore();
 
     // Recent ready players strip from recent_feed
-    const recent = st.recent_feed
-      .filter((item) => item.is_command && item.text.toLowerCase() === 'ready')
-      .slice(-6);
+    const recent = st.recent_feed.filter((item) => item.is_join).slice(-6);
     if (recent.length > 0) {
       const spacing = 136;
       const startX = STAGE_SIZE / 2 - ((recent.length - 1) * spacing) / 2;
@@ -840,7 +879,7 @@ export class StreamHudRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText('TIE-BREAKER !', STAGE_SIZE / 2, 162);
     ctx.font = this.bodyFont(800, 28);
-    ctx.fillText('TAPE HYPE POUR TON ÉQUIPE', STAGE_SIZE / 2, 232);
+    ctx.fillText('ENCOURAGE TON ÉQUIPE', STAGE_SIZE / 2, 232);
 
     const tb = st.tiebreaker;
     const mode = readString(tb, 'mode') ?? st.game?.mode ?? 'team';
@@ -960,7 +999,7 @@ export class StreamHudRenderer {
         unranked ? 'PARTIE NON CLASSÉE' : null,
       ]
         .filter((part): part is string => part !== null)
-        .join(' · ');
+        .join('   ');
       ctx.fillStyle = HYPER_ARCADE_THEME.text;
       ctx.font = this.bodyFont(700, 22);
       ctx.fillText(sub, STAGE_SIZE / 2, 182);
@@ -1159,9 +1198,9 @@ export class StreamHudRenderer {
     const game = this.state?.game;
     const hint = game && this.state?.phase === 'PLAYING' ? PLAY_HINTS[game.id] : undefined;
     const messages = [
-      'Joue sans le décalage du live sur',
+      'Joue sans décalage sur',
       'Consulte le classement sur',
-      hint ?? 'Rejoins la partie sans inscription sur',
+      hint ?? 'Joue sans inscription sur',
       'Retrouve tes stats sur',
     ];
     const step = Math.floor(nowSec / PROMPT_SECONDS);
@@ -1173,7 +1212,7 @@ export class StreamHudRenderer {
     ctx.font = this.bodyFont(800, 42);
     ctx.fillStyle = HYPER_ARCADE_THEME.text;
     ctx.globalAlpha *= visibility;
-    const y = BOTTOM_HUD_TOP + 97 + (age < 1 ? 1 : -1) * (1 - visibility) * 9;
+    const y = BOTTOM_HUD_TOP + 138 + (age < 1 ? 1 : -1) * (1 - visibility) * 9;
     ctx.fillText(
       messages[step % messages.length] ?? '',
       HUD_LEFT + HUD_WIDTH / 2,
@@ -1198,12 +1237,12 @@ export class StreamHudRenderer {
     const ease = progress * progress * (3 - 2 * progress);
     const scale = 1 + 0.045 * Math.sin(nowSec * 3);
     ctx.save();
-    ctx.translate(HUD_LEFT + HUD_WIDTH / 2, BOTTOM_HUD_TOP + 176);
+    ctx.translate(HUD_LEFT + HUD_WIDTH / 2, BOTTOM_HUD_TOP + 205);
     ctx.rotate(this.tiltFrom + (this.tiltTo - this.tiltFrom) * ease);
     ctx.scale(scale, scale);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = this.displayFont(92);
+    ctx.font = this.displayFont(78);
     const domain = 'bimz.top';
     const half = ctx.measureText(domain).width / 2;
     const rainbow = ctx.createLinearGradient(-half, 0, half, 0);
@@ -1221,33 +1260,22 @@ export class StreamHudRenderer {
 
   private drawBottomHud(ctx: CanvasRenderingContext2D, nowSec: number): void {
     const st = this.state;
-    const y = BOTTOM_HUD_TOP + 37;
     const t = HYPER_ARCADE_THEME;
-    const commands =
-      st?.phase === 'TIEBREAKER'
-        ? 'HYPE'
-        : st?.phase === 'INTERMISSION'
-          ? 'READY'
-          : st?.game?.commands.map((cmd) => cmd.usage || cmd.name).join('     ');
     ctx.save();
-    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.font = this.bodyFont(700, 30);
-    ctx.fillStyle = t.textMuted;
-    if (commands) {
-      ctx.fillText('DANS LE CHAT', HUD_LEFT, y);
-      ctx.fillStyle = t.primary;
-      ctx.font = this.displayFont(46);
-      ctx.fillText(commands, HUD_LEFT + 250, y, HUD_WIDTH - 250);
+    if (st?.teams && st.phase !== 'INTERMISSION') {
+      this.drawRoster(ctx, st.teams.team_a, HUD_LEFT, t.teamA, nowSec);
+      this.drawRoster(ctx, st.teams.team_b, HUD_LEFT + HUD_WIDTH / 2 + 16, t.teamB, nowSec);
     }
+    ctx.textAlign = 'left';
     this.drawPlayPrompt(ctx, nowSec);
     this.drawDomain(ctx, nowSec);
     const credits = st?.game && getGameClient(st.game.id)?.credits;
     if (credits) {
-      const label = [credits.source, credits.author, credits.license].join('  ·  ');
+      const label = [credits.source, credits.author, credits.license].join('     ');
       ctx.font = this.bodyFont(600, 25);
       ctx.fillStyle = t.text;
-      ctx.fillText(label, HUD_LEFT, BOTTOM_HUD_TOP + 253, HUD_WIDTH);
+      ctx.fillText(label, HUD_LEFT, BOTTOM_HUD_TOP + 263, HUD_WIDTH);
     }
     ctx.restore();
   }

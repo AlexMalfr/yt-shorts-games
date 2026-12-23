@@ -80,7 +80,7 @@ class GameRegistry:
         cls = self.upcoming()
         if cls is None:
             return None
-        return {"name": cls.display_name, "usage": " · ".join(c.usage for c in cls.get_commands())}
+        return {"name": cls.display_name, "usage": "   ".join(c.usage for c in cls.get_commands())}
 
     def next_game_id(self) -> str:
         if self._queue:
