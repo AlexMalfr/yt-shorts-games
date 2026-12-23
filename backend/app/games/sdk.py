@@ -225,6 +225,13 @@ class GameModule(ABC):
     def on_start(self, ctx: GameContext) -> None:
         """Initialise l'état de la manche avec les joueurs déjà ready."""
 
+    def time_remaining(self, elapsed: float) -> float:
+        """A game may replace the fixed countdown with a renewable inactivity limit."""
+        return max(0.0, self.duration_sec - elapsed)
+
+    def accepts_join(self) -> bool:
+        return True
+
     def on_player_join(self, player: ActivePlayer) -> None:
         """Optionnel : appelé quand un joueur rejoint en cours de manche (drop-in)."""
 

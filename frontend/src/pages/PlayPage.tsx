@@ -102,7 +102,9 @@ export function PlayPage() {
         ? styles['teamB']
         : styles['teamSolo'];
 
-  const isUrgentTimer = state !== null && state.time_left <= 10 && phase !== 'RESULTS';
+  const elapsed = game?.state['elapsed'];
+  const isUrgentTimer =
+    typeof elapsed !== 'number' && state !== null && state.time_left <= 10 && phase !== 'RESULTS';
   return (
     <div className={styles['page']}>
       <header className={styles['header']}>
@@ -118,14 +120,16 @@ export function PlayPage() {
           <span className={[styles['phaseLabel'], getPhaseClass(phase)].join(' ')}>
             {getPhaseLabel(phase)}
           </span>
-          <h1 className={styles['gameTitle']}>{game?.name ?? 'Arène Arcade'}</h1>
+          <h1 className={styles['gameTitle']}>{game?.name ?? 'BIMZ'}</h1>
           <span
             className={[styles['timer'], isUrgentTimer ? styles['timerUrgent'] : undefined]
               .filter(Boolean)
               .join(' ')}
           >
             <Clock size={16} weight="bold" />
-            <span>{formatTimeLeft(state?.time_left ?? 0)}</span>
+            <span>
+              {formatTimeLeft(typeof elapsed === 'number' ? elapsed : (state?.time_left ?? 0))}
+            </span>
           </span>
         </div>
 

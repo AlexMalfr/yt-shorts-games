@@ -268,7 +268,9 @@ erDiagram
 
 ## 6. Architecture Frontend (`frontend/src/`)
 
-- **Langage, Styling & Routing** : **TypeScript strict (`.ts`/`.tsx`)**, **CSS Modules** adossés aux tokens de `frontend/src/styles/theme.css`, icônes **`@phosphor-icons/react`** (voir section 8.2) et `react-router-dom` avec 5 routes : `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
+- **BIMZ** utilise l’avatar jaune sur fond violet de la chaîne. Le logo renvoie à `/` et `/?clean` conserve la capture verticale. Sur le stream, `bimz.top` reste dans la zone lisible sous les commandes, avec un dégradé arc-en-ciel continu, un zoom léger et une rotation interpolée.
+
+- **Langage, Styling & Routing** : **TypeScript strict (`.ts`/`.tsx`)**, **CSS Modules** adossés aux tokens de `frontend/src/styles/theme.css`, icônes **`@phosphor-icons/react`** (voir section 8.2) et `react-router-dom` avec six routes dont l’accueil BIMZ `/`, puis `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
 - **Hook temps réel partagé (`useGameSocket`)** : gère la connexion WebSocket typée (`StateUpdatePayload`), la reconnexion automatique avec backoff silencieux (pas de modale d'erreur sur `/stream`), et expose l'état courant.
 - **Registre de rendu partagé (`registerGame` / Canvas 2D)** : chaque mini-jeu enregistre sous son `game_id` une `GameClientDefinition` (voir [GAME_SDK.md](GAME_SDK.md)) combinant un **moteur de rendu Canvas 2D** (`createRenderer`, carré 1080×1080) réutilisé à l'identique sur `/stream` et `/play`, et un composant React optionnel `Controls` pour `/play` (`onCommand`) :
   - Sur `/stream`, le moteur Canvas 2D du jeu dessine directement dans le carré central 1080×1080 du `<canvas data-stream-canvas>` global 1080×1920 (rendu 100 % passif / lecture seule).

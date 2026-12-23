@@ -96,6 +96,13 @@ function camp(c: Ctx, team: TeamSnapshot, x: number, time: number, me?: MeState)
   }
 }
 
+export function raceRecap(results: StateUpdatePayload['results']) {
+  const summary = results?.['summary'] as Record<string, unknown> | undefined;
+  if (!summary?.['maze']) return null;
+  const timedOut = summary['inactive'] ? ' · Inactivité' : '';
+  return `Éclairs ${summary['team_a']}  –  ${summary['team_b']} Comètes${timedOut}`;
+}
+
 /** Shared 1080px square for the companion page and vertical capture. */
 export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream = false) {
   const teams = st.teams;
@@ -140,7 +147,16 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
       49,
       T.score,
     );
-    text(c, 'La prochaine partie arrive…', 540, 1010, 38, T.text, 975, false);
+    text(
+      c,
+      raceRecap(st.results) ?? 'La prochaine partie arrive…',
+      540,
+      1010,
+      38,
+      T.text,
+      975,
+      false,
+    );
   } else {
     const action = mine
       ? `TON ÉQUIPE · ${teams[mine].name.toUpperCase()}`

@@ -1,0 +1,249 @@
+.page {
+  --margin: clamp(20px, 5vw, 72px);
+  width: min(100%, 1384px);
+  margin-inline: auto;
+  padding-inline: var(--margin);
+  overflow: clip;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  align-items: center;
+  padding-block: clamp(38px, 5vw, 80px);
+}
+
+.intro {
+  position: relative;
+  z-index: 1;
+  container-type: inline-size;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 24px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--team-a);
+}
+
+.title {
+  margin: 0;
+  font-size: 16cqi;
+  line-height: 0.99;
+  letter-spacing: -0.024em;
+  text-transform: uppercase;
+  transform-origin: left center;
+  transform: rotate(-2.5deg);
+}
+
+.title span {
+  display: block;
+  color: var(--primary);
+  text-shadow: 0 0.066em 0 #34612f;
+}
+
+.pitch {
+  max-width: 43ch;
+  margin: clamp(20px, 2.4vw, 32px) 0;
+  color: #c6d5e0;
+  font-size: clamp(1.1rem, 1.48vw, 1.32rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.play {
+  display: inline-flex;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  min-height: 62px;
+  padding: 14px 24px 18px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-bright);
+  font: 400 clamp(1.1rem, 1.55vw, 1.45rem) var(--font-display);
+  text-decoration: none;
+  box-shadow:
+    inset 0 -6px #00000032,
+    0 5px var(--border-arcade);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .play:hover {
+    translate: 0 -3px;
+    filter: brightness(1.1);
+  }
+  .play svg {
+    transition: translate 160ms ease-out;
+  }
+  .play:hover svg {
+    translate: 4px 0;
+  }
+}
+
+.poster {
+  position: relative;
+  isolation: isolate;
+}
+
+.poster::before,
+.poster::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.poster::before {
+  inset: -18% -13%;
+  background: radial-gradient(ellipse, #2d5bff68, #2d5bff26 40%, transparent 69%);
+}
+
+.poster::after {
+  inset: -9%;
+  background: radial-gradient(#6481ff80 1.4px, transparent 1.7px) 0 0 / 12px 12px;
+  mask-image: radial-gradient(ellipse, black 15%, transparent 68%);
+  transform: rotate(-8deg);
+}
+
+.art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .art {
+    animation: drift 5s ease-in-out infinite;
+  }
+  .bloom {
+    animation: peek 3s ease-in-out infinite;
+  }
+  .critter {
+    animation: peek 2.6s ease-in-out -1.3s infinite;
+  }
+}
+
+@keyframes drift {
+  50% {
+    transform: translateY(-1.5%) rotate(1deg);
+  }
+}
+
+@keyframes peek {
+  50% {
+    transform: translateY(10px) rotate(5deg);
+  }
+}
+
+.rotation {
+  position: relative;
+  padding-bottom: 48px;
+}
+
+.rotation h2 {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 0 0 28px;
+  text-transform: uppercase;
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+}
+
+.rotation h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px clamp(22px, 3vw, 48px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 800 clamp(1.07rem, 1.45vw, 1.35rem) var(--font-body);
+  margin: 0;
+}
+
+.games h3 svg {
+  flex: none;
+}
+
+.games p {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 1.06rem;
+  text-wrap: pretty;
+}
+
+@media (max-width: 1050px) {
+  .games {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 30px;
+    padding-block: 36px 26px;
+  }
+  .intro {
+    text-align: center;
+    width: min(100%, 460px);
+  }
+  .eyebrow,
+  .actions {
+    justify-content: center;
+  }
+  .eyebrow {
+    margin-bottom: 16px;
+    font-size: 0.86rem;
+  }
+  .title {
+    transform-origin: center;
+  }
+  .pitch {
+    margin: 20px auto;
+  }
+  .poster {
+    width: min(92%, 380px);
+  }
+}
+
+@media (max-width: 540px) {
+  .games {
+    grid-template-columns: 1fr;
+  }
+  .actions {
+    flex-direction: column;
+    font-size: 0.93rem;
+  }
+  .games p {
+    margin: 4px 0 0 37px;
+  }
+}

@@ -156,6 +156,14 @@ class GameModule(ABC):
     def on_start(self, ctx: GameContext) -> None:
         """Initialise l'état de la manche avec les joueurs déjà ready."""
 
+    def time_remaining(self, elapsed: float) -> float:
+        """Par défaut duration_sec moins le temps écoulé. Les labyrinthes renouvellent ce délai à chaque pas."""
+        return max(0.0, self.duration_sec - elapsed)
+
+    def accepts_join(self) -> bool:
+        """Refuser les nouvelles inscriptions après la première arrivée en course individuelle."""
+        return True
+
     def on_player_join(self, player: ActivePlayer) -> None:
         """Optionnel : appelé quand un joueur rejoint en cours de manche (drop-in)."""
 

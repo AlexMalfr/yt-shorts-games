@@ -233,6 +233,16 @@ class CommandRouter:
             self._cooldowns.pop(k, None)
         return result
 
+    def matches_command(self, raw_text: str) -> bool:
+        """Classify a spectator message without invoking a game handler."""
+        stripped = raw_text.strip().lower()
+        if not stripped or stripped.startswith(("!", "/")):
+            return False
+        first = stripped.split(maxsplit=1)[0]
+        return any(first in names for _, names in self._named_commands) or any(
+            pattern.fullmatch(stripped) for _, pattern in self._pattern_commands
+        )
+
     def dispatch(
         self,
         player: ActivePlayer,

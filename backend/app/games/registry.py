@@ -118,6 +118,7 @@ def discover_builtin_games() -> None:
     """Importe les modules de jeux intégrés pour garantir leur enregistrement."""
     import_module("app.games.garden")
     import_module("app.games.quiz")
+    import_module("app.games.maze")
 
 
 __all__ = [

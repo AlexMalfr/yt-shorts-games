@@ -66,6 +66,13 @@ class ChatIngestionHub:
         self._tasks: dict[Platform, asyncio.Task[None]] = {}
         self._stop_events: dict[Platform, asyncio.Event] = {}
 
+    def remaining_ms(self, platform: Platform, user_id: str) -> int:
+        """Remaining platform rate limit for the viewer's own controls."""
+        last = self._last_seen.get((platform, user_id))
+        if last is None:
+            return 0
+        return max(0, round(1000 * (last + self._rate_limit_sec - self._clock())))
+
     def ingest(
         self, event: NormalizedChatEvent, *, enqueue: bool = True
     ) -> tuple[bool, str | None]:

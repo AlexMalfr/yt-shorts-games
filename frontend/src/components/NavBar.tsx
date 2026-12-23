@@ -12,11 +12,9 @@ export function NavBar() {
   return (
     <header className={styles['bar']}>
       <nav className={styles['inner']} aria-label="Navigation principale">
-        <NavLink to="/play" aria-label="Arène Arcade" className={styles['brand'] ?? ''}>
-          <span className={styles['brandBadge']} aria-hidden="true">
-            <GameController size={34} weight="fill" />
-          </span>
-          <span className={styles['brandText']}>ARÈNE ARCADE</span>
+        <NavLink to="/" aria-label="BIMZ – Accueil" className={styles['brand'] ?? ''}>
+          <img className={styles['brandBadge']} src="/bimz.png" width="42" height="42" alt="" />
+          <span className={styles['brandText']}>BIMZ</span>
         </NavLink>
 
         <div className={styles['links']}>

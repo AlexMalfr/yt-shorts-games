@@ -260,7 +260,10 @@ class SessionOrchestrator:
                     )
                     ended = False
             self._elapsed_sec += dt
-            self._time_left = max(0.0, self._time_left - dt)
+            self._time_left = (
+                self._active_game.time_remaining(self._elapsed_sec)
+                if self._active_game else 0.0
+            )
             if ended or self._time_left <= 0.0:
                 self._finish_playing()
 
@@ -395,6 +398,7 @@ class SessionOrchestrator:
 
         try:
             module.on_start(self._game_ctx)
+            self._time_left = module.time_remaining(0.0)
         except Exception:
             logger.exception("GameModule.on_start failed for %s", target_id)
             self._add_toast(f"Game '{target_id}' failed to start.", kind="error")
@@ -550,6 +554,11 @@ class SessionOrchestrator:
                 is_bot=(event.platform == "bot"),
                 joined_at=event.timestamp,
             )
+
+            if is_new and not self._active_game.accepts_join():
+                recognized = token == "ready" or self._router.matches_command(event.text)
+                self._append_feed(event, is_command=recognized)
+                return ActionFeedback(accepted=False, reason="race_closed" if recognized else "unmatched")
 
             # 1. Manual team switch / join command
             if self._active_game.mode == "team" and self._team_manager is not None:
@@ -799,6 +808,10 @@ class SessionOrchestrator:
             if self._router is not None
             else {}
         )
+
+        rate_limit = self._hub.remaining_ms(player.platform, player.platform_user_id)
+        if rate_limit:
+            cooldowns["__chat__"] = rate_limit
 
         me = MeState(
             player_key=player.player_key,

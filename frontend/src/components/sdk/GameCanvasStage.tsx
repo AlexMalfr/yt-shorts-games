@@ -67,7 +67,7 @@ function drawStandbyFrame(
     { name?: string; usage?: string } | undefined;
   const winner = payload?.results?.['winner_label'];
   const final = winner === 'team_a' || winner === 'team_b' ? payload?.teams?.[winner].name : null;
-  let title = 'ARÈNE ARCADE';
+  let title = 'BIMZ';
   let subtitle = 'Connexion au serveur…';
   if (payload?.phase === 'RESULTS') {
     title = final ? `Victoire · ${final}` : 'Match nul';

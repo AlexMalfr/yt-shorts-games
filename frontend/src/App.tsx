@@ -7,18 +7,26 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { NavBar } from './components/NavBar'
-import AdminPage from './pages/AdminPage'
+import { lazy, Suspense } from 'react'
+import { LandingPage } from './pages/LandingPage'
 import { LeaderboardPage } from './pages/LeaderboardPage'
 import { PlayPage } from './pages/PlayPage'
 import { ProfilePage } from './pages/ProfilePage'
 import StreamPage from './pages/StreamPage'
+
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 function HomeRoute() {
   const [searchParams] = useSearchParams()
   if (searchParams.has('clean')) {
     return <StreamPage />
   }
-  return <Navigate to="/play" replace />
+  return (
+    <>
+      <NavBar />
+      <LandingPage />
+    </>
+  )
 }
 
 function CompanionLayout() {
@@ -40,7 +48,7 @@ export default function App() {
           <Route path="/play" element={<PlayPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<Suspense fallback={null}><AdminPage /></Suspense>} />
         </Route>
         <Route path="*" element={<Navigate to="/play" replace />} />
       </Routes>
