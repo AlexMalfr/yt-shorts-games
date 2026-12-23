@@ -3,7 +3,7 @@ import { BoardButton } from './BoardButton';
 import { pawnRow } from '../sdk/pawns';
 import { HYPER_ARCADE_THEME as T } from '../sdk/canvas';
 import type { GameClientDefinition } from '../sdk/types';
-import { board, box, ink, text, wrap, type Personal, type Vote } from './arcade';
+import { board, ink, text, wrap, type Personal, type Vote } from './arcade';
 
 interface Quiz extends Vote {
   question: string;
@@ -14,7 +14,7 @@ interface Quiz extends Vote {
   gains: [number, number] | null;
 }
 const letters = 'ABCD';
-const tile = (i: number) => ({ x: 25 + (i % 2) * 525, y: 481 + Math.floor(i / 2) * 183 });
+const tile = (i: number) => ({ x: (i % 2) * 540, y: 465 + Math.floor(i / 2) * 184 });
 const badges = [T.teamA, T.score, T.teamB, T.warning];
 
 export const quiz: GameClientDefinition<Quiz, Personal> = {
@@ -37,24 +37,32 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         nowSec,
         me?.game_state?.pawn,
       );
-      box(c, 25, 206, 1030, 241, 32, T.text);
-      box(c, 344, 185, 392, 53, 24, T.brand, ink, 5, 0);
-      text(c, 'CULTURE GÉNÉRALE', 540, 212, 31);
-      wrap(c, s.question, 540, 336, 965, 193, 56, ink);
+      text(c, 'CULTURE GÉNÉRALE', 540, 222, 28, T.teamA, 900, false);
+      wrap(c, s.question, 540, 342, 974, 194, 58, T.text);
+      c.fillStyle = '#050B1C55';
+      c.fillRect(0, 465, 1080, 368);
+      c.fillStyle = '#ffffff2b';
+      c.fillRect(539, 484, 2, 330);
+      c.fillRect(28, 648, 1024, 2);
       s.options.forEach((option, i) => {
         const { x, y } = tile(i);
         const good = s.correct === i;
         const chosen = i === choice;
-        const accent = good ? T.primary : chosen ? T.score : ink;
-        box(c, x, y, 505, 162, 28, good ? T.primary : T.surface, accent, chosen ? 9 : 5);
-        box(c, x + 18, y + 40, 79, 79, 21, badges[i] ?? T.score, ink, 4, 4);
-        text(c, letters.charAt(i), x + 58, y + 82, 49, ink);
-        wrap(c, option, x + 298, y + (s.revealed ? 59 : 81), 366, 108, 44, good ? ink : T.text);
+        if (good || chosen) {
+          c.fillStyle = good ? T.primary : '#FFE60021';
+          c.fillRect(x, y, 540, 184);
+          if (chosen) {
+            c.fillStyle = good ? ink : T.score;
+            c.fillRect(x, y + 176, 540, 8);
+          }
+        }
+        text(c, letters.charAt(i), x + 65, y + 94, 68, good ? ink : badges[i], 85);
+        wrap(c, option, x + 307, y + (s.revealed ? 72 : 93), 392, 105, 46, good ? ink : T.text);
         pawnRow(
           c,
           s.tokens?.[i] ?? [],
-          x + 115,
-          y - 3,
+          x + 151,
+          y + 3,
           200,
           17,
           nowSec,
@@ -64,8 +72,8 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
           text(
             c,
             `${good ? 'BONNE RÉPONSE · ' : ''}${s.counts[i]} vote${s.counts[i] === 1 ? '' : 's'}`,
-            x + 296,
-            y + 132,
+            x + 307,
+            y + 147,
             25,
             good ? ink : T.textMuted,
             374,
@@ -109,8 +117,8 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
           <BoardButton
             key={letters[i]}
             {...tile(i)}
-            width={505}
-            height={162}
+            width={540}
+            height={184}
             label={option}
             command={letters.charAt(i)}
             onCommand={onCommand}

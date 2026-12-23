@@ -2,120 +2,96 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--surface);
-  border-bottom: 3px solid var(--border-arcade);
-  box-shadow: 0 4px 0 rgba(5, 9, 13, 0.65);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
 .inner {
   width: min(100%, 1360px);
-  margin: 0 auto;
-  padding: 10px 16px;
+  margin: auto;
+  padding: 0 24px;
+  min-height: 64px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--text);
-}
-
-.brandBadge {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  border: 2.5px solid var(--border-arcade);
-  background: var(--primary);
-  color: var(--on-bright);
-  box-shadow: 2px 2px 0 var(--border-arcade);
-  flex-shrink: 0;
-}
-
-.brandText {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  letter-spacing: 0.03em;
-  color: var(--text);
-}
-
-.links {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
 }
 
-.link {
-  display: inline-flex;
+.brand,
+.link,
+.links,
+.brandBadge {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  border: 2.5px solid var(--border-arcade);
-  background: var(--surface-elevated);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-weight: 700;
+}
+.brand,
+.link {
   text-decoration: none;
-  box-shadow: 2px 2px 0 var(--border-arcade);
-  transition: transform 0.08s ease, background-color 0.12s ease;
+  gap: 9px;
+  color: var(--text);
 }
-
+.brandBadge {
+  color: var(--primary);
+  transform: rotate(-12deg);
+}
+.brandText {
+  font: 400 1.18rem var(--font-display);
+  letter-spacing: 0.02em;
+}
+.links {
+  align-self: stretch;
+  gap: clamp(18px, 2.6vw, 42px);
+}
+.link {
+  position: relative;
+  min-height: 48px;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 0.98rem;
+  font-weight: 700;
+  transition: color 0.15s;
+}
+.link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.18s ease-out;
+}
 .link:hover {
-  transform: translateY(-1px);
-  border-color: var(--team-a);
+  color: var(--text);
 }
-
+.linkActive {
+  color: var(--primary);
+}
+.linkActive::after {
+  transform: scaleX(1);
+}
 .link:focus-visible,
 .brand:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-.linkActive {
-  background: var(--primary);
-  color: var(--on-bright);
-}
-
-.linkActive:hover {
-  border-color: var(--border-arcade);
-}
-
-/* Leave the board and touch controls in view on the play route. */
 @media (max-width: 700px) {
-  .inner:has(.brand[aria-current='page']) {
-    padding: 6px 8px;
+  .inner {
+    padding: 0 14px;
+    min-height: 50px;
   }
-
-  .brand[aria-current='page'] {
-    display: none;
+  .brandText {
+    font-size: 1rem;
   }
-
-  .brand[aria-current='page'] + .links {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .link {
+    font-size: 0.9rem;
     gap: 5px;
   }
+}
 
-  .brand[aria-current='page'] + .links .link {
-    flex-direction: column;
-    justify-content: center;
-    font-size: 0.75rem;
-    padding: 3px 0;
-    gap: 1px;
-    min-height: 44px;
-    border-radius: 12px;
+@media (max-width: 470px) {
+  .brandText {
+    display: none;
   }
 }

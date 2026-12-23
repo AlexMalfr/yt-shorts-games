@@ -115,12 +115,12 @@ export function PlayPage() {
             title={connected ? 'Connecté en temps réel' : 'Reconnexion en cours...'}
             aria-label={connected ? 'Connecté' : 'Déconnecté'}
           />
-          <span className={[styles['phaseBadge'], getPhaseClass(phase)].join(' ')}>
+          <span className={[styles['phaseLabel'], getPhaseClass(phase)].join(' ')}>
             {getPhaseLabel(phase)}
           </span>
           <h1 className={styles['gameTitle']}>{game?.name ?? 'Arène Arcade'}</h1>
           <span
-            className={[styles['timerChip'], isUrgentTimer ? styles['timerUrgent'] : undefined]
+            className={[styles['timer'], isUrgentTimer ? styles['timerUrgent'] : undefined]
               .filter(Boolean)
               .join(' ')}
           >
@@ -131,14 +131,14 @@ export function PlayPage() {
 
         <div className={styles['headerRight']}>
           {teamLabel ? (
-            <span className={[styles['teamBadge'], teamBadgeClass].join(' ')}>{teamLabel}</span>
+            <span className={[styles['teamLabel'], teamBadgeClass].join(' ')}>{teamLabel}</span>
           ) : null}
 
           <div className={styles['scoreGroup']}>
-            <span className={styles['scorePill']} title="Score de la manche">
+            <span className={styles['score']} title="Score de la manche">
               Manche <strong className={styles['scoreValue']}>{me?.score_in_match ?? 0}</strong>
             </span>
-            <span className={styles['scorePill']} title="Score global cumulé">
+            <span className={styles['score']} title="Score global cumulé">
               Global <strong className={styles['scoreValue']}>{me?.global_score ?? 0}</strong>
             </span>
           </div>
@@ -164,12 +164,11 @@ export function PlayPage() {
       </header>
 
       <main className={styles['main']}>
-        <section className={styles['stageCard']} aria-label="Plateau de jeu">
+        <section className={styles['stage']} aria-label="Plateau de jeu">
           <GameCanvasStage
             state={state}
             onCommand={connected && !modalOpen ? play : undefined}
             isStreamView={false}
-            className={styles['stageFrame']}
           />
           {credits && (
             <small className={styles['credits']}>
@@ -188,9 +187,10 @@ export function PlayPage() {
 
         <aside className={styles['sidebar']}>
           {phase === 'INTERMISSION' ? (
-            <section className={[styles['card'], styles['intermissionCard']].join(' ')}>
+            <section className={styles['controls']}>
               <button
                 type="button"
+                data-cta
                 className={styles['readyBtn']}
                 disabled={!connected || Boolean(myTeam)}
                 onClick={sendReady}
@@ -199,7 +199,7 @@ export function PlayPage() {
                 <span>{myTeam ? 'PRÊT !' : 'JE SUIS PRÊT !'}</span>
               </button>
 
-              <div className={styles['hypeBox']}>
+              <div className={styles['hype']}>
                 <div className={styles['hypeHeader']}>
                   <span>
                     <Fire size={15} weight="fill" /> Hype
@@ -217,9 +217,10 @@ export function PlayPage() {
           ) : null}
 
           {phase === 'TIEBREAKER' ? (
-            <section className={[styles['card'], styles['tiebreakerCard']].join(' ')}>
+            <section className={styles['controls']}>
               <button
                 type="button"
+                data-cta
                 className={styles['tiebreakerBtn']}
                 disabled={!connected}
                 onClick={() => play('hype')}
@@ -233,7 +234,7 @@ export function PlayPage() {
           {phase === 'PLAYING' && game && GameControls ? (
             <fieldset
               disabled={!connected || modalOpen}
-              className={styles['card']}
+              className={styles['controls']}
               aria-label="Contrôles du jeu"
             >
               <GameControls
@@ -249,11 +250,11 @@ export function PlayPage() {
           ) : null}
 
           {phase === 'RESULTS' ? (
-            <section className={[styles['card'], styles['resultsCard']].join(' ')}>
+            <section className={styles['controls']}>
               <div className={styles['reward']}>
                 <Trophy size={30} weight="fill" />+{pointsAwarded} pts
               </div>
-              <Link to="/leaderboard" className={styles['leaderboardLink']}>
+              <Link to="/leaderboard" data-cta className={styles['leaderboardLink']}>
                 <Trophy size={20} weight="fill" />
                 <span>Voir le classement</span>
               </Link>

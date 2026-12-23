@@ -4,31 +4,31 @@
   color-scheme: dark;
 
   /* Core Palette */
-  --bg: #0A1016;
+  --bg: #0a1016;
   --surface: #112430;
   --surface-elevated: #173040;
-  --text: #FFFDF5;
-  --text-muted: #9DB3C4;
-  --primary: #C6FF00;
-  --team-a: #00EFFF;
-  --team-b: #FF29B8;
-  --brand: #2D5BFF;
-  --score: #FFE600;
-  --warning: #FF7900;
-  --danger: #FF405D;
-  --on-bright: #0A1016;
-  --on-brand: #FFFFFF;
+  --text: #fffdf5;
+  --text-muted: #9db3c4;
+  --primary: #c6ff00;
+  --team-a: #00efff;
+  --team-b: #ff29b8;
+  --brand: #2d5bff;
+  --score: #ffe600;
+  --warning: #ff7900;
+  --danger: #ff405d;
+  --on-bright: #0a1016;
+  --on-brand: #ffffff;
 
   /* Gradients */
-  --gradient-hype: linear-gradient(90deg, #FF29B8, #FF7900, #FFE600);
-  --gradient-arena: linear-gradient(135deg, #112430, #2D5BFF);
-  --gradient-duel: linear-gradient(90deg, #00EFFF, #FF29B8);
+  --gradient-hype: linear-gradient(90deg, #ff29b8, #ff7900, #ffe600);
+  --gradient-arena: linear-gradient(135deg, #112430, #2d5bff);
+  --gradient-duel: linear-gradient(90deg, #00efff, #ff29b8);
 
   /* Borders, Shadows & Radii */
-  --border-arcade: #05090D;
+  --border-arcade: #05090d;
   --line: rgba(255, 253, 245, 0.14);
-  --shadow-arcade: 4px 4px 0 #05090D;
-  --shadow-arcade-lg: 6px 6px 0 #05090D;
+  --shadow-arcade: 4px 4px 0 #05090d;
+  --shadow-arcade-lg: 6px 6px 0 #05090d;
   --radius-card: 16px;
   --radius-pill: 999px;
 
@@ -62,5 +62,30 @@ h3,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Physical press on actions only. Passive labels and tabs stay in place. */
+:is([data-cta], button[type='submit'], .quiz-pad button, .garden-guide button, .stream-admin button) {
+  &:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 4px;
+  }
+  &:not(:disabled):active {
+    filter: brightness(0.87);
+    box-shadow: inset 0 3px 0 #05090d42;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 185ms cubic-bezier(0.2, 1.7, 0.45, 1),
+      scale 185ms cubic-bezier(0.2, 1.7, 0.45, 1),
+      filter 120ms,
+      box-shadow 100ms;
+
+    &:not(:disabled):active {
+      scale: 0.955;
+      translate: 0 3px;
+      transition-duration: 55ms;
+    }
   }
 }

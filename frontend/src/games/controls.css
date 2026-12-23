@@ -2,7 +2,7 @@
   position: absolute;
   padding: 0;
   border: 0;
-  border-radius: 2.5% / 17%;
+  border-radius: 0;
   background: transparent;
   touch-action: manipulation;
   cursor: pointer;
@@ -33,31 +33,29 @@
 .quiz-pad button,
 .garden-guide button {
   position: relative;
-  border: 3px solid var(--border-arcade);
+  border: none;
   box-shadow:
     inset 0 5px #ffffff42,
     inset 0 -7px #05090d26,
     0 6px var(--border-arcade);
-  border-radius: 20px;
+  border-radius: 12px;
   color: var(--on-bright);
   font: 400 clamp(2.5rem, 6vw, 4rem)/1 var(--font-display);
   min-height: clamp(76px, 13dvh, 118px);
   padding: 0 0 4px;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    transform 110ms,
-    box-shadow 110ms;
+  user-select: none;
 }
 .quiz-pad button:focus-visible,
 .garden-guide button:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .quiz-pad button:enabled:hover,
   .garden-guide button:enabled:hover {
-    transform: translateY(-3px);
+    translate: 0 -2px;
     filter: brightness(1.09);
   }
 }
@@ -68,15 +66,11 @@
 .quiz-pad button:disabled[aria-pressed='false'][data-correct='false'] {
   filter: saturate(0.5) brightness(0.56);
 }
-.quiz-pad button:enabled:active,
-.quiz-pad button[aria-pressed='true'],
-.garden-guide button:enabled:active {
-  transform: translateY(5px);
+.quiz-pad button[aria-pressed='true'] {
+  translate: 0 3px;
   box-shadow:
     inset 0 5px #05090d33,
     0 1px var(--border-arcade);
-}
-.quiz-pad button[aria-pressed='true'] {
   outline: 3px solid var(--text);
   outline-offset: 0;
 }

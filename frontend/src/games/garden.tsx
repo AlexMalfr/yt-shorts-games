@@ -92,28 +92,45 @@ function lane(c: Ctx, s: Garden, i: number, y: number, t: number, selected: bool
   const age = b?.final ? (elapsed - (second ? 2 : 0)) * 1.3 : elapsed;
   const fighting = salvo && age < 2.6;
 
-  box(
-    c,
-    24,
-    y - 74,
-    1032,
-    148,
-    25,
-    i % 2 ? '#245458' : '#296567',
-    selected ? T.score : ink,
-    selected ? 8 : 5,
-    5,
-  );
-  // Furrows and stepping stones separate the nursery from the incoming wave.
-  for (let j = 0; j < 6; j++) {
-    const x = 150 + j * 148;
-    box(c, x, y - 62, 139, 124, 20, j < 3 ? '#143F46' : '#162E43', ink, 0, 0);
-    for (let k = 0; k < 3; k++) {
-      oval(c, x + 25 + k * 39, y + 36 - ((j + k) % 3) * 25, 6, 3, '#FFFFFF17', -0.4, 0);
+  // The paths run continuously from the meadow to the horde's side.
+  const path = c.createLinearGradient(0, 0, 1080, 0);
+  path.addColorStop(0, '#164858');
+  path.addColorStop(0.28, '#186356');
+  path.addColorStop(0.55, '#15434B');
+  path.addColorStop(1, '#38254B');
+  c.fillStyle = path;
+  c.fillRect(0, y - 83, 1080, 166);
+  if (i % 2) {
+    c.fillStyle = '#060b2233';
+    c.fillRect(0, y - 83, 1080, 166);
+  }
+  c.fillStyle = '#FFFFFF29';
+  c.fillRect(0, y - 83, 1080, 2);
+  // Grass tufts and stones replace the old grid of individual slots.
+  for (let j = 0; j < 13; j++) {
+    const x = 132 + j * 72 + (i % 2) * 23;
+    const py = y + ((j * 41 + i * 19) % 114) - 57;
+    if (x < 590) {
+      c.strokeStyle = '#9BFFE334';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(x - 9, py - 6);
+      c.lineTo(x, py + 5);
+      c.lineTo(x + 7, py - 10);
+      c.stroke();
+    } else {
+      oval(c, x, py, 12, 5, '#ADC2EF26', -0.25, 0);
+      oval(c, x + 17, py + 8, 5, 3, '#ADC2EF26', -0.25, 0);
     }
   }
-  box(c, 42, y - 52, 92, 104, 23, selected ? T.score : T.text, ink, 4, 4);
-  text(c, String(i + 1), 88, y + 2, 61, ink);
+  if (selected) {
+    c.fillStyle = '#FFE60024';
+    c.fillRect(0, y - 83, 1080, 166);
+    c.fillStyle = T.score;
+    c.fillRect(0, y - 83, 12, 166);
+    c.fillRect(0, y + 77, 1080, 6);
+  }
+  text(c, String(i + 1), 73, y + 2, 66, selected ? T.score : T.text);
   const flowers = (fighting ? salvo.batteries : s.flowers)[i] ?? [];
   const near = (fighting ? salvo.before : s.incoming)[i] ?? 0;
   const far = fighting && salvo.attack === i ? 2 : 0;
@@ -253,10 +270,10 @@ export const garden: GameClientDefinition<Garden, Personal> = {
         {s.flowers.map((row, i) => (
           <BoardButton
             key={laneY(i)}
-            x={24}
-            y={laneY(i) - 74}
-            width={1032}
-            height={148}
+            x={0}
+            y={laneY(i) - 83}
+            width={1080}
+            height={166}
             label={`Ligne ${i + 1} · ${countLabel(row.length, 'fleur')} · ${countLabel(s.incoming[i] ?? 0, 'monstre')} en approche`}
             command={String(i + 1)}
             onCommand={onCommand}

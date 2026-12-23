@@ -109,48 +109,41 @@ export function board(
 ) {
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  const blue = c.createLinearGradient(0, 0, 1080, 1080);
-  blue.addColorStop(0, '#192C63');
-  blue.addColorStop(1, T.surface);
+  const blue = c.createLinearGradient(0, 0, 500, 1080);
+  blue.addColorStop(0, '#152552');
+  blue.addColorStop(0.52, '#101e3d');
+  blue.addColorStop(1, '#101d29');
   c.fillStyle = blue;
   c.fillRect(0, 0, 1080, 1080);
-  c.fillStyle = '#FFFFFF0C';
-  for (let x = 0; x < 1080; x += 38) {
-    for (let y = 0; y < 1080; y += 38) c.fillRect(x, y, 5, 5);
-  }
-  (['team_a', 'team_b'] as const).forEach((side) => {
-    const x = side === 'team_b' ? 699 : 21;
-    const idx = side === 'team_a' ? 0 : 1;
-    const color = colors[idx];
-    box(c, x, 20, 360, 115, 25, color);
-    text(c, labels[idx], x + 112, 55, 33, ink, 207);
-    text(c, scores[idx], x + 282, 80, 57, ink, 124);
+  // Team light at the edges keeps the middle free for the clock and question.
+  (['team_a', 'team_b'] as const).forEach((side, i) => {
+    const color = colors[i] ?? T.teamA;
+    const edge = i === 0 ? 0 : 1080;
+    const glow = c.createRadialGradient(edge, 0, 0, edge, 0, 410);
+    glow.addColorStop(0, `${color}34`);
+    glow.addColorStop(1, `${color}00`);
+    c.fillStyle = glow;
+    c.fillRect(i * 540, 0, 540, 410);
+    const x = i === 0 ? 144 : 936;
+    text(c, labels[i] ?? '', x, 51, 37, color, 236);
+    text(c, scores[i] ?? '', i === 0 ? 334 : 746, 81, 68, T.text, 128);
     const players = s.avatars[side];
-    if (!players.length) text(c, 'EN ATTENTE', x + 111, 100, 23, ink, 205, false);
-    pawnRow(c, players, x + 112, 98, 203, 19, time, local?.team === side ? local : undefined);
+    if (!players.length) text(c, 'EN ATTENTE', x, 104, 22, T.textMuted, 210, false);
+    pawnRow(c, players, x, 103, 226, 20, time, local?.team === side ? local : undefined);
   });
-  text(c, `${title} ${s.turn}/${s.total}`, 540, 47, 31, T.text, 285);
+  text(c, `${title} ${s.turn}/${s.total}`, 540, 46, 28, T.textMuted, 250, false);
   const urgent = s.remaining <= 4 && !s.revealed;
   text(
     c,
     s.revealed ? 'BILAN' : `${Math.ceil(s.remaining)} s`,
     540,
-    103,
+    101,
     56,
     urgent ? T.warning : T.score,
-    274,
+    250,
   );
-  box(c, 24, 155, 1032, 13, 7, ink, ink, 0, 0);
-  box(
-    c,
-    24,
-    155,
-    1032 * (s.revealed ? 1 : s.remaining / s.voting),
-    13,
-    7,
-    urgent ? T.warning : T.primary,
-    ink,
-    0,
-    0,
-  );
+  c.fillStyle = '#ffffff24';
+  c.fillRect(0, 156, 1080, 9);
+  c.fillStyle = urgent ? T.warning : T.primary;
+  c.fillRect(0, 156, 1080 * (s.revealed ? 1 : s.remaining / s.voting), 9);
 }

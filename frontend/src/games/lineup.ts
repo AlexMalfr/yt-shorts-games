@@ -1,7 +1,7 @@
 import { HYPER_ARCADE_THEME as T } from '../sdk/canvas';
 import { drawPawn } from '../sdk/pawns';
 import type { MeState, StateUpdatePayload, TeamSnapshot } from '../sdk/types';
-import { box, ink, text, type Ctx } from './arcade';
+import { text, type Ctx } from './arcade';
 
 // Fit the biggest possible tokens in the available rectangle, with stable row order.
 function grid(count: number) {
@@ -41,11 +41,16 @@ function camp(c: Ctx, team: TeamSnapshot, x: number, time: number, me?: MeState)
   const count = list.length;
   const center = x + 249;
   const mine = list.find((p) => p.player_key === local);
-  box(c, x, 199, 498, 648, 32, cyan ? '#0B364A' : '#421F46', mine ? T.score : ink, 7, 9);
-  box(c, x + 12, 211, 474, 91, 23, color, ink, 4, 0);
-  text(c, team.name.toUpperCase(), center - 39, 258, 45, ink, 351);
-  box(c, x + 397, 226, 75, 60, 17, ink, ink, 0, 0);
-  text(c, String(team.count), x + 434, 258, 34, T.text, 66);
+  const left = cyan ? 0 : 540;
+  const light = c.createLinearGradient(0, 190, 0, 850);
+  light.addColorStop(0, cyan ? '#13405B' : '#4B214F');
+  light.addColorStop(1, cyan ? '#0D2436' : '#291832');
+  c.fillStyle = light;
+  c.fillRect(left, 190, 540, 660);
+  c.fillStyle = color;
+  c.fillRect(left, 190, 540, 8);
+  text(c, team.name.toUpperCase(), center - 30, 259, 52, color, 365);
+  text(c, String(team.count), x + 448, 259, 39, T.text, 81, false);
   if (!count) {
     // Leave an empty landing pad instead of implying that a fake player joined.
     c.save();
@@ -123,8 +128,7 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
       : 'Match nul'
     : (next?.name ?? 'Les équipes');
   text(c, title.toUpperCase(), 445, 122, 68, T.text, 810);
-  box(c, 882, 31, 168, 123, 30, seconds <= 3 ? T.warning : T.score);
-  text(c, `${seconds} s`, 966, 96, 55, ink, 145);
+  text(c, `${seconds} s`, 957, 98, 64, seconds <= 3 ? T.warning : T.score, 186);
   camp(c, teams.team_a, 26, time, st.me);
   camp(c, teams.team_b, 556, time, st.me);
   if (end) {
@@ -143,8 +147,7 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
       : stream
         ? 'TAPE READY POUR REJOINDRE'
         : 'APPUIE SUR « JE SUIS PRÊT »';
-    box(c, 44, 878, 992, 88, 25, mine ? T.score : T.primary);
-    text(c, action, 540, 925, 42, ink, 942);
+    text(c, action, 540, 925, 48, mine ? T.score : T.primary, 980);
     if (stream) {
       const commands = next?.usage ? `COMMANDES EN JEU · ${next.usage}` : '/play';
       text(c, commands, 540, 1022, 35, T.text, 930, false);

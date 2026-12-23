@@ -315,7 +315,7 @@ Le déploiement sur **VPS dédié 24/7** (avec nom de domaine et HTTPS/WSS pour 
   - **TikTok (MVP, best-effort)** : **`TikTokLive`** (`>=7.0.1`).
   - **Twitch** : **hors MVP** (extension V2 prévue via client IRC sur `websockets`).
 - **Styling frontend & icônes** *(cohérents avec la direction artistique Hyper Arcade, section 9)* :
-  - **CSS** : **CSS Modules** (`.module.css`, natif Vite 8, sans framework UI tiers) adossés au fichier de design tokens `frontend/src/styles/theme.css` (section 9.3), adapté aux aplats francs, contours foncés 3–5 px, ombres décalées dures et animations `@keyframes` (avec `prefers-reduced-motion`).
+  - **CSS** : **CSS Modules** (`.module.css`, natif Vite 8, sans framework UI tiers) adossés au fichier de design tokens `frontend/src/styles/theme.css` (section 9.3), adapté aux aplats francs, aux reliefs des boutons principaux et aux animations `@keyframes` (avec `prefers-reduced-motion`).
   - **Icônes** : **`@phosphor-icons/react`** (`weight="fill"` et `"duotone"` sur `/play`, `/leaderboard`, `/profile` pour coller à l'esthétique cartoon/arcade ; `weight="bold"` ou `"regular"` sur `/admin`), complété ponctuellement par des SVG custom si des besoins spécifiques apparaissent.
 - **Base de données & migrations** : **Alembic dès maintenant** avec `render_as_batch=True` pour supporter proprement les `ALTER TABLE` sous **SQLite en mode WAL** tout en restant compatible **PostgreSQL** ; un reset (*squash*) en une migration initiale propre pourra être effectué juste avant la mise en production persistante.
 - **Polices, assets visuels, animations & audio de `/stream`** :
@@ -410,8 +410,12 @@ Centralisés dans `frontend/src/styles/theme.css` (importé par les pages compag
 - PLAYING : fond sombre pour le HUD, équipe A cyan / équipe B rose, timer blanc puis orange à l'approche de la fin. Les mini-jeux restent libres de leur palette interne.
 - TIEBREAKER : accents orange et cobalt, contours épais, animation de transition ponctuelle.
 - RESULTS : podium jaune solaire, confettis multicolores, score en gros chiffres, fond sombre ou cobalt.
-- /leaderboard et /profile : même identité, cartes sombres et accents lime/jaune ; /admin : version plus sobre avec états explicites.
-- Utiliser des aplats francs, contours foncés de 3–5 px à 1080p, ombres décalées, typographie massive et pictogrammes. Éviter les petits textes néon sur néon, notamment en H.264 4:2:0.
+- Sur le site, le plateau et le stream, poser les informations directement sur le fond. Structurer les groupes par l’alignement, l’espace, la taille du texte et, si nécessaire, un filet fin. Éviter les cartes imbriquées.
+- Conserver les grandes formes géométriques animées du fond de stream. Assombrir le décor derrière les textes avec un dégradé et laisser les couleurs franches aux extrémités du flux.
+- La navigation principale propose « Jouer » et « Classement ». Garder `/stream` et `/admin` accessibles par URL directe, hors de ce menu. Souligner le lien actif et les onglets sélectionnés. Sur le classement, le profil et l’administration, privilégier les listes et les titres de section.
+- Réserver les fonds vifs, les coins arrondis et les ombres décalées aux actions principales et aux commandes de jeu. Conserver les contours utiles à la lecture des pions, des champs et du focus clavier.
+- À l’appui, les boutons principaux s’enfoncent en 55 ms puis remontent avec un léger rebond en 185 ms. Avec `prefers-reduced-motion`, conserver le changement de luminosité sans rebond.
+- Utiliser une typographie massive et des pictogrammes. Éviter les petits textes néon sur néon, notamment en H.264 4:2:0.
 - Les ratios du tableau sont calculés en sRGB selon la formule WCAG pour les couples indiqués. Conserver au moins 4,5:1 pour les textes usuels, 3:1 pour les grands textes et éléments fonctionnels ; ajouter libellés, formes ou icônes aux couleurs d'équipe et aux états. Tester le rendu réel sur mobile et après compression RTMP.
 - Animation énergique mais lisible : rebonds, squash & stretch, transitions, particules, compteurs animés en réponse aux événements. Éviter les stroboscopes et les clignotements rapides ; respecter prefers-reduced-motion sur le web et exclure les flashs dangereux du stream. Les animations ne doivent pas masquer les commandes, scores ou timers.
 

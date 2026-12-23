@@ -276,6 +276,7 @@ export function LeaderboardPage() {
               <p className={styles['errorText']}>{boardError}</p>
               <button
                 type="button"
+                data-cta
                 className={styles['retryBtn']}
                 onClick={() => setReloadTick((prev) => prev + 1)}
               >
