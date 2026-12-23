@@ -174,22 +174,26 @@ class TeamManager:
         return True, None, err
 
     def _build_team_snapshot(
-        self, team_id: TeamId, rule: str | None
+        self, team_id: TeamId, rule: str | None, full_roster: bool
     ) -> dict[str, Any]:
         definition = self._config.team_a if team_id == "team_a" else self._config.team_b
         members = self.get_members(team_id)
+        # Keep people ahead of simulated players in crowded previews.
+        if full_roster and len(members) > 200:
+            members.sort(key=lambda member: member.is_bot)
         members_preview = (
             [
                 {
-                    "player_key": p.player_key,
+                    "player_key": p.pawn_id,
+                    "avatar_seed": p.avatar_seed or p.username,
                     "platform": p.platform,
                     "username": p.username,
                     "avatar_url": p.avatar_url,
                     "team": p.team,
                 }
-                for p in members
+                for p in members[:200]
             ]
-            if self._strategy == "LIST"
+            if full_roster or self._strategy == "LIST"
             else []
         )
         return {
@@ -201,7 +205,7 @@ class TeamManager:
             "members_preview": members_preview,
         }
 
-    def to_payload(self) -> dict[str, Any]:
+    def to_payload(self, *, full_roster: bool = False) -> dict[str, Any]:
         if self._strategy == "ALPHA_SPLIT":
             pivot = self._pivot or "M"
             next_letter = chr(ord(pivot) + 1)
@@ -213,8 +217,8 @@ class TeamManager:
 
         return {
             "strategy": self._strategy,
-            "team_a": self._build_team_snapshot("team_a", rule_a),
-            "team_b": self._build_team_snapshot("team_b", rule_b),
+            "team_a": self._build_team_snapshot("team_a", rule_a, full_roster),
+            "team_b": self._build_team_snapshot("team_b", rule_b, full_roster),
         }
 
 

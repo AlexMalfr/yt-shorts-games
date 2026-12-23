@@ -69,12 +69,17 @@ class GameRegistry:
             raise ValueError(f"Unknown game_id(s) in queue: {unknown}")
         self._queue = deque(game_ids)
 
-    def preview(self) -> dict[str, str] | None:
+    def upcoming(self) -> type[GameModule] | None:
         pool = self._effective_pool()
         if not self._queue and not pool:
             return None
         name = self._queue[0] if self._queue else pool[self._pool_index % len(pool)]
-        cls = self._games[name]
+        return self._games[name]
+
+    def preview(self) -> dict[str, str] | None:
+        cls = self.upcoming()
+        if cls is None:
+            return None
         return {"name": cls.display_name, "usage": " · ".join(c.usage for c in cls.get_commands())}
 
     def next_game_id(self) -> str:

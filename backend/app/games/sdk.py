@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from re import Match
 from typing import Annotated, Any, Callable, Literal, Protocol, runtime_checkable
+from uuid import uuid4
 
 from pydantic import BaseModel, Field, SkipValidation
 
@@ -22,6 +23,7 @@ GreedyStr = Annotated[str, _GreedyStrMarker()]
 class ActivePlayer(BaseModel):
     """Représentation en mémoire d'un joueur actif dans la manche."""
 
+    pawn_id: str = Field(default_factory=lambda: uuid4().hex[:16])
     player_key: str  # Clé unique en mémoire : f"{platform}:{platform_user_id}"
     platform: Platform
     platform_user_id: str

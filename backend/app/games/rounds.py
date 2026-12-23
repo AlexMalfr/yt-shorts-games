@@ -6,6 +6,7 @@ from collections import Counter
 
 from app.games.sdk import (
     ActionFeedback,
+    ActivePlayer,
     CommandContext,
     GameContext,
     GameModule,
@@ -13,6 +14,17 @@ from app.games.sdk import (
 )
 
 SIDES = ("team_a", "team_b")
+
+
+def _pawn(player: ActivePlayer, *, waiting: bool = False) -> dict:
+    return dict(
+        username=player.username,
+        avatar_url=player.avatar_url,
+        team=player.team,
+        pawn_id=player.pawn_id,
+        player_key=player.avatar_seed or player.username,
+        waiting=waiting,
+    )
 
 
 class VoteGame(GameModule):
@@ -83,13 +95,15 @@ class VoteGame(GameModule):
         tokens = [[] for _ in self.bot_choices]
         for key in reversed(self.votes):
             p = self.ctx.players[key]
-            avatar = dict(username=p.username, avatar_url=p.avatar_url, team=p.team)
-            if p.avatar_seed:
-                avatar["player_key"] = p.avatar_seed
+            avatar = _pawn(p)
             if p.team and len(avatars[p.team]) < 6:
                 avatars[p.team].append(avatar)
             if self.revealed and len(tokens[self.votes[key]]) < 6:
                 tokens[self.votes[key]].append(avatar)
+        # Keep a visible spot for teammates who haven't voted yet.
+        for p in self.ctx.players.values():
+            if p.team and p.player_key not in self.votes and len(avatars[p.team]) < 6:
+                avatars[p.team].append(_pawn(p, waiting=True))
         age = self.clock - self.index * self.period
         return dict(
             turn=self.index + 1,
@@ -105,4 +119,8 @@ class VoteGame(GameModule):
         )
 
     def get_player_state(self, player_key: str) -> dict:
-        return dict(choice=self.votes.get(player_key), score=self.scores[player_key])
+        state = dict(choice=self.votes.get(player_key), score=self.scores[player_key])
+        player = self.ctx.players.get(player_key)
+        if player:
+            state["pawn"] = _pawn(player, waiting=player_key not in self.votes)
+        return state

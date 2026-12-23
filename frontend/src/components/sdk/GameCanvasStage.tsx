@@ -1,4 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { drawLineup } from '../../games/lineup';
 import { HYPER_ARCADE_THEME } from '../../sdk/canvas';
 import { getGameClient } from '../../sdk/registry';
 import {
@@ -41,6 +42,10 @@ function drawStandbyFrame(
   payload: StateUpdatePayload | null,
   nowSec: number,
 ): void {
+  if (payload?.teams && (payload.phase === 'INTERMISSION' || payload.phase === 'RESULTS')) {
+    drawLineup(ctx, payload, nowSec);
+    return;
+  }
   ctx.fillStyle = HYPER_ARCADE_THEME.bg;
   ctx.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE);
 

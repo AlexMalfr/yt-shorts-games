@@ -1,4 +1,5 @@
-import { drawPlayerAvatar, HYPER_ARCADE_THEME as T } from '../sdk/canvas';
+import { pawnRow } from '../sdk/pawns';
+import { HYPER_ARCADE_THEME as T } from '../sdk/canvas';
 import type { GameClientDefinition } from '../sdk/types';
 import { board, box, ink, text, wrap, type Personal, type Vote } from './arcade';
 
@@ -36,6 +37,7 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         ['ÉCLAIRS', 'COMÈTES'],
         [String(s.points[0]), String(s.points[1])],
         nowSec,
+        me?.game_state?.pawn,
       );
       box(c, 25, 206, 1030, 241, 32, T.text);
       box(c, 344, 185, 392, 53, 24, T.brand, ink, 5, 0);
@@ -50,9 +52,16 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
         box(c, x + 18, y + 40, 79, 79, 21, badges[i] ?? T.score, ink, 4, 4);
         text(c, letters.charAt(i), x + 58, y + 82, 49, ink);
         wrap(c, option, x + 298, y + (s.revealed ? 59 : 81), 366, 108, 44, good ? ink : T.text);
-        s.tokens?.[i]
-          ?.slice(0, 4)
-          .forEach((p, j) => drawPlayerAvatar(c, p, x + 34 + j * 49, y, 21));
+        pawnRow(
+          c,
+          s.tokens?.[i] ?? [],
+          x + 115,
+          y - 3,
+          200,
+          17,
+          nowSec,
+          choice === i ? me?.game_state?.pawn : undefined,
+        );
         if (s.counts) {
           text(
             c,

@@ -29,6 +29,7 @@ class PlayerSummary(BaseModel):
     platform: Platform
     username: str
     avatar_url: str | None = None
+    avatar_seed: str | None = None
     team: TeamId | None = None
 
 
@@ -76,6 +77,8 @@ class MeState(BaseModel):
     player_key: str
     username: str
     team: TeamId | None = None
+    pawn_id: str | None = None
+    avatar_seed: str | None = None
     score_in_match: int = 0
     global_score: int = 0
     cooldowns_ms: dict[str, int] = Field(default_factory=dict)

@@ -22,6 +22,9 @@ export const HYPER_ARCADE_THEME = {
 } as const;
 
 export interface AvatarPlayer {
+  pawn_id?: string;
+  waiting?: boolean;
+  avatar_seed?: string | null;
   username: string;
   avatar_url?: string | null | undefined;
   team?: TeamId | null | undefined;
@@ -96,6 +99,7 @@ function loadAvatarImage(url: string): CachedAvatarImage {
   }
 
   const img = new Image();
+  img.referrerPolicy = 'no-referrer';
   img.crossOrigin = 'anonymous';
   const entry: CachedAvatarImage = { img, status: 'loading' };
   imageCache.set(url, entry);
@@ -140,7 +144,7 @@ export function drawPlayerAvatar(
   radius: number,
 ): void {
   const safeRadius = Math.max(4, radius);
-  const seed = player.player_key || player.username;
+  const seed = player.avatar_seed || player.player_key || player.username;
   const palette = getAvatarColor(seed);
   const initials = getAvatarInitials(player.username);
   const teamRing = getTeamRingColor(player.team);
@@ -154,7 +158,19 @@ export function drawPlayerAvatar(
 
   const cached = player.avatar_url ? loadAvatarImage(player.avatar_url) : null;
   if (cached && cached.status === 'loaded' && cached.img.complete && cached.img.naturalWidth > 0) {
-    ctx.drawImage(cached.img, x - safeRadius, y - safeRadius, safeRadius * 2, safeRadius * 2);
+    const { naturalWidth, naturalHeight } = cached.img;
+    const edge = Math.min(naturalWidth, naturalHeight);
+    ctx.drawImage(
+      cached.img,
+      (naturalWidth - edge) / 2,
+      (naturalHeight - edge) / 2,
+      edge,
+      edge,
+      x - safeRadius,
+      y - safeRadius,
+      safeRadius * 2,
+      safeRadius * 2,
+    );
   } else {
     ctx.fillStyle = palette.bg;
     ctx.fillRect(x - safeRadius, y - safeRadius, safeRadius * 2, safeRadius * 2);

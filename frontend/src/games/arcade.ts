@@ -1,4 +1,5 @@
-import { drawPlayerAvatar, HYPER_ARCADE_THEME as T, type AvatarPlayer } from '../sdk/canvas';
+import { pawnRow } from '../sdk/pawns';
+import { HYPER_ARCADE_THEME as T, type AvatarPlayer } from '../sdk/canvas';
 import type { TeamId } from '../sdk/types';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -13,6 +14,7 @@ export interface Vote {
   tokens: AvatarPlayer[][];
 }
 export interface Personal {
+  pawn?: AvatarPlayer;
   choice: number | null;
   score: number;
 }
@@ -103,6 +105,7 @@ export function board(
   labels: [string, string],
   scores: [string, string],
   time: number,
+  local?: AvatarPlayer,
 ) {
   c.lineJoin = 'round';
   c.lineCap = 'round';
@@ -115,7 +118,6 @@ export function board(
   for (let x = 0; x < 1080; x += 38) {
     for (let y = 0; y < 1080; y += 38) c.fillRect(x, y, 5, 5);
   }
-  const bob = reduced.matches ? 0 : time;
   (['team_a', 'team_b'] as const).forEach((side) => {
     const x = side === 'team_b' ? 699 : 21;
     const idx = side === 'team_a' ? 0 : 1;
@@ -125,9 +127,7 @@ export function board(
     text(c, scores[idx], x + 282, 80, 57, ink, 124);
     const players = s.avatars[side];
     if (!players.length) text(c, 'EN ATTENTE', x + 111, 100, 23, ink, 205, false);
-    players.forEach((p, j) =>
-      drawPlayerAvatar(c, p, x + 34 + j * 32, 99 + 4 * Math.sin(bob * 4 + j), 22),
-    );
+    pawnRow(c, players, x + 112, 98, 203, 19, time, local?.team === side ? local : undefined);
   });
   text(c, `${title} ${s.turn}/${s.total}`, 540, 47, 31, T.text, 285);
   const urgent = s.remaining <= 4 && !s.revealed;

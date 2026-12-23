@@ -1,4 +1,5 @@
-import { drawPlayerAvatar, HYPER_ARCADE_THEME as T } from '../sdk/canvas';
+import { pawnRow } from '../sdk/pawns';
+import { HYPER_ARCADE_THEME as T } from '../sdk/canvas';
 import type { GameClientDefinition } from '../sdk/types';
 import { board, box, ink, reduced, text, type Ctx, type Personal, type Vote } from './arcade';
 
@@ -152,10 +153,6 @@ function lane(c: Ctx, s: Garden, i: number, y: number, t: number, selected: bool
   if (!near && !far) {
     text(c, '‹  ‹  ‹', 807, y, 65, '#487087');
   }
-  if (b) {
-    // Show the actual voters for this lane along the seam, clear of the units.
-    s.tokens?.[i]?.forEach((p, k) => drawPlayerAvatar(c, p, 373 + k * 56, y - 70, 24));
-  }
 }
 
 export const garden: GameClientDefinition<Garden, Personal> = {
@@ -175,8 +172,21 @@ export const garden: GameClientDefinition<Garden, Personal> = {
     render(c, { state: s, me, nowSec }) {
       const t = reduced.matches ? 0 : nowSec;
       const choice = me?.game_state?.choice;
-      board(c, s, 'VAGUE', ['POTAGER', 'HORDE'], [String(s.stopped), `${s.breaches}/${s.goal}`], t);
+      board(
+        c,
+        s,
+        'VAGUE',
+        ['POTAGER', 'HORDE'],
+        [String(s.stopped), `${s.breaches}/${s.goal}`],
+        t,
+        me?.game_state?.pawn,
+      );
       for (let i = 0; i < 4; i++) lane(c, s, i, 284 + i * 166, t, choice === i);
+      // Draw over the seams after all lanes, so the next row cannot clip a token.
+      for (let i = 0; i < 4; i++) {
+        const local = choice === i ? me?.game_state?.pawn : undefined;
+        pawnRow(c, s.tokens?.[i] ?? [], 540, 205 + i * 166, 316, 22, t, local);
+      }
       const b = s.battle;
       const hit = b ? s.breaches - b.previous : 0;
       text(

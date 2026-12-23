@@ -226,17 +226,18 @@ export function PlayPage() {
                 {asString(next?.['name']) ?? 'Prépare-toi !'}
               </h2>
               <p className={styles['mutedText']}>
-                Clique sur Prêt pour rejoindre la manche. {asString(next?.['usage'])}
+                {teamLabel ? `Ton équipe · ${teamLabel}` : 'Clique sur Prêt pour rejoindre la manche.'}{' '}
+                {asString(next?.['usage'])}
               </p>
 
               <button
                 type="button"
                 className={styles['readyBtn']}
-                disabled={!connected}
+                disabled={!connected || Boolean(myTeam)}
                 onClick={sendReady}
               >
                 <HandWaving size={24} weight="fill" />
-                <span>JE SUIS PRÊT !</span>
+                <span>{myTeam ? 'PRÊT !' : 'JE SUIS PRÊT !'}</span>
               </button>
 
               <div className={styles['hypeBox']}>

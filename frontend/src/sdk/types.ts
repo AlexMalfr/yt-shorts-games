@@ -19,6 +19,7 @@ export interface CommandMeta {
 }
 
 export interface PlayerSummary {
+  avatar_seed?: string | null;
   player_key: string;
   platform: Platform;
   username: string;
@@ -60,6 +61,8 @@ export interface MeState<TPlayerState = Record<string, unknown>> {
   player_key: string;
   username: string;
   team: TeamId | null;
+  pawn_id?: string | null;
+  avatar_seed?: string | null;
   score_in_match: number;
   global_score: number;
   cooldowns_ms: Record<string, number>;

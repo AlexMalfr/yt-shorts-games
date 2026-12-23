@@ -3,6 +3,8 @@ import {
   HYPER_ARCADE_THEME,
   traceRoundedRect,
 } from '../sdk/canvas';
+import { drawLineup } from '../games/lineup';
+import { drawPawn, pawnRow } from '../sdk/pawns';
 import { getGameClient } from '../sdk/registry';
 import {
   STAGE_SIZE,
@@ -49,6 +51,8 @@ interface ConfettiPiece {
 }
 
 interface SoloAwardRow {
+  avatar_url: string | null;
+  avatar_seed: string | null;
   playerKey: string;
   username: string;
   score: number;
@@ -613,7 +617,7 @@ export class StreamHudRenderer {
     // 4. Second row: Team bar OR Solo/Status strip (y = 192..344, height = 152)
     const barY = rowY + rowH + 16; // 192
     const barH = 150;
-    if (st?.teams) {
+    if (st?.teams && st.phase !== 'INTERMISSION') {
       this.drawTeamBar(ctx, st.teams, HUD_LEFT, barY, TOP_HUD_WIDTH, barH);
     } else {
       this.drawSoloStatusBar(ctx, st, HUD_LEFT, barY, TOP_HUD_WIDTH, barH);
@@ -677,7 +681,7 @@ export class StreamHudRenderer {
 
     // Strategy detail: ALPHA_SPLIT rule or LIST previews
     if (strategy === 'ALPHA_SPLIT' || team.members_preview.length === 0) {
-      const ruleText = team.rule ? `PSEUDOS: ${team.rule}` : `${team.count} JOUEURS`;
+      const ruleText = team.rule ? `NOUVEAUX · ${team.rule}` : `${team.count} JOUEURS`;
       drawArcadeBox(ctx, x + 16, y + 76, width - 32, 54, {
         fill: HYPER_ARCADE_THEME.surfaceElevated,
         radius: 12,
@@ -700,7 +704,7 @@ export class StreamHudRenderer {
         continue;
       }
       const cx = x + 16 + slotW * idx + slotW / 2;
-      drawPlayerAvatar(ctx, member, cx, y + 92, 20);
+      drawPawn(ctx, member, cx, y + 91, 18, performance.now() / 1000);
       ctx.fillStyle = HYPER_ARCADE_THEME.text;
       ctx.font = this.bodyFont(600, 14);
       ctx.textAlign = 'center';
@@ -849,6 +853,10 @@ export class StreamHudRenderer {
     st: StateUpdatePayload,
     nowSec: number,
   ): void {
+    if (st.teams) {
+      drawLineup(ctx, st, nowSec);
+      return;
+    }
     // Arena gradient background
     const bgGrad = ctx.createLinearGradient(0, 0, STAGE_SIZE, STAGE_SIZE);
     bgGrad.addColorStop(0, HYPER_ARCADE_THEME.surface);
@@ -967,7 +975,7 @@ export class StreamHudRenderer {
           continue;
         }
         const cx = startX + idx * spacing;
-        drawPlayerAvatar(ctx, item, cx, 904, 34);
+        drawPawn(ctx, item, cx, 904, 34, nowSec);
         ctx.fillStyle = HYPER_ARCADE_THEME.text;
         ctx.font = this.bodyFont(700, 18);
         ctx.textAlign = 'center';
@@ -1080,6 +1088,10 @@ export class StreamHudRenderer {
       ctx.font = this.displayFont(84);
       ctx.fillText(String(countB), STAGE_SIZE - 294, 496);
 
+      if (st.teams) {
+        pawnRow(ctx, st.teams.team_a.members_preview, 294, 840, 410, 55, nowSec);
+        pawnRow(ctx, st.teams.team_b.members_preview, 786, 840, 410, 55, nowSec);
+      }
       // Tug bar
       const barX = 84;
       const barY = 640;
@@ -1245,6 +1257,7 @@ export class StreamHudRenderer {
           continue;
         }
         const topY = bottomY - slot.h;
+        drawPawn(ctx, slot.row, slot.x + colW / 2, topY - 47, 32, performance.now() / 1000);
         drawArcadeBox(ctx, slot.x, topY, colW, slot.h, {
           fill: slot.rank === '#1' ? HYPER_ARCADE_THEME.score : HYPER_ARCADE_THEME.surface,
           radius: 22,
@@ -1302,6 +1315,8 @@ export class StreamHudRenderer {
       rows.push({
         playerKey,
         username,
+        avatar_url: readString(entry, 'avatar_url') ?? null,
+        avatar_seed: readString(entry, 'avatar_seed') ?? null,
         score,
         pointsAwarded,
         isWinner,

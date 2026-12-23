@@ -171,6 +171,7 @@ class SessionOrchestrator:
         self._router: CommandRouter | None = None
         self._game_ctx: _GameContextImpl | None = None
         self._team_manager: TeamManager | None = None
+        self._lobby_game: type[GameModule] | None = None
         self._tiebreaker: TieBreaker | None = None
         self._last_game_result: GameResult | None = None
         self._results_summary: dict[str, Any] | None = None
@@ -229,8 +230,10 @@ class SessionOrchestrator:
 
         if self._phase == "INTERMISSION":
             self._time_left = max(0.0, self._time_left - dt)
-            if self._time_left <= 0.0:
+            if self._time_left <= 4.0 and len(self._lobby_players) < self._target_player_count:
                 self._autofill_bots_if_needed()
+                self._sync_lobby()
+            if self._time_left <= 0.0:
                 await self._start_game(None)
 
         elif self._phase == "PLAYING":
@@ -293,6 +296,24 @@ class SessionOrchestrator:
                 break
             self.process_event(event)
 
+    def _sync_lobby(self) -> None:
+        """Assign ready players before the countdown ends without consuming the queue."""
+        upcoming = self._registry.upcoming()
+        if self._lobby_game is not upcoming:
+            self._lobby_game = upcoming
+            self._team_manager = None
+            if upcoming and upcoming.mode == "team":
+                self._team_manager = TeamManager(
+                    config=upcoming.teams_config,
+                    threshold=self._team_list_threshold,
+                    allow_manual=upcoming.allow_manual_team,
+                )
+        for player in self._lobby_players.values():
+            if self._team_manager:
+                self._team_manager.assign_player(player)
+            else:
+                player.team = None
+
     def _autofill_bots_if_needed(self) -> None:
         if self._target_player_count <= 0:
             return
@@ -337,11 +358,12 @@ class SessionOrchestrator:
         self._had_tiebreaker = False
 
         if module.mode == "team":
-            self._team_manager = TeamManager(
-                config=module.teams_config,
-                threshold=self._team_list_threshold,
-                allow_manual=module.allow_manual_team,
-            )
+            if self._lobby_game is not type(module) or self._team_manager is None:
+                self._team_manager = TeamManager(
+                    config=module.teams_config,
+                    threshold=self._team_list_threshold,
+                    allow_manual=module.allow_manual_team,
+                )
             for player in self._players.values():
                 self._team_manager.assign_player(player)
         else:
@@ -349,6 +371,7 @@ class SessionOrchestrator:
             for player in self._players.values():
                 player.team = None
 
+        self._lobby_game = None
         self._active_game = module
         self._router = CommandRouter(module, clock=self._clock)
         self._game_ctx = _GameContextImpl(self, duration_sec=module.duration_sec)
@@ -449,6 +472,7 @@ class SessionOrchestrator:
         self._router = None
         self._game_ctx = None
         self._team_manager = None
+        self._lobby_game = None
         self._tiebreaker = None
         self._last_game_result = None
         self._results_summary = None
@@ -463,7 +487,11 @@ class SessionOrchestrator:
 
         if self._phase == "INTERMISSION":
             if event.text.strip().lower() in ("!ready", "ready"):
-                is_new = player_key not in self._lobby_players
+                if player_key in self._lobby_players:
+                    player = self._lobby_players[player_key]
+                    player.username = clean_username
+                    player.avatar_url = event.avatar_url or player.avatar_url
+                    return ActionFeedback(accepted=True)
                 self._lobby_players[player_key] = ActivePlayer(
                     player_key=player_key,
                     platform=event.platform,
@@ -475,7 +503,8 @@ class SessionOrchestrator:
                     is_bot=(event.platform == "bot"),
                     joined_at=event.timestamp,
                 )
-                self._hype = min(100, self._hype + (10 if is_new else 2))
+                self._sync_lobby()
+                self._hype = min(100, self._hype + 10)
                 self._append_feed(clean_username, event.avatar_url, event.platform, event.text)
                 return ActionFeedback(accepted=True)
             return None
@@ -666,6 +695,8 @@ class SessionOrchestrator:
             self._registry.set_queue(queue)
         if target_player_count is not None:
             self._target_player_count = max(0, int(target_player_count))
+        if self._phase == "INTERMISSION":
+            self._sync_lobby()
         return {
             **self._registry.get_state(),
             "target_player_count": self._target_player_count,
@@ -738,7 +769,13 @@ class SessionOrchestrator:
         me = MeState(
             player_key=player.player_key,
             username=player.username,
-            team=player.team if player_key in self._players else None,
+            team=(
+                player.team
+                if player_key in self._players or player_key in self._lobby_players
+                else None
+            ),
+            pawn_id=player.pawn_id,
+            avatar_seed=player.avatar_seed,
             score_in_match=self._player_scores.get(player_key, (game_state or {}).get("score", 0)),
             global_score=self._global_scores.get(player_key, 0),
             cooldowns_ms=cooldowns,
@@ -747,6 +784,8 @@ class SessionOrchestrator:
         return me.model_dump()
 
     def build_snapshot(self, player_key: str | None = None) -> dict[str, Any]:
+        if self._phase == "INTERMISSION" and self._lobby_game is not self._registry.upcoming():
+            self._sync_lobby()
         game_payload: GamePayload | None = None
         if self._active_game is not None and self._phase in ("PLAYING", "TIEBREAKER"):
             try:
@@ -780,9 +819,8 @@ class SessionOrchestrator:
             )
 
         teams_payload = (
-            self._team_manager.to_payload()
+            self._team_manager.to_payload(full_roster=self._phase in ("INTERMISSION", "RESULTS"))
             if self._team_manager is not None
-            and self._phase in ("PLAYING", "TIEBREAKER", "RESULTS")
             else None
         )
 
