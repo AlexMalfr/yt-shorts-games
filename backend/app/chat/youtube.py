@@ -29,6 +29,7 @@ class YouTubeChatAdapter(ChatAdapter):
 
     def __init__(self, grpc_target: str = DEFAULT_GRPC_TARGET) -> None:
         self._default_grpc_target = grpc_target
+        self._active_live_chat_id: str | None = None
 
     async def listen(
         self,
@@ -59,6 +60,7 @@ class YouTubeChatAdapter(ChatAdapter):
                 video_id=config.get("video_id"),
                 channel=config.get("channel") or config.get("handle"),
             )
+        self._active_live_chat_id = str(live_chat_id)
 
         try:
             from app.chat.youtube_proto import (  # type: ignore[import-not-found]
@@ -194,6 +196,52 @@ class YouTubeChatAdapter(ChatAdapter):
             if not active_chat_id:
                 raise ValueError(f"Video {resolved_video_id} has no active live chat.")
             return str(active_chat_id)
+
+    async def send_message(
+        self,
+        text: str,
+        config: dict[str, Any],
+    ) -> tuple[bool, str | None]:
+        """Post a text message to the active YouTube Live Chat via Data API v3."""
+        access_token = config.get("oauth_access_token") or (
+            settings.youtube_oauth_access_token.get_secret_value()
+            if settings.youtube_oauth_access_token is not None
+            else None
+        )
+        if not access_token:
+            return (
+                False,
+                "YOUTUBE_OAUTH_ACCESS_TOKEN requis pour envoyer des messages dans le chat YouTube.",
+            )
+
+        live_chat_id = config.get("live_chat_id") or self._active_live_chat_id
+        if not live_chat_id:
+            return False, "Aucun live_chat_id YouTube actif."
+
+        try:
+            import httpx
+        except ImportError as exc:
+            return False, f"Dépendance manquante pour YouTube send_message: {exc}"
+
+        payload = {
+            "snippet": {
+                "liveChatId": str(live_chat_id),
+                "type": "textMessageEvent",
+                "textMessageDetails": {
+                    "messageText": sanitize_text(text, max_len=200),
+                },
+            }
+        }
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                f"{YOUTUBE_API_BASE}/liveChat/messages",
+                params={"part": "snippet"},
+                headers={"Authorization": f"Bearer {access_token}"},
+                json=payload,
+            )
+        if resp.status_code in (200, 201):
+            return True, "Message envoyé sur YouTube Live."
+        return False, f"YouTube liveChatMessages.insert ({resp.status_code}): {resp.text[:200]}"
 
 
 def _parse_iso_datetime(dt_str: str | None) -> datetime:

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app import models  # noqa: F401  (registers models on Base.metadata)
 from app.api import router
 from app.chat import BotSimulator, ChatIngestionHub, TikTokChatAdapter, YouTubeChatAdapter
+from app.chat.base import DEFAULT_FORBIDDEN_WORDS, parse_forbidden_words
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.engine.broadcaster import Broadcaster
@@ -29,7 +30,11 @@ async def lifespan(app: FastAPI):
 
     discover_builtin_games()
 
-    hub = ChatIngestionHub(rate_limit_sec=settings.chat_rate_limit_sec)
+    extra_forbidden = parse_forbidden_words(settings.chat_forbidden_words)
+    hub = ChatIngestionHub(
+        rate_limit_sec=settings.chat_rate_limit_sec,
+        forbidden_words=(*DEFAULT_FORBIDDEN_WORDS, *extra_forbidden),
+    )
     hub.register_adapter("youtube", YouTubeChatAdapter())
     hub.register_adapter("tiktok", TikTokChatAdapter())
     hub.load_bans([(row[0], row[1]) for row in banned_rows])

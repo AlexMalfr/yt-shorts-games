@@ -26,9 +26,14 @@ export default function StreamPage() {
     rendererRef.current = renderer;
     audioRef.current = audio;
 
+    const minFrameMs = 1000 / 30;
+    let lastDrawMs = 0;
     let rafId = 0;
     const loop = (nowMs: number) => {
-      renderer.render(nowMs);
+      if (nowMs - lastDrawMs >= minFrameMs - 1) {
+        lastDrawMs = nowMs;
+        renderer.render(nowMs);
+      }
       rafId = window.requestAnimationFrame(loop);
     };
     rafId = window.requestAnimationFrame(loop);
@@ -45,7 +50,8 @@ export default function StreamPage() {
   useEffect(() => {
     rendererRef.current?.setState(state);
 
-    if (state && state.sfx_events.length > 0 && audioRef.current) {
+    if (state && audioRef.current) {
+      audioRef.current.setPhase(state.phase);
       for (const sfxId of state.sfx_events) {
         audioRef.current.playSfx(sfxId);
       }

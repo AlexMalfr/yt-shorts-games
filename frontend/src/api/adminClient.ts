@@ -72,6 +72,17 @@ export interface AnnounceResponse {
   ok: boolean
 }
 
+export interface ChatSendPlatformResult {
+  platform: string
+  sent: boolean
+  detail: string | null
+}
+
+export interface ChatSendResponse {
+  ok: boolean
+  results: ChatSendPlatformResult[]
+}
+
 export interface AdapterConfigRequest {
   enabled: boolean
   video_id?: string
@@ -198,6 +209,18 @@ export function postAnnounce(token: string, message: string): Promise<AnnounceRe
   return adminRequest<AnnounceResponse>('/api/admin/announce', token, {
     method: 'POST',
     body: { message },
+  })
+}
+
+export function postPlatformChat(
+  token: string,
+  message: string,
+  platforms?: AdapterPlatform[],
+): Promise<ChatSendResponse> {
+  const body = platforms && platforms.length > 0 ? { message, platforms } : { message }
+  return adminRequest<ChatSendResponse>('/api/admin/chat/send', token, {
+    method: 'POST',
+    body,
   })
 }
 

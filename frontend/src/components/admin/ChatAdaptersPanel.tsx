@@ -1,10 +1,11 @@
 import { type FormEvent, useState } from 'react'
-import { Broadcast, Plugs, PlugsConnected } from '@phosphor-icons/react'
+import { Broadcast, PaperPlaneTilt, Plugs, PlugsConnected } from '@phosphor-icons/react'
 import {
   type AdapterConfigRequest,
   type AdapterPlatform,
   type AdapterRuntimeStatus,
   type AdapterState,
+  postPlatformChat,
   putAdapterConfig,
 } from '../../api/adminClient'
 import styles from './AdminPanels.module.css'
@@ -64,6 +65,10 @@ export function ChatAdaptersPanel({
   )
 
   const [busyPlatform, setBusyPlatform] = useState<AdapterPlatform | null>(null)
+  const [chatMessage, setChatMessage] = useState('')
+  const [chatTargets, setChatTargets] = useState<AdapterPlatform[]>(['youtube'])
+  const [sendingChat, setSendingChat] = useState(false)
+  const [chatResults, setChatResults] = useState<string[]>([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -125,6 +130,43 @@ export function ChatAdaptersPanel({
       setError(failure instanceof Error ? failure.message : `Erreur arrêt ${platform}.`)
     } finally {
       setBusyPlatform(null)
+    }
+  }
+
+  function toggleChatTarget(platform: AdapterPlatform) {
+    setChatTargets((prev) =>
+      prev.includes(platform) ? prev.filter((item) => item !== platform) : [...prev, platform],
+    )
+  }
+
+  async function submitPlatformChat(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = chatMessage.trim()
+    if (!trimmed || chatTargets.length === 0) {
+      return
+    }
+    setSendingChat(true)
+    setError('')
+    setNotice('')
+    setChatResults([])
+    try {
+      const response = await postPlatformChat(token, trimmed, chatTargets)
+      const summary = response.results.map(
+        (res) => `${res.platform} : ${res.sent ? 'envoyé' : (res.detail ?? 'échec')}`,
+      )
+      setChatResults(summary)
+      if (response.ok) {
+        setChatMessage('')
+        setNotice('Message envoyé.')
+      } else {
+        setError('Aucune plateforme n’a accepté le message.')
+      }
+    } catch (failure: unknown) {
+      setError(
+        failure instanceof Error ? failure.message : 'Erreur lors de l’envoi dans le chat.',
+      )
+    } finally {
+      setSendingChat(false)
     }
   }
 
@@ -246,6 +288,56 @@ export function ChatAdaptersPanel({
             Déconnecter
           </button>
         </div>
+      </form>
+
+      <form className={styles['subCard']} onSubmit={submitPlatformChat}>
+        <div className={styles['subCardHeader']}>
+          <h3 className={styles['subCardTitle']}>Envoyer un message dans le chat</h3>
+        </div>
+        <div className={styles['chips']}>
+          {(['youtube', 'tiktok'] as const).map((platform) => (
+            <label key={platform} className={styles['checkRow']}>
+              <input
+                type="checkbox"
+                checked={chatTargets.includes(platform)}
+                onChange={() => toggleChatTarget(platform)}
+                disabled={sendingChat}
+              />
+              <span className={styles['mono']}>{platform}</span>
+            </label>
+          ))}
+        </div>
+        <div className={styles['row']}>
+          <label className={styles['field']}>
+            <span className={styles['label']}>Message (max 200 caractères)</span>
+            <input
+              type="text"
+              className={styles['input']}
+              value={chatMessage}
+              onChange={(event) => setChatMessage(event.target.value)}
+              maxLength={200}
+              placeholder="Ex. Rejoignez le plateau en direct sur /play !"
+              disabled={sendingChat}
+            />
+          </label>
+          <button
+            type="submit"
+            className={`${styles['btn']} ${styles['btnPrimary']}`}
+            disabled={sendingChat || chatMessage.trim().length === 0 || chatTargets.length === 0}
+          >
+            <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
+            Envoyer
+          </button>
+        </div>
+        {chatResults.length > 0 && (
+          <ul className={styles['list']}>
+            {chatResults.map((line) => (
+              <li key={line} className={styles['muted']}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
       </form>
 
       {error && (
