@@ -1,17 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Shuffle, X } from '@phosphor-icons/react';
 import type { TeamId } from '../../sdk/types';
+import { portraitOptions } from '../../sdk/portraits';
 import { PlayerAvatar } from '../sdk/PlayerAvatar';
 import styles from './IdentityModal.module.css';
 
 const MAX_USERNAME_LENGTH = 24;
-
-const PRESET_SEEDS = [
-  { id: 'arcade-cyan', label: 'Néon' },
-  { id: 'hyper-pink', label: 'Pop' },
-  { id: 'solar-bolt', label: 'Solar' },
-  { id: 'lime-turbo', label: 'Turbo' },
-] as const;
 
 export interface IdentityModalProps {
   isOpen: boolean;
@@ -66,6 +60,13 @@ function IdentityModalContent({
 }: Omit<IdentityModalProps, 'isOpen'>) {
   const [username, setUsername] = useState(initialUsername);
   const [avatarSeed, setAvatarSeed] = useState(initialAvatarSeed);
+  const [options, setOptions] = useState(() => portraitOptions(initialAvatarSeed));
+
+  function shuffle() {
+    const seed = createRandomSeed();
+    setOptions(portraitOptions(seed));
+    setAvatarSeed(seed);
+  }
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -92,11 +93,7 @@ function IdentityModalContent({
   };
 
   return (
-    <dialog
-      open
-      className={styles['backdrop']}
-      aria-labelledby="identity-modal-title"
-    >
+    <dialog open className={styles['backdrop']} aria-labelledby="identity-modal-title">
       <button
         type="button"
         className={styles['backdropDismiss']}
@@ -124,14 +121,13 @@ function IdentityModalContent({
             <PlayerAvatar
               player={{
                 username: sanitized || 'Joueur',
-                player_key: avatarSeed,
+                avatar_seed: avatarSeed,
                 team: team ?? null,
               }}
-              size={64}
+              size={76}
             />
             <div className={styles['previewMeta']}>
               <span className={styles['previewName']}>{sanitized || 'Joueur'}</span>
-              <span className={styles['previewSeed']}>Seed : {avatarSeed}</span>
             </div>
           </div>
 
@@ -160,43 +156,31 @@ function IdentityModalContent({
           </div>
 
           <div className={styles['field']}>
-            <span className={styles['labelRow']}>Avatar</span>
-            <div className={styles['seedActions']}>
-              <button
-                type="button"
-                className={styles['shuffleBtn']}
-                onClick={() => setAvatarSeed(createRandomSeed())}
-              >
-                <Shuffle size={16} weight="bold" />
-                <span>Aléatoire</span>
+            <div className={styles['labelRow']}>
+              <span>Ton pion</span>
+              <button type="button" className={styles['shuffleBtn']} onClick={shuffle}>
+                <Shuffle size={18} weight="bold" />
+                Mélanger
               </button>
-              {PRESET_SEEDS.map((preset) => {
-                const active = avatarSeed === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className={[
-                      styles['presetBtn'],
-                      active ? styles['presetBtnActive'] : undefined,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    onClick={() => setAvatarSeed(preset.id)}
-                  >
-                    <PlayerAvatar
-                      player={{
-                        username: sanitized || 'J',
-                        player_key: preset.id,
-                        team: null,
-                      }}
-                      size={24}
-                      showTeamRing={false}
-                    />
-                    <span>{preset.label}</span>
-                  </button>
-                );
-              })}
+            </div>
+            <div className={styles['seedActions']}>
+              {options.map(({ seed, label }) => (
+                <button
+                  key={seed}
+                  type="button"
+                  className={styles['presetBtn']}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={avatarSeed === seed}
+                  onClick={() => setAvatarSeed(seed)}
+                >
+                  <PlayerAvatar
+                    player={{ username: label, avatar_seed: seed }}
+                    size={50}
+                    showTeamRing={false}
+                  />
+                </button>
+              ))}
             </div>
           </div>
 

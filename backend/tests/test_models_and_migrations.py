@@ -64,7 +64,7 @@ def test_alembic_upgrade_creates_tables(tmp_path):
     engine = create_engine(db_url)
     try:
         tables = set(inspect(engine).get_table_names())
-        assert {"players", "matches", "match_participants", "stream_destinations"} <= tables
+        assert {"players", "player_portraits", "matches", "match_participants", "stream_destinations"} <= tables
     finally:
         engine.dispose()
 

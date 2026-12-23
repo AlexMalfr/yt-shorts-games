@@ -22,6 +22,7 @@ class LeaderboardEntry(BaseModel):
     platform: str
     username: str
     avatar_url: str | None = None
+    avatar_seed: str | None = None
     total_points: int
     games_played: int
     games_won: int
@@ -59,6 +60,7 @@ class PlayerProfileResponse(BaseModel):
     platform_user_id: str
     username: str
     avatar_url: str | None = None
+    avatar_seed: str | None = None
     total_points: int
     games_played: int
     games_won: int

@@ -55,6 +55,7 @@ interface ConfettiPiece {
 }
 
 interface SoloAwardRow {
+  platform: string | null;
   avatar_url: string | null;
   avatar_seed: string | null;
   playerKey: string;
@@ -1072,6 +1073,7 @@ export class StreamHudRenderer {
       rows.push({
         playerKey,
         pawnId: readString(entry, 'pawn_id'),
+        platform: readString(entry, 'platform'),
         username,
         avatar_url: readString(entry, 'avatar_url') ?? null,
         avatar_seed: readString(entry, 'avatar_seed') ?? null,

@@ -318,7 +318,8 @@ export function LeaderboardPage() {
                         player={{
                           username: entry.username,
                           avatar_url: entry.avatar_url,
-                          player_key: `${entry.platform}:${entry.id}`,
+                          avatar_seed: entry.avatar_seed,
+                          platform: entry.platform,
                           team: null,
                         }}
                         size={42}

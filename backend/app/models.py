@@ -44,6 +44,21 @@ class Player(Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     participations: Mapped[list["MatchParticipant"]] = relationship(back_populates="player")
+    portrait: Mapped["PlayerPortrait | None"] = relationship(
+        lazy="joined", cascade="all, delete-orphan"
+    )
+
+    @property
+    def avatar_seed(self) -> str | None:
+        return self.portrait.seed if self.portrait else None
+
+
+class PlayerPortrait(Base):
+    """Only store a preference for players who chose a generated portrait."""
+
+    __tablename__ = "player_portraits"
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    seed: Mapped[str] = mapped_column(String(64))
 
 
 class Match(Base):

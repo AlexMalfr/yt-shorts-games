@@ -443,8 +443,9 @@ export function getGameClient(gameId: string) {
 
 ### Utilitaires partagés
 
-- **Canvas 2D (`frontend/src/sdk/canvas.ts`)** : `drawPlayerAvatar(ctx, player, x, y, radius)` (cache `HTMLImageElement` + fallback déterministe initiales/couleur + anneau de couleur d'équipe) et les constantes `HYPER_ARCADE_THEME` reflétant `frontend/src/styles/theme.css`.
+- **Canvas 2D (`frontend/src/sdk/canvas.ts`)** : `drawPlayerAvatar(ctx, player, x, y, radius)` (photo en cache, portrait procédural et anneau d’équipe) et les constantes `HYPER_ARCADE_THEME` reflétant `frontend/src/styles/theme.css`.
 - **Pages React (`frontend/src/components/sdk/`)** : `<PlayerAvatar player={...} size={40} />` (fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), tokens CSS de `frontend/src/styles/theme.css` et icônes `@phosphor-icons/react`.
+- Transmettre `platform`, `avatar_url` et `avatar_seed` avec chaque pion. Les deux rendus partagent les mêmes tracés dans `frontend/src/sdk/portraits.ts`. Le générateur de robots et son badge dépendent de `platform === "bot"`, indépendamment du pseudo.
 
 ---
 

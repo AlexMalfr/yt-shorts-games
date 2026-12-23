@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import {
-  getAvatarColor,
-  getAvatarInitials,
-  type AvatarPlayer,
-} from '../../sdk/canvas';
+import { portraitUrl } from '../../sdk/portraits';
+import { playerPortrait, type AvatarPlayer } from '../../sdk/canvas';
 import styles from './PlayerAvatar.module.css';
 
 export interface PlayerAvatarProps {
@@ -21,12 +18,8 @@ export function PlayerAvatar({
 }: PlayerAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  const avatarUrl = player.avatar_url ?? null;
-  const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
-  const seed = player.avatar_seed || player.player_key || player.username;
-  const palette = getAvatarColor(seed);
-  const initials = getAvatarInitials(player.username);
-
+  const avatarUrl = player.platform !== 'bot' ? player.avatar_url : null;
+  const showImage = avatarUrl && failedUrl !== avatarUrl;
   const ringClass =
     showTeamRing && player.team === 'team_a'
       ? styles['teamA']
@@ -43,38 +36,14 @@ export function PlayerAvatar({
       aria-label={player.username}
       title={player.username}
     >
-      {showImage && avatarUrl ? (
-        <img
-          className={styles['img']}
-          src={avatarUrl}
-          alt={player.username}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(avatarUrl)}
-        />
-      ) : (
-        <svg
-          className={styles['fallback']}
-          viewBox="0 0 100 100"
-          role="img"
-          aria-label={player.username}
-        >
-          <rect width="100" height="100" fill={palette.bg} />
-          <circle cx="50" cy="26" r="44" fill="rgba(255, 255, 255, 0.16)" />
-          <text
-            x="50"
-            y="53"
-            fill={palette.fg}
-            fontFamily="var(--font-body)"
-            fontWeight="800"
-            fontSize="40"
-            textAnchor="middle"
-            dominantBaseline="central"
-          >
-            {initials}
-          </text>
-        </svg>
-      )}
+      <img
+        className={styles['img']}
+        src={showImage ? avatarUrl : portraitUrl(playerPortrait(player))}
+        alt={player.username}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={showImage ? () => setFailedUrl(avatarUrl) : undefined}
+      />
     </span>
   );
 }

@@ -6,6 +6,7 @@ export interface LeaderboardEntry {
   platform: string
   username: string
   avatar_url: string | null
+  avatar_seed: string | null
   total_points: number
   games_played: number
   games_won: number
@@ -43,6 +44,7 @@ export interface PlayerProfile {
   platform_user_id: string
   username: string
   avatar_url: string | null
+  avatar_seed: string | null
   total_points: number
   games_played: number
   games_won: number

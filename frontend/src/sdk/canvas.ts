@@ -1,3 +1,4 @@
+import { portrait, portraitCanvas } from './portraits';
 import type { TeamId } from './types';
 
 export const HYPER_ARCADE_THEME = {
@@ -22,6 +23,7 @@ export const HYPER_ARCADE_THEME = {
 } as const;
 
 export interface AvatarPlayer {
+  platform?: string | null;
   pawn_id?: string;
   waiting?: boolean;
   avatar_seed?: string | null;
@@ -31,21 +33,6 @@ export interface AvatarPlayer {
   player_key?: string | undefined;
 }
 
-interface AvatarPaletteEntry {
-  bg: string;
-  fg: string;
-}
-
-const AVATAR_PALETTE: readonly AvatarPaletteEntry[] = [
-  { bg: '#2D5BFF', fg: '#FFFFFF' },
-  { bg: '#00EFFF', fg: '#0A1016' },
-  { bg: '#FF29B8', fg: '#0A1016' },
-  { bg: '#C6FF00', fg: '#0A1016' },
-  { bg: '#FFE600', fg: '#0A1016' },
-  { bg: '#FF7900', fg: '#0A1016' },
-  { bg: '#FF405D', fg: '#0A1016' },
-];
-
 interface CachedAvatarImage {
   img: HTMLImageElement;
   status: 'loading' | 'loaded' | 'error';
@@ -53,33 +40,11 @@ interface CachedAvatarImage {
 
 const imageCache = new Map<string, CachedAvatarImage>();
 
-function hashString(input: string): number {
-  let hash = 2166136261;
-  for (let idx = 0; idx < input.length; idx += 1) {
-    hash ^= input.charCodeAt(idx);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-export function getAvatarColor(seed: string): AvatarPaletteEntry {
-  const normalized = seed.trim().toLowerCase() || 'player';
-  const index = hashString(normalized) % AVATAR_PALETTE.length;
-  return AVATAR_PALETTE[index] ?? { bg: '#2D5BFF', fg: '#FFFFFF' };
-}
-
-export function getAvatarInitials(username: string): string {
-  const cleaned = username.trim().replace(/^@+/, '');
-  if (!cleaned) {
-    return '?';
-  }
-  const parts = cleaned.split(/[\s_-]+/).filter((part) => part.length > 0);
-  if (parts.length >= 2) {
-    const first = parts[0]?.[0] ?? '';
-    const second = parts[1]?.[0] ?? '';
-    return `${first}${second}`.toUpperCase();
-  }
-  return cleaned.slice(0, 2).toUpperCase();
+export function playerPortrait(player: AvatarPlayer) {
+  return portrait(
+    player.avatar_seed || player.player_key || player.username,
+    player.platform === 'bot',
+  );
 }
 
 export function getTeamRingColor(team: TeamId | null | undefined): string | null {
@@ -102,6 +67,7 @@ function loadAvatarImage(url: string): CachedAvatarImage {
   img.referrerPolicy = 'no-referrer';
   img.crossOrigin = 'anonymous';
   const entry: CachedAvatarImage = { img, status: 'loading' };
+  if (imageCache.size >= 640) imageCache.delete(imageCache.keys().next().value ?? '');
   imageCache.set(url, entry);
 
   img.addEventListener('load', () => {
@@ -144,9 +110,6 @@ export function drawPlayerAvatar(
   radius: number,
 ): void {
   const safeRadius = Math.max(4, radius);
-  const seed = player.avatar_seed || player.player_key || player.username;
-  const palette = getAvatarColor(seed);
-  const initials = getAvatarInitials(player.username);
   const teamRing = getTeamRingColor(player.team);
 
   ctx.save();
@@ -156,12 +119,13 @@ export function drawPlayerAvatar(
   ctx.arc(x, y, safeRadius, 0, Math.PI * 2);
   ctx.clip();
 
-  const cached = player.avatar_url ? loadAvatarImage(player.avatar_url) : null;
-  if (cached && cached.status === 'loaded' && cached.img.complete && cached.img.naturalWidth > 0) {
-    const { naturalWidth, naturalHeight } = cached.img;
+  const photo =
+    player.avatar_url && player.platform !== 'bot' ? loadAvatarImage(player.avatar_url) : null;
+  if (photo?.status === 'loaded') {
+    const { naturalWidth, naturalHeight } = photo.img;
     const edge = Math.min(naturalWidth, naturalHeight);
     ctx.drawImage(
-      cached.img,
+      photo.img,
       (naturalWidth - edge) / 2,
       (naturalHeight - edge) / 2,
       edge,
@@ -172,20 +136,10 @@ export function drawPlayerAvatar(
       safeRadius * 2,
     );
   } else {
-    ctx.fillStyle = palette.bg;
-    ctx.fillRect(x - safeRadius, y - safeRadius, safeRadius * 2, safeRadius * 2);
-
-    // Subtle cartoon highlight arc at top
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.beginPath();
-    ctx.arc(x, y - safeRadius * 0.45, safeRadius * 0.88, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = palette.fg;
-    ctx.font = `800 ${Math.max(10, Math.round(safeRadius * 0.82))}px ${HYPER_ARCADE_THEME.fontBody}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(initials, x, y + safeRadius * 0.04);
+    const face = portraitCanvas(playerPortrait(player));
+    if (face) {
+      ctx.drawImage(face, x - safeRadius, y - safeRadius, safeRadius * 2, safeRadius * 2);
+    }
   }
 
   ctx.restore();
@@ -212,6 +166,24 @@ export function drawPlayerAvatar(
     ctx.beginPath();
     ctx.arc(x, y, safeRadius, 0, Math.PI * 2);
     ctx.stroke();
+  }
+  if (player.platform === 'bot') {
+    // Match the robot marker on the roster, outside the face clip and over the team ring.
+    ctx.translate(x + safeRadius * 0.79, y + safeRadius * 0.77);
+    const scale = Math.max(0.55, safeRadius / 21);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = HYPER_ARCADE_THEME.bg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = teamRing ?? HYPER_ARCADE_THEME.text;
+    ctx.fillRect(-1.1, -8, 2.2, 5);
+    traceRoundedRect(ctx, -7.5, -5, 15, 12, 3);
+    ctx.fill();
+    ctx.fillStyle = HYPER_ARCADE_THEME.bg;
+    ctx.fillRect(-5, -2, 3, 3);
+    ctx.fillRect(2, -2, 3, 3);
+    ctx.fillRect(-3, 3, 6, 1.8);
   }
   ctx.restore();
 }

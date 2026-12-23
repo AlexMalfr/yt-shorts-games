@@ -1735,6 +1735,17 @@
             ],
             "title": "Avatar Url"
           },
+          "avatar_seed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Seed"
+          },
           "total_points": {
             "type": "integer",
             "title": "Total Points"
@@ -1944,6 +1955,17 @@
               }
             ],
             "title": "Avatar Url"
+          },
+          "avatar_seed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Seed"
           },
           "total_points": {
             "type": "integer",

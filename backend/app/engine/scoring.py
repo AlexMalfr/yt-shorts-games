@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.database import SessionLocal
 from app.games.sdk import ActivePlayer, GameMode, GameResult
-from app.models import Match, MatchParticipant, Player
+from app.models import Match, MatchParticipant, Player, PlayerPortrait
 
 _PARTICIPATION_POINTS = 10
 _TEAM_WIN_BONUS = 50
@@ -175,6 +175,12 @@ class ScoringService:
                     if player.avatar_url is not None:
                         db_player.avatar_url = player.avatar_url
                     db_player.last_seen_at = ended_at
+
+                if player.avatar_seed:
+                    if db_player.portrait is None:
+                        db_player.portrait = PlayerPortrait(seed=player.avatar_seed)
+                    else:
+                        db_player.portrait.seed = player.avatar_seed
 
                 raw_pts, raw_win = awards.get(pk, (0, False))
                 persisted_pts = 0 if unranked else raw_pts

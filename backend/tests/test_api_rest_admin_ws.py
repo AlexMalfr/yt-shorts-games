@@ -484,3 +484,33 @@ async def test_youtube_adapter_handle_hotswap(api_db, monkeypatch):
             pass
 
     assert captured["channel"] == "@mychannel"
+
+
+def test_web_portrait_follows_player_across_games_and_leaderboards(api_db):
+    with TestClient(main.app) as client:
+        # Only ranked matches appear on the daily and weekly boards.
+        client.put("/api/admin/rotation", headers=AUTH, json={"target_player_count": 0}).raise_for_status()
+        for seed in ("pet0-cyan", "pet4-mint"):
+            client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "quiz"}).raise_for_status()
+            with client.websocket_connect("/ws/play") as ws:
+                # A human using a bot-like name is still a human.
+                ws.send_json(dict(type="hello", session_id="portrait-test",
+                                  username="Bot_1", avatar_seed=seed))
+                assert ws.receive_json()["me"]["avatar_seed"] == seed
+                ws.send_json(dict(type="chat", text="A"))
+                reply = ws.receive_json()
+                while reply["type"] == "state_update":
+                    reply = ws.receive_json()
+                assert reply["accepted"]
+                with client.websocket_connect("/ws/stream") as stream:
+                    snapshot = stream.receive_json()
+                    votes = snapshot["game"]["state"]["tokens"][0]
+                    person = next(p for p in votes if p["platform"] == "web")
+                    assert person["avatar_seed"] == seed
+                    assert snapshot["recent_feed"][-1]["avatar_seed"] == seed
+            client.post("/api/admin/finish-game", headers=AUTH).raise_for_status()
+            for period in ("all", "daily", "weekly"):
+                row, = client.get(f"/api/leaderboard?period={period}").json()["items"]
+                assert row["avatar_seed"] == seed
+            profile = client.get(f"/api/players/{row['id']}").json()
+            assert profile["avatar_seed"] == seed

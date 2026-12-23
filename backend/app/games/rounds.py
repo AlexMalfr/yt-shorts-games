@@ -19,6 +19,8 @@ SIDES = ("team_a", "team_b")
 def _pawn(player: ActivePlayer, *, waiting: bool = False) -> dict:
     return dict(
         username=player.username,
+        platform=player.platform,
+        avatar_seed=player.avatar_seed,
         avatar_url=player.avatar_url,
         team=player.team,
         pawn_id=player.pawn_id,

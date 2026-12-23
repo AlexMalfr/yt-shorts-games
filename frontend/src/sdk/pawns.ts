@@ -91,10 +91,11 @@ export function pawnRow(
     row.splice(1, slots - 1, ...page, ...others.slice(1, slots - page.length));
   }
   // Draw the newest pawn and the highlighted local pawn on top of overlaps.
+  // Paint right to left to keep the lower-right robot badges in front.
   row.reverse();
   if (local) row.push(local);
   const gaps = row.length - 1;
   const radius = Math.min(maxRadius, width / (2.8 + 1.4 * gaps));
   const pitch = Math.min(radius * 2.35, (width - 2.8 * radius) / Math.max(1, gaps));
-  row.forEach((p, i) => drawPawn(c, p, x + (i - gaps / 2) * pitch, y, radius, time, p === local));
+  row.forEach((p, i) => drawPawn(c, p, x + (gaps / 2 - i) * pitch, y, radius, time, p === local));
 }

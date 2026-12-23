@@ -169,7 +169,8 @@ export function ProfilePage() {
           player={{
             username: profile.username,
             avatar_url: profile.avatar_url,
-            player_key: `${profile.platform}:${profile.platform_user_id}`,
+            avatar_seed: profile.avatar_seed,
+            platform: profile.platform,
             team: null,
           }}
           size={84}

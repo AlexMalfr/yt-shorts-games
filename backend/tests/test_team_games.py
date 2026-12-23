@@ -251,3 +251,24 @@ async def test_quiz_crowd_can_rotate_beyond_the_team_preview():
     assert len({p["pawn_id"] for p in live["tokens"][2]}) == 14
     await orch.step(15)
     assert orch.build_snapshot()["game"]["state"]["tokens"] == live["tokens"]
+
+
+async def test_bot_portraits_identified_by_platform_in_lobby_and_games():
+    from app.games.maze import Maze, SharedMaze
+
+    for cls in (Quiz, Garden, Maze, SharedMaze):
+        orch, *_ = _build_orchestrator(cls, intermission_sec=5, target_player_count=4)
+        await orch.step(2)
+        lobby = orch.build_snapshot()["teams"]
+        members = [p for side in ("team_a", "team_b") for p in lobby[side]["members_preview"]]
+        expected = {p["player_key"]: p["avatar_seed"] for p in members}
+        assert len(set(expected.values())) == 4
+        await orch.step(3)
+        if cls in (Quiz, Garden):
+            await orch.step(cls.voting)
+            state = orch.build_snapshot()["game"]["state"]
+            pawns = [p for group in state["tokens"] for p in group]
+        else:
+            pawns = orch.build_snapshot()["game"]["state"]["pawns"]
+        assert all(p["platform"] == "bot" for p in pawns)
+        assert {p["pawn_id"]: p["player_key"] for p in pawns} == expected

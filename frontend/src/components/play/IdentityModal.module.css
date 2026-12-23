@@ -31,6 +31,8 @@
   z-index: 1;
   width: 100%;
   max-width: 440px;
+  max-height: 100%;
+  overflow: auto;
   background: var(--surface);
   border: 3px solid var(--border-arcade);
   border-radius: var(--radius-card);
@@ -84,7 +86,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px;
+  padding: 4px;
 }
 
 .previewMeta {
@@ -101,12 +103,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.previewSeed {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-muted);
 }
 
 .field {
@@ -156,46 +152,50 @@
 }
 
 .seedActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+  gap: 12px 4px;
+  padding: 4px 0;
 }
-
 .shuffleBtn {
   background: none;
   border: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-
-  color: var(--on-brand);
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  font-weight: 700;
-
+  padding: 6px 0;
+  color: var(--team-a);
+  font: inherit;
   cursor: pointer;
 }
-
 .presetBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 4px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--border-arcade);
-  background: var(--surface-elevated);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
   cursor: pointer;
 }
-
-.presetBtnActive {
-  border-color: var(--primary);
-  background: rgba(198, 255, 0, 0.16);
+.presetBtn[aria-pressed='true'] {
+  outline: 4px solid var(--score);
+  outline-offset: 1px;
+}
+.presetBtn:focus-visible {
+  outline: 3px dashed var(--text);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .presetBtn {
+    transition: transform 140ms ease-out;
+  }
+  .presetBtn:hover {
+    transform: translateY(-3px) rotate(-6deg);
+  }
+  .presetBtn:active {
+    transform: scale(0.9);
+  }
 }
 
 .footer {
