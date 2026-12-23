@@ -292,7 +292,7 @@ export function ChatAdaptersPanel({
 
       <form className={styles['subCard']} onSubmit={submitPlatformChat}>
         <div className={styles['subCardHeader']}>
-          <h3 className={styles['subCardTitle']}>Envoyer un message dans le chat</h3>
+          <h3 className={styles['subCardTitle']}>Chat des plateformes uniquement</h3>
         </div>
         <div className={styles['chips']}>
           {(['youtube', 'tiktok'] as const).map((platform) => (
@@ -310,8 +310,8 @@ export function ChatAdaptersPanel({
         <div className={styles['row']}>
           <label className={styles['field']}>
             <span className={styles['label']}>Message (max 200 caractères)</span>
-            <input
-              type="text"
+            <textarea
+              rows={3}
               className={styles['input']}
               value={chatMessage}
               onChange={(event) => setChatMessage(event.target.value)}

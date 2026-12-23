@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     chat_forbidden_words: str = ""
     intermission_duration_sec: float = 10.0
     results_duration_sec: float = 10.0
-    tiebreaker_duration_sec: float = 12.0
+    tiebreaker_duration_sec: float = 5.0
     tick_rate_hz: int = 10
     target_player_count: int = Field(default=8, ge=0, le=500)
     youtube_api_key: SecretStr | None = None

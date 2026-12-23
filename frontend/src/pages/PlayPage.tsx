@@ -47,7 +47,7 @@ function getPhaseLabel(phase: Phase): string {
     case 'PLAYING':
       return 'En jeu';
     case 'TIEBREAKER':
-      return 'Tie-breaker';
+      return 'Revanche';
     case 'RESULTS':
       return 'Résultats';
   }
@@ -110,7 +110,10 @@ export function PlayPage() {
         ? styles['teamB']
         : styles['teamSolo'];
 
-  const elapsed = game?.state['elapsed'];
+  const elapsed = phase === 'PLAYING' ? game?.state['elapsed'] : undefined;
+  const announcement = state?.toasts?.find((toast) => toast['kind'] === 'announcement')?.[
+    'message'
+  ];
   const isUrgentTimer =
     typeof elapsed !== 'number' && state !== null && state.time_left <= 10 && phase !== 'RESULTS';
   return (
@@ -125,8 +128,13 @@ export function PlayPage() {
             title={connected ? 'Connecté en temps réel' : 'Reconnexion en cours...'}
             aria-label={connected ? 'Connecté' : 'Déconnecté'}
           />
-          <span className={[styles['phaseLabel'], getPhaseClass(phase)].join(' ')}>
-            {getPhaseLabel(phase)}
+          <span
+            className={[
+              styles['phaseLabel'],
+              getPhaseClass(state?.tiebreaker ? 'TIEBREAKER' : phase),
+            ].join(' ')}
+          >
+            {state?.tiebreaker ? 'Revanche' : getPhaseLabel(phase)}
           </span>
           <h1 className={styles['gameTitle']}>{game?.name ?? 'BIMZ'}</h1>
           <span
@@ -175,6 +183,12 @@ export function PlayPage() {
         </div>
       </header>
 
+      {connected && typeof announcement === 'string' && (
+        <output className={styles['announcement']}>
+          <strong>Message des organisateurs du jeu</strong>
+          <span>{announcement}</span>
+        </output>
+      )}
       <main className={styles['main']}>
         <section className={styles['stage']} aria-label="Plateau de jeu">
           <GameCanvasStage
@@ -224,21 +238,6 @@ export function PlayPage() {
                   aria-label="Jauge de Hype"
                 />
               </div>
-            </section>
-          ) : null}
-
-          {phase === 'TIEBREAKER' ? (
-            <section className={styles['controls']}>
-              <button
-                type="button"
-                data-cta
-                className={styles['tiebreakerBtn']}
-                disabled={!connected}
-                onClick={() => play('hype')}
-              >
-                <Fire size={22} weight="fill" />
-                <span>HYPE !</span>
-              </button>
             </section>
           ) : null}
 

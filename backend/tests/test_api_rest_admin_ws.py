@@ -273,8 +273,19 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         assert client.get("/api/admin/status", headers=AUTH).json()["filler_count"] == 2
 
         # Announce
-        ann = client.post("/api/admin/announce", headers=AUTH, json={"message": "Hello Stream!"})
+        path = "/api/admin/announce"
+        ann = client.post(path, headers=AUTH, json={"message": "Bonjour !\r\n\r\nÀ vous de jouer"})
         assert ann.status_code == 200
+        for invalid in ("   ", "a" * 201, "a\n" * 7):
+            assert client.post(path, headers=AUTH, json={"message": invalid}).status_code == 422
+        for socket in ("/ws/stream", "/ws/play"):
+            with client.websocket_connect(socket) as ws:
+                if socket == "/ws/play":
+                    ws.send_json(dict(type="hello", session_id="announcement-test",
+                                      username="Alex", avatar_seed="seed"))
+                message = ws.receive_json()["toasts"][-1]
+                assert message["kind"] == "announcement"
+                assert message["message"] == "Bonjour !\n\nÀ vous de jouer"
 
         # Simulator (PUT)
         sim = client.put(
@@ -328,6 +339,10 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         tb = client.post("/api/admin/tiebreaker", headers=AUTH)
         assert tb.status_code == 200
         assert tb.json()["phase"] == "TIEBREAKER"
+        assert client.post("/api/admin/finish-game").status_code == 401
+        stop = client.post("/api/admin/finish-game", headers=AUTH)
+        assert stop.json()["phase"] == "INTERMISSION"
+        assert client.post("/api/admin/finish-game", headers=AUTH).status_code == 409
 
 
 def test_ws_stream_and_ws_play_resilience_and_reconnect(api_db):

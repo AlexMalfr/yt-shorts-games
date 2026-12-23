@@ -138,28 +138,41 @@ async def update_rotation(
 
 
 @router.post(
+    "/finish-game",
+    response_model=NextGameOut,
+    summary="Enregistrer les scores actuels et revenir directement en attente",
+    responses={409: {"model": AdminApiError, "description": "Aucune manche à terminer."}},
+)
+async def finish_game(request: Request) -> NextGameOut:
+    orchestrator = request.app.state.orchestrator
+    if not orchestrator.finish_game():
+        raise HTTPException(status_code=409, detail="Aucune manche à terminer.")
+    return NextGameOut(ok=True, phase=orchestrator._phase)
+
+
+@router.post(
     "/tiebreaker",
     response_model=TiebreakerOut,
-    summary="Déclencher un tiebreaker sur la manche en cours",
+    summary="Rejouer le même jeu avec les mêmes équipes et les scores à zéro",
     responses={
         409: {
             "model": AdminApiError,
-            "description": "Aucune manche active ne permet de déclencher un tiebreaker.",
+            "description": "Aucune manche active ne permet de lancer une revanche.",
         }
     },
 )
-def trigger_tiebreaker(request: Request) -> TiebreakerOut:
+async def trigger_tiebreaker(request: Request) -> TiebreakerOut:
     orchestrator = request.app.state.orchestrator
     if not orchestrator.trigger_tiebreaker():
         raise HTTPException(
             status_code=409,
-            detail="Impossible de déclencher un tiebreaker hors d’une manche en cours.",
+            detail="Impossible de lancer une revanche hors d’une manche en cours.",
         )
     return TiebreakerOut(ok=True, phase=orchestrator._phase)
 
 
-@router.post("/announce", response_model=AnnounceOut, summary="Diffuser une annonce sur le stream")
-def announce(request: Request, body: AnnounceRequest) -> AnnounceOut:
+@router.post("/announce", response_model=AnnounceOut, summary="Diffuser un message des organisateurs sur le stream et sur /play")
+async def announce(request: Request, body: AnnounceRequest) -> AnnounceOut:
     request.app.state.orchestrator.announce(body.message)
     return AnnounceOut(ok=True)
 

@@ -32,9 +32,9 @@ En développement avec Vite, ouvrir [le stream avec chat](http://127.0.0.1:5173/
 Ouvrir `/play` dans deux navigateurs avec des sessions distinctes et `/stream` pour voir le rendu vertical. Sur le Web, cliquer sur « Je suis prêt » ou jouer directement sur le plateau. Toucher une ligne dans Potager vs Horde, une réponse ou sa touche colorée dans Quiz Flash. Sur le stream, envoyer `ready` puis le numéro de ligne ou la lettre de la réponse dans le chat. Une voix par joueur et par tour. Le chat Web est en lecture seule. « Discussions » affiche les messages et les arrivées des joueurs. « Tout » ajoute les commandes de jeu publiques. Les avatars sont regroupés par équipe, avec un petit robot pour les bots et un contour jaune pour ton pion. Dans Quiz Flash, les pions et le nombre de votes apparaissent en direct sous chaque réponse. La solution, les gains et les votes du potager restent masqués jusqu’au bilan. Seul `ready` sert à rejoindre la partie. Les commandes s’écrivent sans préfixe. Les messages du chat d’origine restent visibles sur leur plateforme.
 
 - **Potager vs Horde** (`garden`) — Voter de `1` à `4` pendant 11 s. Chaque équipe joue sa ligne la plus votée. Un tirage tranche les ex æquo et choisit pour un camp sans vote. Le Potager ajoute une fleur à deux tirs. La Horde envoie deux monstres. Chaque fleur tire une fois par vague, d’abord sur les plus proches. Les fleurs initiales ont un seul tir. Survivre à deux salves donne une intrusion. La Horde gagne à cinq intrusions, sinon le Potager gagne après huit vagues et la dernière salve. Le score personnel compte les votes qui ont emporté la décision.
-- **Quiz Flash** (`quiz`) — Six questions de 15 s suivies chacune de 5 s de correction. Répondre par `A`, `B`, `C` ou `D` (ou de `1` à `4`). Le score de chaque équipe augmente du pourcentage arrondi de bonnes réponses parmi ses votants. Le score personnel compte les bonnes réponses. Une égalité reste un match nul.
+- **Quiz Flash** (`quiz`) — Six questions de 15 s suivies chacune de 5 s de correction. Répondre par `A`, `B`, `C` ou `D` (ou de `1` à `4`). Le score de chaque équipe augmente du pourcentage arrondi de bonnes réponses parmi ses votants. Le score personnel compte les bonnes réponses.
 - **Laby individuel** (`maze`) — Rejoindre avant la première arrivée. Guider sa photo jusqu’au drapeau. Chaque adversaire encore en piste à l’arrivée rapporte un point à son équipe. La manche se termine dès qu’il ne reste qu’un coureur.
-- **Laby partagé** (`maze_shared`) — Piloter un pion par équipe. Toutes les 3 secondes, la direction la plus votée est appliquée. En cas d’égalité entre directions, un tirage les départage. Sans vote, le pion reste sur place. La première équipe au drapeau gagne. Deux arrivées au même tour donnent un match nul.
+- **Laby partagé** (`maze_shared`) — Piloter un pion par équipe. Toutes les 3 secondes, la direction la plus votée est appliquée. En cas d’égalité entre directions, un tirage les départage. Sans vote, le pion reste sur place. La première équipe au drapeau gagne. Deux arrivées au même tour donnent une égalité.
 
 Dans les deux labyrinthes, utiliser les flèches du clavier, la croix directionnelle ou une case voisine. Dans le chat, envoyer `H`, `G`, `B` ou `D` pour haut, gauche, bas ou droite. Le chronomètre mesure le temps écoulé. La rotation reprend après une période d’inactivité au moins égale à trois secondes par pas du chemin le plus court, avec un minimum de 60 s en individuel et de 90 s en partagé. Les 15 dernières secondes sont signalées. Un déplacement valide ou un vote valide relance le délai.
 
@@ -43,6 +43,14 @@ Le classement global utilise le barème commun de la plateforme. Dans `/admin`, 
 La présence est déterminée par les inscriptions et les commandes valides de la manche. Les spectateurs ne comptent pas. Les participants conservent leur place en cas de reconnexion. La course individuelle verrouille les inscriptions à la première arrivée. Le nombre de participants repart de zéro à chaque intermission.
 
 Une manche jouée avec des bots automatiques reste non classée, même après leur remplacement. Le simulateur de chat avancé reste disponible pour les tests. Ses participants occupent aussi des places.
+
+### Fin de manche et annonces
+
+Une égalité déclenche une seule **revanche** sur le même jeu, après un compte à rebours de 5 s par défaut (`TIEBREAKER_DURATION_SEC`). Les équipes sont conservées et les scores de manche repartent de zéro. Seul le résultat final est enregistré. Une deuxième égalité, une partie en solo, une course terminée pour inactivité ou une manche sans action humaine ne déclenchent pas de revanche automatique.
+
+Dans `/admin`, **Revanche** relance aussi le jeu à la demande. **Terminer la manche** enregistre les scores déjà acquis et revient directement à l’attente, même pendant le compte à rebours. Les votes encore ouverts ne sont pas comptés. Dans le potager, la Horde doit avoir atteint cinq intrusions pour gagner.
+
+**Annonce sur le stream et /play** accepte 200 caractères sur six lignes maximum. Le message des organisateurs apparaît au-dessus du plateau sur `/play` et remplace temporairement l’invitation en bas de `/stream`. Le QR code renvoie vers [bimz.top](https://bimz.top). Le formulaire **Chat des plateformes uniquement** est indépendant.
 
 ### Crédits du quiz
 

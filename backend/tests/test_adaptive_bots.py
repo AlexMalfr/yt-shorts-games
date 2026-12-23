@@ -70,6 +70,10 @@ async def test_accepted_dropins_replace_bots_without_switching_existing_players(
     else:
         assert set(game.votes) == set(assigned)
         await orch.step(120)
+        if cls is Quiz:
+            assert orch.build_snapshot()["phase"] == "TIEBREAKER"
+            await orch.step(1)
+            await orch.step(120)
         assert orch.build_snapshot()["results"]["unranked"]
 
 

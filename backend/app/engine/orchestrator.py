@@ -18,7 +18,6 @@ from app.database import SessionLocal
 from app.engine.broadcaster import Broadcaster
 from app.engine.scoring import ScoringService
 from app.engine.teams import TeamManager
-from app.engine.tiebreaker import TieBreaker
 from app.games.registry import GameRegistry
 from app.games.router import CommandRouter
 from app.games.sdk import (
@@ -182,8 +181,6 @@ class SessionOrchestrator:
         self._game_ctx: _GameContextImpl | None = None
         self._team_manager: TeamManager | None = None
         self._lobby_game: type[GameModule] | None = None
-        self._tiebreaker: TieBreaker | None = None
-        self._last_game_result: GameResult | None = None
         self._results_summary: dict[str, Any] | None = None
         self._started_at: datetime = datetime.now(timezone.utc)
         self._had_tiebreaker: bool = False
@@ -270,27 +267,9 @@ class SessionOrchestrator:
                 self._finish_playing()
 
         elif self._phase == "TIEBREAKER":
-            if self._tiebreaker is not None:
-                finished = self._tiebreaker.tick(dt)
-                self._time_left = max(
-                    0.0,
-                    self._tiebreaker.get_public_state().get("time_left", 0.0),
-                )
-                if finished:
-                    resolved = self._tiebreaker.resolve()
-                    if (
-                        self._last_game_result is not None
-                        and self._last_game_result.scores_by_player
-                        and not resolved.scores_by_player
-                    ):
-                        resolved = resolved.model_copy(
-                            update={
-                                "scores_by_player": dict(
-                                    self._last_game_result.scores_by_player
-                                )
-                            }
-                        )
-                    self._enter_results(resolved)
+            self._time_left = max(0.0, self._time_left - dt)
+            if self._time_left <= 0.0 and self._active_game is not None:
+                await self._start_game(self._active_game.game_id, rematch=True)
 
         elif self._phase == "RESULTS":
             self._time_left = max(0.0, self._time_left - dt)
@@ -383,7 +362,7 @@ class SessionOrchestrator:
         self._safe_on_player_join(player)
         self._balance_fillers(self._players, live=True)
 
-    async def _start_game(self, game_id: str | None) -> None:
+    async def _start_game(self, game_id: str | None, *, rematch: bool = False) -> None:
         target_id = game_id if game_id is not None else self._registry.next_game_id()
         module = self._registry.create(target_id)
 
@@ -398,17 +377,17 @@ class SessionOrchestrator:
         finally:
             setup_ctx.close_all()
 
-        self._players = dict(self._lobby_players)
-        self._lobby_players.clear()
+        # A rematch starts a fresh module without consuming the rotation or reassigning teams.
+        if not rematch:
+            self._players = dict(self._lobby_players)
+            self._lobby_players.clear()
         self._active_action_keys.clear()
         self._player_scores.clear()
-        self._last_game_result = None
         self._results_summary = None
-        self._tiebreaker = None
-        self._had_tiebreaker = False
+        self._had_tiebreaker = rematch
 
         if module.mode == "team":
-            if self._lobby_game is not type(module) or self._team_manager is None:
+            if self._team_manager is None or (not rematch and self._lobby_game is not type(module)):
                 self._team_manager = TeamManager(
                     config=module.teams_config,
                     threshold=self._team_list_threshold,
@@ -422,7 +401,9 @@ class SessionOrchestrator:
                 player.team = None
 
         self._balance_fillers(self._players)
-        self._used_fillers = any(p.is_filler for p in self._players.values())
+        self._used_fillers = (rematch and self._used_fillers) or any(
+            p.is_filler for p in self._players.values()
+        )
         self._lobby_game = None
         self._active_game = module
         self._router = CommandRouter(module, clock=self._clock)
@@ -453,31 +434,32 @@ class SessionOrchestrator:
                 )
                 result = GameResult(is_tie=False)
 
-        self._last_game_result = result
-        self._player_scores.update(result.scores_by_player)
-
-        if result.is_tie and self._active_game and self._active_game.auto_tiebreaker:
-            self._enter_tiebreaker(result)
+        # A second draw stands. Neither an idle timeout nor an empty live prolongs a game.
+        if (
+            result.is_tie
+            and self._active_game
+            and self._active_game.auto_tiebreaker
+            and not self._had_tiebreaker
+            and not result.summary.get("inactive")
+            and len(self._players) > 1
+            and any(
+                key in self._active_action_keys and not p.is_bot
+                for key, p in self._players.items()
+            )
+        ):
+            self._player_scores.update(result.scores_by_player)
+            self.trigger_tiebreaker()
         else:
             self._enter_results(result)
 
-    def _enter_tiebreaker(self, result: GameResult | None = None) -> None:
-        mode = self._active_game.mode if self._active_game is not None else "team"
-        if mode == "team":
-            contenders = ["team_a", "team_b"]
-        elif result is not None and result.winner_player_keys:
-            contenders = list(result.winner_player_keys)
-        else:
-            contenders = list(self._players.keys())
-
-        self._phase = "TIEBREAKER"
-        self._had_tiebreaker = True
-        self._tiebreaker = TieBreaker(
-            mode=mode,
-            contenders=contenders,
-            duration_sec=self._tiebreaker_duration_sec,
-        )
-        self._time_left = self._tiebreaker_duration_sec
+    def finish_game(self) -> bool:
+        """Save the current result once, bypassing both replay and the results timer."""
+        if self._phase not in ("PLAYING", "TIEBREAKER") or self._active_game is None:
+            return False
+        result = self._active_game.get_results()
+        self._enter_results(result)
+        self._enter_intermission()
+        return True
 
     def _enter_results(self, result: GameResult) -> None:
         self._phase = "RESULTS"
@@ -493,11 +475,7 @@ class SessionOrchestrator:
         )
 
         game_id = self._active_game.game_id if self._active_game is not None else "unknown"
-        mode = (
-            self._active_game.mode
-            if self._active_game is not None
-            else (self._tiebreaker._mode if self._tiebreaker is not None else "team")
-        )
+        mode = self._active_game.mode if self._active_game is not None else "team"
 
         commit_summary = self._scoring.commit_match(
             game_id=game_id,
@@ -526,8 +504,6 @@ class SessionOrchestrator:
         self._game_ctx = None
         self._team_manager = None
         self._lobby_game = None
-        self._tiebreaker = None
-        self._last_game_result = None
         self._results_summary = None
         self._players.clear()
         self._active_action_keys.clear()
@@ -661,22 +637,6 @@ class SessionOrchestrator:
                 self._append_feed(event, is_command=True)
             return feedback
 
-        if self._phase == "TIEBREAKER":
-            if token != "hype":
-                self._append_feed(event, is_command=token == "ready")
-                return ActionFeedback(accepted=False, reason="unmatched")
-            if self._tiebreaker is None:
-                return ActionFeedback(accepted=False, reason="no_tiebreaker")
-            player = self._players.get(player_key)
-            if player is None:
-                return ActionFeedback(accepted=False, reason="not_in_match")
-            accepted = self._tiebreaker.register_action(player)
-            if accepted:
-                self._active_action_keys.add(player_key)
-                self._append_feed(event, is_command=True)
-                return ActionFeedback(accepted=True)
-            return ActionFeedback(accepted=False, reason="not_contender")
-
         self._append_feed(event, is_command=token == "ready")
         return None
 
@@ -762,7 +722,9 @@ class SessionOrchestrator:
                 "message": message,
                 "team": team,
                 "kind": kind,
-                "expires_at": self._clock() + _TOAST_TTL_SEC,
+                "expires_at": self._clock() + (
+                    max(8, len(message) / 12) if kind == "announcement" else _TOAST_TTL_SEC
+                ),
             }
         )
 
@@ -806,12 +768,14 @@ class SessionOrchestrator:
     def trigger_tiebreaker(self) -> bool:
         if self._phase != "PLAYING" or self._active_game is None:
             return False
-        self._enter_tiebreaker(self._last_game_result)
+        self._phase = "TIEBREAKER"
+        self._time_left = self._tiebreaker_duration_sec
         return True
 
     def announce(self, message: str) -> None:
         cleaned = message.strip()
         if cleaned:
+            self._toasts = [t for t in self._toasts if t["kind"] != "announcement"]
             self._add_toast(cleaned, team=None, kind="announcement")
 
     def register_web_player(
@@ -919,7 +883,7 @@ class SessionOrchestrator:
                 id=self._active_game.game_id,
                 name=self._active_game.display_name,
                 mode=self._active_game.mode,
-                commands=commands,
+                commands=commands if self._phase == "PLAYING" else [],
                 state=public_state,
             )
 
@@ -946,8 +910,8 @@ class SessionOrchestrator:
         )
 
         tiebreaker_info = (
-            self._tiebreaker.get_public_state()
-            if self._tiebreaker is not None and self._phase == "TIEBREAKER"
+            {"type": "rematch"}
+            if self._phase == "TIEBREAKER" or (self._phase == "PLAYING" and self._had_tiebreaker)
             else None
         )
 

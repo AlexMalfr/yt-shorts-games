@@ -83,7 +83,7 @@ L'objectif est de créer un **live stream interactif entièrement automatisé**,
 La plateforme orchestre une boucle infinie composée de phases fixes, indépendante des mini-jeux branchés :
 
 ```txt
-[RESULTS + INTERMISSION 5-10s] ──► [PLAYING ~2 min] ──► [TIEBREAKER? ~15s]
+[RESULTS + INTERMISSION 5-10s] ──► [PLAYING ~2 min] ──► [Revanche éventuelle]
          ▲                                                         │
          └─────────────────── Rotation jeu suivant ────────────────┘
 ```
@@ -101,10 +101,9 @@ La plateforme orchestre une boucle infinie composée de phases fixes, indépenda
    - Les joueurs ayant déjà rejoint la partie avec `ready` (ou le bouton *Prêt*) sont inscrits dès le départ ; tout nouveau message (que ce soit `ready` ou une commande de jeu) valide en cours de manche inscrit automatiquement le joueur (drop-in).
    - Le HUD affiche le timer, le rappel des commandes, les scores/équipes.
    - Selon les jeux, les actions des joueurs peuvent d’afficher à côté de leur PP à l’écran.
-3. **Tie-breaker (optionnel, \~15 s)**
-   - Déclenché uniquement si le mini-jeu se termine sur une égalité et demande un départage.
-   - Géré au niveau de la plateforme par un micro-défi universel rapide (ex. « Cri du chat » : l'équipe ou le joueur qui génère le plus de messages/votes sur 10 s, ou Pierre-Feuille-Ciseau majoritaire).
-   - Très dynamique et pressant genre un heartbeat rouge sur l’écran.
+3. **Revanche**
+   - En cas d’égalité, les mêmes équipes rejouent le même jeu à zéro après un compte à rebours de cinq secondes. Seul le résultat final compte au classement.
+   - Une deuxième égalité donne un nul. La rotation reprend aussi sans revanche en cas d’inactivité, de partie en solo ou d’absence d’action humaine.
 
 ---
 
@@ -155,7 +154,7 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 | **`/play`** | Joueurs web / mobile | **Miroir interactif temps réel** du carré de jeu synchronisé en WebSocket (\< 100 ms, sans flux vidéo lourd car rendu client) : le joueur peut utiliser des contrôles dynamiques du jeu actif (qui émettent les mêmes commandes que le chat), ou agir directement sur le plateau. L’interface propose un bouton `Ready`, un indicateur d'équipe et le score perso. Les avatars animés et les effectifs par équipe apparaissent au-dessus des commandes sur ordinateur et en dessous sur mobile. Le classement s’ouvre dans un nouvel onglet depuis les résultats. Le chat en lecture seule affiche les discussions et les arrivées des joueurs par défaut. « Tout » inclut aussi les commandes publiques. Le quiz montre les votes en direct et révèle la solution au bilan. Les votes du potager apparaissent au bilan du tour. Les crédits du jeu figurent sous le plateau. |
 | **`/leaderboard`** | Tous les spectateurs | Classement global et journalier (PP, pseudo, plateforme, points, victoires), recherche par pseudo, et historique des dernières jeux jouées. Les bots de simulation en sont toujours exclus. |
 | **`/profile/:id`** | Tous les spectateurs | Fiche joueur : PP, plateforme, rang global, points totaux, taux de victoire, historique des manches récentes et badges débloqués. |
-| **`/admin`** | Équipe / Opérateurs (protégé par token) | Panneau de pilotage : **connecter/changer à chaud** les lives externes (ID YouTube, handle TikTok) sans redémarrer le serveur, forcer le passage au jeu suivant / intermission, déclencher un tie-breaker, bannir/muter un joueur, régler le **minimum de participants** (8 par défaut, 0 pour désactiver) et tester la charge avec le simulateur de chat. Les bots automatiques cèdent leur place aux nouveaux joueurs tant que les inscriptions restent ouvertes. Les manches jouées avec eux sont non classées. |
+| **`/admin`** | Équipe / Opérateurs (protégé par token) | Panneau de pilotage : **connecter/changer à chaud** les lives externes (ID YouTube, handle TikTok) sans redémarrer le serveur, forcer le passage au jeu suivant / intermission, terminer avec les scores actuels, déclencher une revanche, diffuser une annonce multiligne, bannir/muter un joueur, régler le **minimum de participants** (8 par défaut, 0 pour désactiver) et tester la charge avec le simulateur de chat. Les bots automatiques cèdent leur place aux nouveaux joueurs tant que les inscriptions restent ouvertes. Les manches jouées avec eux sont non classées. |
 
 ### Aperçu du layout `/stream` (9:16 — 1080×1920)
 

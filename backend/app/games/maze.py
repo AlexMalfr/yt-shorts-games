@@ -60,7 +60,6 @@ class Maze(GameModule):
     shared = False
     mode = "team"
     allow_manual_team = False
-    auto_tiebreaker = False
     bot_choices = "HGBD"
     duration_sec = 60  # Minimum inactivity allowance, never a hard cap.
     teams_config = TeamsConfig(

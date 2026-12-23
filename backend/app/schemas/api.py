@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.chat.base import AdapterRuntimeStatus
 
@@ -95,7 +95,15 @@ class RotationUpdateRequest(BaseModel):
 
 
 class AnnounceRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=200, description="Annonce de six lignes maximum")
+
+    @field_validator("message")
+    @classmethod
+    def validate_announcement(cls, message: str) -> str:
+        text = message.replace("\r\n", "\n").replace("\r", "\n").strip()
+        if not text or text.count("\n") >= 6:
+            raise ValueError("Saisir une annonce de une à six lignes.")
+        return text
 
 
 class ChatSendRequest(BaseModel):
