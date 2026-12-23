@@ -79,6 +79,16 @@ Dans `/admin`, **Revanche** relance aussi le jeu à la demande. **Terminer la ma
 
 **Annonce sur le stream et /play** accepte 200 caractères sur six lignes maximum. Le message des organisateurs apparaît au-dessus du plateau sur `/play` et remplace temporairement l’invitation en bas de `/stream`. Le QR code renvoie vers [bimz.top](https://bimz.top). Son dégradé animé conserve un contraste supérieur à 7:1 sur fond bleu nuit avant compression. Le formulaire **Chat des plateformes uniquement** est indépendant.
 
+### Modération
+
+Dans `/admin`, chercher un joueur par pseudo ou identifiant, puis vérifier sa plateforme et sa photo. Le menu **Par identifiant plateforme** permet aussi de bloquer directement un identifiant.
+
+- **Mute** suspend les commandes et les messages reçus par BIMZ pendant 1, 5, 15 ou 30 minutes, 1 h ou 24 h. Le joueur reste classé. **Lever le mute** le réactive immédiatement.
+- **Bannir** bloque les mêmes actions et retire le joueur des trois classements. **Débannir** le réintègre avec ses points. Un ban remplace un éventuel mute.
+- **Réinitialiser les points** remet définitivement les trois totaux à zéro après confirmation. Les manches passées, leurs gains historiques et les victoires restent consultables. Seuls les nouveaux gains comptent ensuite.
+
+Les sanctions persistent au redémarrage. Elles s’appliquent dans BIMZ, sans modérer le chat natif des plateformes. Sur le Web, elles ciblent l’identité locale du navigateur. Une nouvelle session avec un nouvel identifiant est un autre joueur.
+
 ### Crédits du quiz
 
 [Questions](backend/app/games/questions.json) de Philippe Bresoux, [OpenQuizzDB](https://www.openquizzdb.org/), extraites du [miroir Zeuh](https://github.com/Zeuh/OpenQuizzDB/tree/a16819964d171e40e6652368fc562f3bd27d0c5b/data). Le champ `source` indique le numéro du fichier puis l’identifiant de la question. Sélection débutant, conversion du format, corrections typographiques et mélange des choix. La banque adaptée est redistribuée sous [CC BY-SA 4.0](backend/app/games/LICENSE-OpenQuizzDB.txt).
@@ -166,7 +176,7 @@ docker compose up -d --build
 ```
 
 - Si `frontend` a été recréé, redémarrer `streamer` (`docker compose restart streamer`) pour que Chromium charge le nouveau bundle `/stream`.
-- Après un redémarrage de `backend`, les adaptateurs de chat repartent à l’état `stopped` et doivent être réactivés dans `/admin`.
+- Après un redémarrage de `backend`, les adaptateurs de chat repartent à l’état `stopped` et doivent être réactivés dans `/admin`. Une fois [le direct public](https://www.youtube.com/@bimzdottop/live) lancé, saisir uniquement `@bimzdottop` dans **Handle** et cliquer sur **Connecter YouTube**. Pour cibler un direct précis, utiliser son **Video ID** ou son **Live Chat ID**. Le serveur privilégie le chat, puis la vidéo, puis la chaîne.
 - Conserver `STREAM_CREDENTIAL_KEY` avec les sauvegardes du volume `backend_data` pour pouvoir déchiffrer les clés RTMP.
 
 ## Documentation et tests

@@ -183,7 +183,7 @@ export function ProfilePage() {
             <span className={styles['platformPill']}>
               {formatPlatformLabel(profile.platform)}
             </span>
-            <span className={styles['rankPill']}>Rang #{profile.rank}</span>
+            {profile.rank !== null && <span className={styles['rankPill']}>Rang #{profile.rank}</span>}
             {profile.is_banned ? (
               <span className={styles['bannedPill']}>
                 <Prohibit size={14} weight="bold" aria-hidden="true" />
@@ -208,7 +208,7 @@ export function ProfilePage() {
         <div className={styles['statCard']}>
           <span className={styles['statLabel']}>Classement</span>
           <span className={[styles['statValue'], styles['statScore']].join(' ')}>
-            #{profile.rank}
+            {profile.rank === null ? 'Hors classement' : `#${profile.rank}`}
           </span>
         </div>
         <div className={styles['statCard']}>

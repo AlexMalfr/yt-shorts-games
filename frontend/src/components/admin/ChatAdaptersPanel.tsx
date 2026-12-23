@@ -188,6 +188,10 @@ export function ChatAdaptersPanel({
           <span className={badgeClassForState(ytState)}>{STATE_LABELS[ytState]}</span>
         </div>
         {ytStatus?.detail && <p className={styles['muted']}>{ytStatus.detail}</p>}
+        <p className={styles['muted']}>
+          Un seul champ suffit. Pour le direct public en cours, utilise le handle seul.
+          Priorité au Live Chat ID, puis au Video ID.
+        </p>
         {ytStatus?.error && <p className={styles['error']}>{ytStatus.error}</p>}
         <div className={styles['row']}>
           <label className={styles['field']}>
@@ -222,7 +226,7 @@ export function ChatAdaptersPanel({
               value={ytHandle}
               onChange={(event) => setYtHandle(event.target.value)}
               maxLength={128}
-              placeholder="@machaine"
+              placeholder="@bimzdottop"
               disabled={busyPlatform === 'youtube'}
             />
           </label>

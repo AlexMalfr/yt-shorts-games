@@ -180,10 +180,7 @@ export function fetchAdminStatus(
   return adminRequest<AdminStatusResponse>('/api/admin/status', token, { signal })
 }
 
-export function postNextGame(
-  token: string,
-  gameId?: string | null,
-): Promise<NextGameResponse> {
+export function postNextGame(token: string, gameId?: string | null): Promise<NextGameResponse> {
   const body = gameId ? { game_id: gameId } : {}
   return adminRequest<NextGameResponse>('/api/admin/next-game', token, {
     method: 'POST',
@@ -267,14 +264,44 @@ export function putBan(
   )
 }
 
-export function deleteBan(
-  token: string,
-  platform: string,
-  platformUserId: string,
-): Promise<void> {
+export function deleteBan(token: string, platform: string, platformUserId: string): Promise<void> {
   return adminRequest<void>(
     `/api/admin/bans/${encodeURIComponent(platform)}/${encodeURIComponent(platformUserId)}`,
     token,
     { method: 'DELETE' },
   )
+}
+
+export interface MuteEntry extends BanEntry {
+  expires_at: string
+}
+
+export interface ModerationPlayer extends BanEntry {
+  id: number | null
+  avatar_seed: string | null
+  avatar_url: string | null
+  total_points: number
+}
+
+export function searchPlayers(token: string, query: string, signal: AbortSignal) {
+  return adminRequest<ModerationPlayer[]>(
+    `/api/admin/players?q=${encodeURIComponent(query)}`,
+    token,
+    { signal },
+  )
+}
+
+export function fetchMutes(token: string, signal: AbortSignal) {
+  return adminRequest<MuteEntry[]>('/api/admin/mutes', token, { signal })
+}
+
+export function setMute(token: string, player: BanEntry, minutes: number | null) {
+  const path = `/api/admin/mutes/${encodeURIComponent(player.platform)}/${encodeURIComponent(player.platform_user_id)}`
+  return minutes === null
+    ? adminRequest<void>(path, token, { method: 'DELETE' })
+    : adminRequest<MuteEntry>(path, token, { method: 'PUT', body: { minutes } })
+}
+
+export function resetPoints(token: string, id: number) {
+  return adminRequest<void>(`/api/admin/players/${id}/reset-points`, token, { method: 'POST' })
 }

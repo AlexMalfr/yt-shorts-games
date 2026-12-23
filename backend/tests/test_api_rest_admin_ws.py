@@ -514,3 +514,105 @@ def test_web_portrait_follows_player_across_games_and_leaderboards(api_db):
                 assert row["avatar_seed"] == seed
             profile = client.get(f"/api/players/{row['id']}").json()
             assert profile["avatar_seed"] == seed
+
+
+def test_ban_hides_all_ranks_and_unban_restores_scores(api_db):
+    ids = _seed_leaderboard_data(api_db)
+    alice = "/api/players/" + str(ids["alice_id"])
+    bob = "/api/players/" + str(ids["bob_id"])
+    path = "/api/admin/bans/youtube/yt-alice"
+    with TestClient(main.app) as c:
+        assert c.put(path, headers=AUTH).is_success
+        assert c.get(bob).json()["rank"] == 1
+        profile = c.get(alice).json()
+        assert profile["rank"] is None and profile["is_banned"]
+        assert "top_10" not in [b["id"] for b in profile["badges"]]
+        for period in ("all", "weekly", "daily"):
+            data = c.get("/api/leaderboard", params={"period": period}).json()
+            assert data["total"] == 1 and data["items"][0]["username"] == "Bobby"
+            assert c.get("/api/leaderboard", params={"period": period, "q": "Ali"}).json()["total"] == 0
+        assert c.get("/api/admin/players?q=ali", headers=AUTH).json()[0]["id"] == ids["alice_id"]
+    with TestClient(main.app) as c:
+        assert main.app.state.hub.restriction("youtube", "yt-alice") == "banned"
+        assert c.delete(path, headers=AUTH).status_code == 204
+        assert c.get(alice).json()["rank"] == 1
+        assert c.get(alice).json()["total_points"] == 250
+        assert c.get(bob).json()["rank"] == 2
+
+
+def test_mute_and_ban_web_actions_and_expiration(api_db, monkeypatch):
+    from app.chat import hub
+
+    mute = "/api/admin/mutes/web/one"
+    ban = "/api/admin/bans/web/one"
+
+    def feedback(ws, message):
+        ws.send_json(message)
+        for _ in range(20):
+            reply = ws.receive_json()
+            if reply["type"] == "action_feedback":
+                return reply
+        pytest.fail("No feedback")
+
+    with TestClient(main.app) as c:
+        for path in ["/api/admin/mutes", "/api/admin/players?q=abc"]:
+            assert c.get(path).status_code == 401
+        for minutes in [0, -1, 1441, 1.5]:
+            assert c.put(mute, json={"minutes": minutes}, headers=AUTH).status_code == 422
+        assert c.put(mute, json={"minutes": 5}, headers=AUTH).is_success
+        assert len(c.get("/api/admin/mutes", headers=AUTH).json()) == 1
+    with TestClient(main.app) as c, c.websocket_connect("/ws/play") as ws:
+        ws.send_json({"type": "hello", "session_id": "one", "username": "Mila"})
+        assert main.app.state.hub.restriction("youtube", "one") is None
+        assert feedback(ws, {"type": "ready"})["reason"] == "muted"
+        assert feedback(ws, {"type": "chat", "text": "D"})["reason"] == "muted"
+
+        class Later(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.now(tz) + timedelta(minutes=6)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(hub, "datetime", Later)
+            patch.setattr("app.api.admin.datetime", Later)
+            assert c.get("/api/admin/mutes", headers=AUTH).json() == []
+            assert feedback(ws, {"type": "ready"})["accepted"]
+        assert c.get("/api/admin/players?q=Mila", headers=AUTH).json()[0]["platform_user_id"] == "one"
+        assert c.put(mute, json={"minutes": 1}, headers=AUTH).is_success
+        assert c.delete(mute, headers=AUTH).status_code == 204
+        assert main.app.state.hub.restriction("web", "one") is None
+        assert c.put(mute, json={"minutes": 1}, headers=AUTH).is_success
+        assert c.put(ban, headers=AUTH).is_success
+        assert c.get("/api/admin/mutes", headers=AUTH).json() == []
+        assert c.put(mute, json={"minutes": 1}, headers=AUTH).status_code == 409
+        assert feedback(ws, {"type": "ready"})["reason"] == "banned"
+    with TestClient(main.app) as c:
+        assert main.app.state.hub.restriction("web", "one") == "banned"
+        assert c.delete(ban, headers=AUTH).status_code == 204
+        assert main.app.state.hub.restriction("web", "one") is None
+
+
+def test_mute_keeps_rank_and_reset_preserves_history(api_db):
+    ids = _seed_leaderboard_data(api_db)
+    key = ids["alice_id"]
+    reset = f"/api/admin/players/{key}/reset-points"
+    with TestClient(main.app) as c:
+        mute = "/api/admin/mutes/youtube/yt-alice"
+        assert c.put(mute, headers=AUTH, json={"minutes": 10}).is_success
+        assert c.get("/api/leaderboard").json()["items"][0]["total_points"] == 250
+        assert c.get("/api/admin/mutes", headers=AUTH).json()[0]["username"] == "Alice"
+        assert c.post(reset).status_code == 401
+        assert c.post(reset, headers=AUTH).status_code == 204
+        for period in ["all", "weekly", "daily"]:
+            rows = c.get("/api/leaderboard", params={"period": period, "q": "Alice"}).json()["items"]
+            assert rows[0]["total_points"] == 0
+        profile = c.get(f"/api/players/{key}").json()
+        assert profile["games_won"] == 5
+        assert profile["recent_matches"][0]["points_awarded"] == 60
+        with api_db.begin() as db:
+            match = Match(game_id="quiz", mode="team", winner_label="team_a")
+            db.add(match)
+            db.flush()
+            db.add(MatchParticipant(match_id=match.id, player_id=key, points_awarded=10))
+            db.get(Player, key).total_points += 10
+        assert c.get("/api/leaderboard?period=daily&q=Alice").json()["items"][0]["total_points"] == 10

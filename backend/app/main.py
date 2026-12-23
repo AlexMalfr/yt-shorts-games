@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app import models  # noqa: F401  (registers models on Base.metadata)
 from app.api import router
@@ -14,7 +15,7 @@ from app.engine.broadcaster import Broadcaster
 from app.engine.orchestrator import SessionOrchestrator
 from app.engine.scoring import ScoringService
 from app.games import default_registry, discover_builtin_games
-from app.models import Player
+from app.models import ChatRestriction, Player
 from app.stream_admin import router as stream_admin_router, seed_stream_destinations
 from app.stream_admin import worker_router
 
@@ -24,6 +25,10 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     with SessionLocal.begin() as db:
         seed_stream_destinations(db)
+        db.execute(delete(ChatRestriction).where(ChatRestriction.expires_at <= datetime.now(timezone.utc)))
+        restrictions = db.execute(select(
+            ChatRestriction.platform, ChatRestriction.platform_user_id, ChatRestriction.expires_at
+        )).all()
         banned_rows = db.execute(
             select(Player.platform, Player.platform_user_id).where(Player.is_banned.is_(True))
         ).all()
@@ -38,6 +43,13 @@ async def lifespan(app: FastAPI):
     hub.register_adapter("youtube", YouTubeChatAdapter())
     hub.register_adapter("tiktok", TikTokChatAdapter())
     hub.load_bans([(row[0], row[1]) for row in banned_rows])
+
+    for platform, uid, until in restrictions:
+        if until is None:
+            hub.set_banned(platform, uid, True)
+        else:
+            # SQLite returns naive values for UTC timestamps.
+            hub.set_mute(platform, uid, until.replace(tzinfo=timezone.utc))
 
     broadcaster = Broadcaster()
     scoring = ScoringService(session_factory=SessionLocal)

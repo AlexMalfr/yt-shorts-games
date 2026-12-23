@@ -887,7 +887,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Bannir un utilisateur",
+        "summary": "Bloquer les commandes et masquer le joueur des classements",
         "operationId": "ban_player_api_admin_bans__platform___platform_user_id__put",
         "security": [
           {
@@ -900,9 +900,13 @@
             "in": "path",
             "required": true,
             "schema": {
+              "enum": [
+                "web",
+                "youtube",
+                "tiktok",
+                "twitch"
+              ],
               "type": "string",
-              "minLength": 1,
-              "maxLength": 20,
               "title": "Platform"
             }
           },
@@ -978,9 +982,13 @@
             "in": "path",
             "required": true,
             "schema": {
+              "enum": [
+                "web",
+                "youtube",
+                "tiktok",
+                "twitch"
+              ],
               "type": "string",
-              "minLength": 1,
-              "maxLength": 20,
               "title": "Platform"
             }
           },
@@ -993,6 +1001,358 @@
               "minLength": 1,
               "maxLength": 128,
               "title": "Platform User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/players": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Chercher un joueur par pseudo ou identifiant, même en jeu",
+        "operationId": "search_players_api_admin_players_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModerationPlayerOut"
+                  },
+                  "title": "Response Search Players Api Admin Players Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/mutes": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lister les mutes en cours",
+        "operationId": "list_mutes_api_admin_mutes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MuteEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Mutes Api Admin Mutes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/mutes/{platform}/{platform_user_id}": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Suspendre les commandes pendant 1 à 1440 minutes",
+        "operationId": "mute_player_api_admin_mutes__platform___platform_user_id__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "web",
+                "youtube",
+                "tiktok",
+                "twitch"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "platform_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Platform User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuteEntryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lever un mute",
+        "operationId": "unmute_player_api_admin_mutes__platform___platform_user_id__delete",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "web",
+                "youtube",
+                "tiktok",
+                "twitch"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "platform_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Platform User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/players/{player_id}/reset-points": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Remettre à zéro les points sans effacer les manches",
+        "operationId": "reset_points_api_admin_players__player_id__reset_points_post",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Player Id"
             }
           }
         ],
@@ -1881,6 +2241,126 @@
         ],
         "title": "MatchSummaryOut"
       },
+      "ModerationPlayerOut": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "platform_user_id": {
+            "type": "string",
+            "title": "Platform User Id"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "total_points": {
+            "type": "integer",
+            "title": "Total Points"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "avatar_seed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Seed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_user_id",
+          "id",
+          "total_points",
+          "avatar_url",
+          "avatar_seed"
+        ],
+        "title": "ModerationPlayerOut"
+      },
+      "MuteEntryOut": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "platform_user_id": {
+            "type": "string",
+            "title": "Platform User Id"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_user_id",
+          "expires_at"
+        ],
+        "title": "MuteEntryOut"
+      },
+      "MuteRequest": {
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes"
+        ],
+        "title": "MuteRequest"
+      },
       "NextGameOut": {
         "properties": {
           "ok": {
@@ -1994,7 +2474,14 @@
             "title": "Last Seen At"
           },
           "rank": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Rank"
           },
           "badges": {

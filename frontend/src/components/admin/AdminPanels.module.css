@@ -323,3 +323,40 @@ textarea.input {
 .simulation[open] > * + * {
   margin-top: 1rem;
 }
+
+.moderationRow {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.65rem 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.playerInfo {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.playerInfo > div {
+  min-width: 0;
+}
+
+.moderationDialog {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 1.5rem;
+  margin: auto;
+  max-width: min(28rem, 92vw);
+  overflow-wrap: anywhere;
+}
+
+.moderationDialog p {
+  margin: 1rem 0;
+}
+
+.moderationDialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}

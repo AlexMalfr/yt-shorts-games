@@ -61,6 +61,23 @@ class PlayerPortrait(Base):
     seed: Mapped[str] = mapped_column(String(64))
 
 
+class ChatRestriction(Base):
+    """Timed mute, or a ban applied before the first match creates a player."""
+
+    __tablename__ = "chat_restrictions"
+    platform: Mapped[str] = mapped_column(String(20), primary_key=True)
+    platform_user_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PointReset(Base):
+    """Exclude old awards from period totals without rewriting match history."""
+
+    __tablename__ = "point_resets"
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    through_match_id: Mapped[int] = mapped_column(Integer)
+
+
 class Match(Base):
     """One completed mini-game round."""
 

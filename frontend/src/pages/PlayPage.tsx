@@ -66,6 +66,14 @@ function getPhaseClass(phase: Phase): string {
   }
 }
 
+const feedbackMessages: Record<string, string> = {
+  rate_limited: 'Un instant…',
+  vote_closed: 'Vote terminé',
+  already_voted: 'Déjà voté',
+  muted: 'Commandes temporairement suspendues',
+  banned: 'Tu es banni de BIMZ',
+}
+
 export function PlayPage() {
   const { identity, updateIdentity } = usePlayerIdentity();
   const {
@@ -280,13 +288,7 @@ export function PlayPage() {
 
           {lastFeedback && !lastFeedback.accepted && (
             <p className={styles['error']} role="alert">
-              {lastFeedback.reason === 'rate_limited'
-                ? 'Un instant…'
-                : lastFeedback.reason === 'vote_closed'
-                  ? 'Vote terminé'
-                  : lastFeedback.reason === 'already_voted'
-                    ? 'Déjà voté'
-                    : 'Action refusée'}
+              {feedbackMessages[lastFeedback.reason ?? ''] ?? 'Action refusée'}
             </p>
           )}
           <LiveChat feed={state?.recent_feed ?? []} />

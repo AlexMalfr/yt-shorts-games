@@ -290,7 +290,8 @@ class SessionOrchestrator:
                 event = self._hub.queue.get_nowait()
             except asyncio.QueueEmpty:
                 break
-            self.process_event(event)
+            if not self._hub.restriction(event.platform, event.platform_user_id):
+                self.process_event(event)
 
     def _sync_lobby(self) -> None:
         """Assign ready players before the countdown ends without consuming the queue."""
@@ -481,7 +482,10 @@ class SessionOrchestrator:
             game_id=game_id,
             mode=mode,
             result=result,
-            players=self._players,
+            players={
+                key: p for key, p in self._players.items()
+                if self._hub.restriction(p.platform, p.platform_user_id) != "banned"
+            },
             active_action_keys=self._active_action_keys,
             started_at=self._started_at,
             ended_at=datetime.now(timezone.utc),
@@ -777,6 +781,12 @@ class SessionOrchestrator:
         if cleaned:
             self._toasts = [t for t in self._toasts if t["kind"] != "announcement"]
             self._add_toast(cleaned, team=None, kind="announcement")
+
+    def moderation_roster(self) -> list[ActivePlayer]:
+        return [p for p in (*self._players.values(), *self._lobby_players.values()) if not p.is_bot]
+
+    def reset_global_score(self, platform: str, uid: str) -> None:
+        self._global_scores[f"{platform}:{uid}"] = 0
 
     def register_web_player(
         self, session_id: str, username: str, avatar_seed: str

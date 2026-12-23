@@ -51,7 +51,7 @@ export interface PlayerProfile {
   is_banned: boolean
   created_at: string
   last_seen_at: string
-  rank: number
+  rank: number | null
   badges: PlayerBadge[]
   recent_matches: PlayerRecentMatch[]
 }

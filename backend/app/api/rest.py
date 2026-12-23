@@ -8,7 +8,7 @@ from sqlalchemy import case, func, select, text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Match, MatchParticipant, Player
+from app.models import Match, MatchParticipant, Player, PointReset
 from app.schemas.api import (
     BadgeOut,
     HealthResponse,
@@ -24,7 +24,7 @@ Database = Annotated[Session, Depends(get_db)]
 
 
 def _compute_badges(
-    player: Player, rank: int, recent_participants: list[tuple[MatchParticipant, Match]]
+    player: Player, rank: int | None, recent_participants: list[tuple[MatchParticipant, Match]]
 ) -> list[BadgeOut]:
     badges: list[BadgeOut] = []
     if player.games_won >= 1:
@@ -43,7 +43,7 @@ def _compute_badges(
                 description="Participer à au moins 10 manches.",
             )
         )
-    if rank <= 10 and player.total_points > 0:
+    if rank is not None and rank <= 10 and player.total_points > 0:
         badges.append(
             BadgeOut(
                 id="top_10",
@@ -124,7 +124,7 @@ def get_leaderboard(
     search = q.strip()
 
     if period == "all":
-        base_filter = [Player.platform != "bot"]
+        base_filter = [Player.platform != "bot", Player.is_banned.is_(False)]
         if search:
             base_filter.append(Player.username.ilike(f"%{search}%"))
 
@@ -157,7 +157,11 @@ def get_leaderboard(
     days = 1 if period == "daily" else 7
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
 
-    pts_sum = func.coalesce(func.sum(MatchParticipant.points_awarded), 0).label("period_points")
+    awarded = case(
+        (MatchParticipant.match_id <= PointReset.through_match_id, 0),
+        else_=MatchParticipant.points_awarded,
+    )
+    pts_sum = func.coalesce(func.sum(awarded), 0).label("period_points")
     played_cnt = func.count(MatchParticipant.id).label("period_played")
     won_sum = func.coalesce(
         func.sum(case((MatchParticipant.is_winner.is_(True), 1), else_=0)), 0
@@ -165,6 +169,7 @@ def get_leaderboard(
 
     filters = [
         Player.platform != "bot",
+        Player.is_banned.is_(False),
         Match.unranked.is_(False),
         Match.ended_at >= cutoff,
     ]
@@ -180,6 +185,7 @@ def get_leaderboard(
         )
         .join(MatchParticipant, MatchParticipant.player_id == Player.id)
         .join(Match, Match.id == MatchParticipant.match_id)
+        .outerjoin(PointReset, PointReset.player_id == Player.id)
         .where(*filters)
         .group_by(Player.id)
         .subquery()
@@ -251,16 +257,20 @@ def get_player_profile(player_id: int, db: Database) -> PlayerProfileResponse:
     if player is None or player.platform == "bot":
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
 
-    higher_count = (
-        db.scalar(
+    rank = None
+    if not player.is_banned:
+        # Use the same tie breakers as the all-time leaderboard.
+        tied = Player.total_points == player.total_points
+        higher_count = db.scalar(
             select(func.count(Player.id)).where(
                 Player.platform != "bot",
-                Player.total_points > player.total_points,
+                Player.is_banned.is_(False),
+                (Player.total_points > player.total_points)
+                | (tied & (Player.games_won > player.games_won))
+                | (tied & (Player.games_won == player.games_won) & (Player.id < player.id)),
             )
-        )
-        or 0
-    )
-    rank = int(higher_count) + 1
+        ) or 0
+        rank = int(higher_count) + 1
 
     recent_rows = db.execute(
         select(MatchParticipant, Match)

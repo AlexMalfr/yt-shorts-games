@@ -67,7 +67,7 @@ class PlayerProfileResponse(BaseModel):
     is_banned: bool
     created_at: datetime
     last_seen_at: datetime
-    rank: int
+    rank: int | None
     badges: list[BadgeOut] = Field(default_factory=list)
     recent_matches: list[PlayerRecentMatch] = Field(default_factory=list)
 
@@ -149,6 +149,21 @@ class BanEntryOut(BaseModel):
     platform: str
     platform_user_id: str
     username: str | None = None
+
+
+class MuteRequest(BaseModel):
+    minutes: int = Field(ge=1, le=1440, strict=True)
+
+
+class MuteEntryOut(BanEntryOut):
+    expires_at: datetime
+
+
+class ModerationPlayerOut(BanEntryOut):
+    id: int | None
+    total_points: int
+    avatar_url: str | None
+    avatar_seed: str | None
 
 
 class AdminApiError(BaseModel):

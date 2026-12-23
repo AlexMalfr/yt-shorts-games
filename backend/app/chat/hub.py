@@ -58,6 +58,7 @@ class ChatIngestionHub:
 
         self._dedup_cache: OrderedDict[str, None] = OrderedDict()
         self._last_seen: dict[tuple[Platform, str], float] = {}
+        self._muted_until: dict[tuple[str, str], datetime] = {}
         self._banned: set[tuple[Platform, str]] = set()
 
         self._adapters: dict[Platform, ChatAdapter] = {}
@@ -83,8 +84,9 @@ class ChatIngestionHub:
             return False, "empty"
 
         user_key = (event.platform, event.platform_user_id)
-        if user_key in self._banned:
-            return False, "banned"
+        restriction = self.restriction(*user_key)
+        if restriction:
+            return False, restriction
 
         if contains_forbidden_word(clean_text, self._forbidden_pattern):
             return False, "forbidden_content"
@@ -112,6 +114,27 @@ class ChatIngestionHub:
         if enqueue:
             self.queue.put_nowait(sanitized_event)
         return True, None
+
+    def restriction(self, platform: str, uid: str) -> str | None:
+        key = (platform, uid)
+        if key in self._banned:
+            return "banned"
+        until = self._muted_until.get(key)
+        if until is not None:
+            if until > datetime.now(timezone.utc):
+                return "muted"
+            self._muted_until.pop(key, None)
+        return None
+
+    def set_mute(self, platform: str, uid: str, until: datetime | None) -> None:
+        if until is None:
+            self._muted_until.pop((platform, uid), None)
+        else:
+            self._muted_until[(platform, uid)] = until
+
+    @property
+    def banned_users(self) -> frozenset[tuple[Platform, str]]:
+        return frozenset(self._banned)
 
     def set_banned(self, platform: Platform, platform_user_id: str, banned: bool) -> None:
         """Ban or unban a platform user."""

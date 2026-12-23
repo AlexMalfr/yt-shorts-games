@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Path, Request, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query, Request, Response
 from fastapi.routing import APIRoute
-from sqlalchemy import select
+from sqlalchemy import and_, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.chat.base import AdapterRuntimeStatus
 from app.config import settings
 from app.database import get_db
-from app.models import Player
+from app.models import ChatRestriction, Match, Player, PointReset
 from app.schemas.api import (
     AdapterConfigRequest,
     AdminApiError,
@@ -23,6 +24,9 @@ from app.schemas.api import (
     ChatSendOut,
     ChatSendPlatformResult,
     ChatSendRequest,
+    ModerationPlayerOut,
+    MuteEntryOut,
+    MuteRequest,
     NextGameOut,
     NextGameRequest,
     RotationOut,
@@ -58,25 +62,38 @@ router = APIRouter(
 Database = Annotated[Session, Depends(get_db)]
 
 
+ModeratedPlatform = Literal["web", "youtube", "tiktok", "twitch"]
+PlatformId = Annotated[str, Path(min_length=1, max_length=128)]
+
+
+def _player(db: Session, platform: str, uid: str) -> Player | None:
+    return db.scalar(
+        select(Player).where(Player.platform == platform, Player.platform_user_id == uid)
+    )
+
+
 def _set_player_ban(
     request: Request,
     db: Session,
-    platform: str,
+    platform: ModeratedPlatform,
     platform_user_id: str,
     banned: bool,
 ) -> None:
-    hub = request.app.state.hub
-    hub.set_banned(platform, platform_user_id, banned)
-
-    player = db.scalar(
-        select(Player).where(
-            Player.platform == platform,
-            Player.platform_user_id == platform_user_id,
-        )
-    )
+    key = (platform, platform_user_id)
+    player = _player(db, *key)
+    restriction = db.get(ChatRestriction, key)
     if player is not None:
         player.is_banned = banned
-        db.commit()
+    # A ban supersedes a mute. A subsequent unban must not resurrect it.
+    if player is None and banned:
+        db.merge(ChatRestriction(platform=platform, platform_user_id=platform_user_id, expires_at=None))
+    elif restriction and (banned or restriction.expires_at is None):
+        db.delete(restriction)
+    db.commit()
+    hub = request.app.state.hub
+    if banned:
+        hub.set_mute(*key, None)
+    hub.set_banned(*key, banned)
 
 
 @router.get("/status", response_model=AdminStatusOut, summary="Lire l’état global de la plateforme")
@@ -242,7 +259,7 @@ async def configure_simulator(
 
 
 @router.get("/bans", response_model=list[BanEntryOut], summary="Lister les utilisateurs bannis")
-def list_bans(request: Request, db: Database) -> list[BanEntryOut]:
+async def list_bans(request: Request, db: Database) -> list[BanEntryOut]:
     hub = request.app.state.hub
     db_banned = db.scalars(select(Player).where(Player.is_banned.is_(True))).all()
     entries: dict[tuple[str, str], BanEntryOut] = {
@@ -253,7 +270,7 @@ def list_bans(request: Request, db: Database) -> list[BanEntryOut]:
         )
         for p in db_banned
     }
-    for platform, uid in hub._banned:
+    for platform, uid in hub.banned_users:
         if (platform, uid) not in entries:
             entries[(platform, uid)] = BanEntryOut(
                 platform=platform,
@@ -266,13 +283,13 @@ def list_bans(request: Request, db: Database) -> list[BanEntryOut]:
 @router.put(
     "/bans/{platform}/{platform_user_id}",
     response_model=BanStatusOut,
-    summary="Bannir un utilisateur",
+    summary="Bloquer les commandes et masquer le joueur des classements",
 )
-def ban_player(
+async def ban_player(
     request: Request,
     db: Database,
-    platform: Annotated[str, Path(min_length=1, max_length=20)],
-    platform_user_id: Annotated[str, Path(min_length=1, max_length=128)],
+    platform: ModeratedPlatform,
+    platform_user_id: PlatformId,
 ) -> BanStatusOut:
     _set_player_ban(request, db, platform, platform_user_id, True)
     return BanStatusOut(
@@ -287,11 +304,114 @@ def ban_player(
     status_code=204,
     summary="Débannir un utilisateur",
 )
-def unban_player(
+async def unban_player(
     request: Request,
     db: Database,
-    platform: Annotated[str, Path(min_length=1, max_length=20)],
-    platform_user_id: Annotated[str, Path(min_length=1, max_length=128)],
+    platform: ModeratedPlatform,
+    platform_user_id: PlatformId,
 ) -> Response:
     _set_player_ban(request, db, platform, platform_user_id, False)
+    return Response(status_code=204)
+
+
+@router.get("/players", summary="Chercher un joueur par pseudo ou identifiant, même en jeu")
+async def search_players(
+    request: Request, db: Database, q: Annotated[str, Query(min_length=1, max_length=128)]
+) -> list[ModerationPlayerOut]:
+    term = q.strip()
+    if not term:
+        return []
+    players = db.scalars(
+        select(Player)
+        .where(
+            Player.platform != "bot",
+            Player.username.icontains(term, autoescape=True) | (Player.platform_user_id == term),
+        )
+        .order_by((Player.platform_user_id == term).desc(), Player.last_seen_at.desc(), Player.id)
+        .limit(30)
+    )
+    results = {
+        (p.platform, p.platform_user_id): ModerationPlayerOut(
+            id=p.id, username=p.username, platform=p.platform, platform_user_id=p.platform_user_id,
+            avatar_url=p.avatar_url, avatar_seed=p.avatar_seed, total_points=p.total_points,
+        )
+        for p in players
+    }
+    for live in request.app.state.orchestrator.moderation_roster():
+        key = (live.platform, live.platform_user_id)
+        if term.casefold() not in live.username.casefold() and term != live.platform_user_id:
+            continue
+        row = results.get(key)
+        results[key] = ModerationPlayerOut(
+            id=row.id if row else None, username=live.username, platform=live.platform,
+            platform_user_id=live.platform_user_id, avatar_url=live.avatar_url,
+            avatar_seed=live.avatar_seed, total_points=row.total_points if row else 0,
+        )
+    return list(results.values())
+
+
+@router.get("/mutes", summary="Lister les mutes en cours")
+def list_mutes(db: Database) -> list[MuteEntryOut]:
+    rows = db.execute(
+        select(ChatRestriction, Player.username)
+        .outerjoin(Player, and_(
+            ChatRestriction.platform == Player.platform,
+            ChatRestriction.platform_user_id == Player.platform_user_id,
+        ))
+        .where(ChatRestriction.expires_at > datetime.now(timezone.utc))
+        .order_by(ChatRestriction.expires_at)
+    )
+    return [
+        MuteEntryOut(
+            platform=r.platform, platform_user_id=r.platform_user_id,
+            username=name, expires_at=r.expires_at.replace(tzinfo=timezone.utc),
+        )
+        for r, name in rows
+    ]
+
+
+@router.put("/mutes/{platform}/{platform_user_id}", summary="Suspendre les commandes pendant 1 à 1440 minutes")
+async def mute_player(
+    request: Request, db: Database, platform: ModeratedPlatform, platform_user_id: PlatformId,
+    body: MuteRequest,
+) -> MuteEntryOut:
+    hub = request.app.state.hub
+    if hub.restriction(platform, platform_user_id) == "banned":
+        raise HTTPException(409, "Ce joueur est déjà banni.")
+    now = datetime.now(timezone.utc)
+    until = now + timedelta(minutes=body.minutes)
+    player = _player(db, platform, platform_user_id)
+    name = player.username if player else None
+    db.execute(delete(ChatRestriction).where(ChatRestriction.expires_at <= now))
+    db.merge(ChatRestriction(platform=platform, platform_user_id=platform_user_id, expires_at=until))
+    db.commit()
+    hub.set_mute(platform, platform_user_id, until)
+    return MuteEntryOut(
+        platform=platform, platform_user_id=platform_user_id, username=name, expires_at=until,
+    )
+
+
+@router.delete("/mutes/{platform}/{platform_user_id}", status_code=204, summary="Lever un mute")
+async def unmute_player(
+    request: Request, db: Database, platform: ModeratedPlatform, platform_user_id: PlatformId,
+) -> Response:
+    row = db.get(ChatRestriction, (platform, platform_user_id))
+    if row and row.expires_at is not None:
+        db.delete(row)
+        db.commit()
+    request.app.state.hub.set_mute(platform, platform_user_id, None)
+    return Response(status_code=204)
+
+
+@router.post("/players/{player_id}/reset-points", status_code=204, summary="Remettre à zéro les points sans effacer les manches")
+async def reset_points(player_id: int, request: Request, db: Database) -> Response:
+    player = db.get(Player, player_id)
+    if player is None or player.platform == "bot":
+        raise HTTPException(404, "Joueur introuvable.")
+    key = (player.platform, player.platform_user_id)
+    last_match = db.scalar(select(func.max(Match.id))) or 0
+    db.merge(PointReset(player_id=player_id, through_match_id=last_match))
+    player.total_points = 0
+    db.commit()
+    request.app.state.orchestrator.reset_global_score(*key)
     return Response(status_code=204)
