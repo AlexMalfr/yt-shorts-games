@@ -89,20 +89,58 @@ Les [instructions du service de diffusion](streamer/README.md) expliquent commen
 
 ## Déploiement production (Docker Compose)
 
-Le [`docker-compose.yml`](docker-compose.yml) lance les trois services (`backend`, `frontend`, `streamer`) et expose un unique port HTTP (par défaut `127.0.0.1:8080`) destiné à être placé derrière un reverse proxy Traefik qui gère le TLS (HTTPS/WSS).
+Le [`docker-compose.yml`](docker-compose.yml) lance les trois services (`backend`, `frontend`, `streamer`) et expose un unique port HTTP (par défaut `127.0.0.1:8080`) destiné à être placé derrière un reverse proxy qui gère le TLS (HTTPS/WSS).
 
-1. Copier [`.env.example`](.env.example) vers `.env` et renseigner `PUBLIC_BASE_URL`, `CORS_ORIGINS`, `ADMIN_TOKEN`, `STREAMER_TOKEN` et `STREAM_CREDENTIAL_KEY` (ainsi que `BIND_ADDR`/`HTTP_PORT` si nécessaire).
-2. Construire et démarrer la stack :
+### Prérequis
+
+- Docker et Docker Compose v2.
+- Un nom de domaine pointant vers le serveur.
+- Un reverse proxy HTTPS/WSS redirigeant vers le port HTTP exposé (`BIND_ADDR:HTTP_PORT`, ou le port `8080` du service `frontend` sur le réseau Docker partagé).
+
+### Installation et démarrage
+
+1. Copier [`.env.example`](.env.example) vers `.env` et restreindre ses permissions (`chmod 600 .env`).
+2. Renseigner `PUBLIC_BASE_URL` et `CORS_ORIGINS` (tableau JSON) avec l’URL publique HTTPS, puis `BIND_ADDR` / `HTTP_PORT` si besoin.
+3. Générer et renseigner les trois secrets obligatoires (distincts) :
+
+```bash
+python3 -c "from secrets import token_urlsafe; print(token_urlsafe(32))"
+python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+```
+
+   - `ADMIN_TOKEN` et `STREAMER_TOKEN` avec la première commande.
+   - `STREAM_CREDENTIAL_KEY` avec la seconde.
+   - `YOUTUBE_API_KEY` (optionnelle pour le jeu, requise pour activer le chat YouTube Live depuis `/admin`).
+
+4. Construire et démarrer la stack :
 
 ```bash
 docker compose up -d --build
 ```
 
 - `backend` applique les migrations Alembic (`alembic upgrade head`) au démarrage et stocke la base SQLite WAL dans le volume `backend_data`. Il reste sur le réseau privé Docker.
-- `frontend` sert le build statique React via Caddy en HTTP pur sur `:8080`, proxifie `/api/*` et `/ws/*` vers `backend:8000` et bloque tout accès public à `/internal*` (`403`).
-- `streamer` capture `http://frontend:8080/stream` et lit `/internal/streamer/*` sur `http://backend:8000` en interne. Ajuster `STREAM_FPS`, `STREAM_BITRATE` et `STREAM_PRESET` selon la capacité CPU du VPS. Si le runtime conteneur bloque le sandbox Chromium, passer `STREAM_CHROMIUM_SANDBOX=false`.
+- `frontend` sert le build statique React en HTTP pur sur `:8080`, proxifie `/api/*` et `/ws/*` vers `backend:8000` et bloque tout accès public à `/internal*` (`403`).
+- `streamer` capture `http://frontend:8080/stream` et lit `/internal/streamer/*` sur `http://backend:8000` en interne. Ajuster `STREAM_FPS`, `STREAM_BITRATE` et `STREAM_PRESET` selon la capacité de l’hôte. Si le runtime conteneur bloque le sandbox Chromium, passer `STREAM_CHROMIUM_SANDBOX=false`.
 
-Conserver `STREAM_CREDENTIAL_KEY` avec les sauvegardes du volume `backend_data` pour pouvoir déchiffrer les clés RTMP.
+### Vérification
+
+1. Vérifier l’état des conteneurs : `docker compose ps` (`backend` et `frontend` doivent être `healthy`).
+2. Tester les routes publiques :
+   - `GET /` et `GET /stream` → `200`
+   - `GET /api/health` → `200` (`"status":"ok","db_ok":true`)
+   - `GET /internal/streamer/destinations` → `403`
+3. Ouvrir `/admin` avec `ADMIN_TOKEN` pour configurer les destinations RTMP(S) et activer les adaptateurs de chat.
+
+### Mise à jour et sauvegardes
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+- Si `frontend` a été recréé, redémarrer `streamer` (`docker compose restart streamer`) pour que Chromium charge le nouveau bundle `/stream`.
+- Après un redémarrage de `backend`, les adaptateurs de chat repartent à l’état `stopped` et doivent être réactivés dans `/admin`.
+- Conserver `STREAM_CREDENTIAL_KEY` avec les sauvegardes du volume `backend_data` pour pouvoir déchiffrer les clés RTMP.
 
 ## Documentation et tests
 
