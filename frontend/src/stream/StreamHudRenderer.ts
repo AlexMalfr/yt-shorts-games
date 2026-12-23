@@ -18,7 +18,9 @@ const TOP_SAFE_ZONE = 80;
 const TOP_HUD_HEIGHT = 280; // 80..360
 const STAGE_TOP = TOP_SAFE_ZONE + TOP_HUD_HEIGHT; // 360
 const BOTTOM_HUD_TOP = STAGE_TOP + STAGE_SIZE; // 1440
-// 1440..1720 is Bottom HUD (280px); 1720..1920 is the 200px bottom mobile safe zone
+// Only the invitation and credits extend into the platform overlay.
+const ROSTER_HEIGHT = 104;
+const CREDITS_Y = STREAM_HEIGHT - 30;
 // Mirror the space reserved for platform actions so both HUDs share the board's axis.
 const HUD_CENTER = STREAM_WIDTH / 2;
 const HUD_MARGIN = 120;
@@ -207,7 +209,49 @@ function buildConfetti(): ConfettiPiece[] {
   return pieces;
 }
 
+// Stretch only the outer pixel rows. Downsampling softens fine details without
+// a full-frame blur or a CPU readback from the live canvas.
+function createEdgeBlend() {
+  const strip = document.createElement('canvas');
+  strip.width = STREAM_WIDTH / 6;
+  strip.height = 64;
+  const layer = strip.getContext('2d');
+  if (!layer) return null;
+  const fade = layer.createLinearGradient(0, 0, 0, strip.height);
+  fade.addColorStop(0, '#fff');
+  fade.addColorStop(0.18, '#fffffff0');
+  fade.addColorStop(0.5, '#ffffff80');
+  fade.addColorStop(0.82, '#ffffff10');
+  fade.addColorStop(1, '#ffffff00');
+  return (ctx: CanvasRenderingContext2D, row: number, start: number, height: number) => {
+    layer.globalCompositeOperation = 'copy';
+    // Pad the ends so the blur cannot introduce a transparent seam at the board.
+    layer.filter = 'blur(3px)';
+    layer.drawImage(
+      ctx.canvas,
+      0,
+      row,
+      STREAM_WIDTH,
+      1,
+      -9,
+      -9,
+      strip.width + 18,
+      strip.height + 18,
+    );
+    layer.filter = 'none';
+    layer.globalCompositeOperation = 'destination-in';
+    layer.fillStyle = fade;
+    layer.fillRect(0, 0, strip.width, strip.height);
+    ctx.save();
+    ctx.translate(0, start);
+    ctx.scale(1, Math.sign(height));
+    ctx.drawImage(strip, 0, 0, STREAM_WIDTH, Math.abs(height));
+    ctx.restore();
+  };
+}
+
 export class StreamHudRenderer {
+  private readonly blendEdge = createEdgeBlend();
   private readonly ctx: CanvasRenderingContext2D;
   private state: StateUpdatePayload | null = null;
   private activeGameId: string | null = null;
@@ -299,9 +343,6 @@ export class StreamHudRenderer {
     // Base background across all 1080x1920
     this.drawBackdrop(ctx, nowSec);
 
-    // Top HUD (y = 80..360)
-    this.drawTopHud(ctx);
-
     // Central GameStage (y = 360..1440, 1080x1080 clipped)
     ctx.save();
     ctx.translate(0, STAGE_TOP);
@@ -312,7 +353,10 @@ export class StreamHudRenderer {
     this.drawToasts(ctx);
     ctx.restore();
 
-    // Bottom HUD (y = 1440..1720)
+    // Extend the current board behind both HUDs, leaving their text crisp.
+    this.blendEdge?.(ctx, STAGE_TOP, STAGE_TOP, -200);
+    this.blendEdge?.(ctx, BOTTOM_HUD_TOP - 1, BOTTOM_HUD_TOP, 240);
+    this.drawTopHud(ctx);
     this.drawBottomHud(ctx, nowSec);
 
     ctx.restore();
@@ -486,16 +530,23 @@ export class StreamHudRenderer {
 
     // Shade the moving shapes only behind HUD text. Keep both outer edges vivid.
     const topShade = ctx.createLinearGradient(0, 0, 0, STAGE_TOP);
-    topShade.addColorStop(0.06, '#080E2000');
-    topShade.addColorStop(0.31, '#080E20CF');
+    topShade.addColorStop(0, '#080E2008');
+    topShade.addColorStop(0.12, '#080E2040');
+    topShade.addColorStop(0.26, '#080E209E');
+    topShade.addColorStop(0.41, '#080E20C6');
+    topShade.addColorStop(0.65, '#080E20DA');
     topShade.addColorStop(1, '#080E20E0');
     ctx.fillStyle = topShade;
     ctx.fillRect(0, 0, STREAM_WIDTH, STAGE_TOP);
 
     const bottomShade = ctx.createLinearGradient(0, BOTTOM_HUD_TOP, 0, STREAM_HEIGHT);
     bottomShade.addColorStop(0, '#080E20EB');
-    bottomShade.addColorStop(0.56, '#080E20D9');
-    bottomShade.addColorStop(0.8, '#080E2000');
+    bottomShade.addColorStop(0.25, '#080E20DB');
+    bottomShade.addColorStop(0.45, '#080E20BF');
+    bottomShade.addColorStop(0.6, '#080E208F');
+    bottomShade.addColorStop(0.8, '#080E203F');
+    bottomShade.addColorStop(0.93, '#080E200B');
+    bottomShade.addColorStop(1, '#080E2000');
     ctx.fillStyle = bottomShade;
     ctx.fillRect(0, BOTTOM_HUD_TOP, STREAM_WIDTH, STREAM_HEIGHT - BOTTOM_HUD_TOP);
   }
@@ -610,7 +661,6 @@ export class StreamHudRenderer {
     const w = HUD_WIDTH / 2 - 16;
     const y = BOTTOM_HUD_TOP + 44;
     ctx.fillStyle = color;
-    ctx.fillRect(left, BOTTOM_HUD_TOP + 3, w, 4);
     ctx.textAlign = 'center';
     const members = team.members_preview.slice(0, 4);
     if (!members.length || team.rule) {
@@ -1192,7 +1242,7 @@ export class StreamHudRenderer {
     ctx.fillText(truncateText(ctx, message, bannerW - 48), STAGE_SIZE / 2, 59);
   }
 
-  private drawPlayPrompt(ctx: CanvasRenderingContext2D, nowSec: number) {
+  private drawPlayPrompt(ctx: CanvasRenderingContext2D, nowSec: number, centerY: number) {
     const game = this.state?.game;
     const hint = game && this.state?.phase === 'PLAYING' ? PLAY_HINTS[game.id] : undefined;
     const messages = [
@@ -1210,7 +1260,7 @@ export class StreamHudRenderer {
     ctx.font = this.bodyFont(800, 42);
     ctx.fillStyle = HYPER_ARCADE_THEME.text;
     ctx.globalAlpha *= visibility;
-    const y = BOTTOM_HUD_TOP + 138 + (age < 1 ? 1 : -1) * (1 - visibility) * 9;
+    const y = centerY - 55 + (age < 1 ? 1 : -1) * (1 - visibility) * 9;
     ctx.fillText(messages[step % messages.length] ?? '', HUD_CENTER, y, HUD_WIDTH - 40);
     ctx.restore();
   }
@@ -1219,7 +1269,7 @@ export class StreamHudRenderer {
   private tiltTo = 0;
   private tiltSince = -2;
 
-  private drawDomain(ctx: CanvasRenderingContext2D, nowSec: number) {
+  private drawDomain(ctx: CanvasRenderingContext2D, nowSec: number, centerY: number) {
     // Smoothly interpolate random targets instead of jittering on every frame.
     if (nowSec - this.tiltSince >= 1.8) {
       this.tiltFrom = this.tiltTo;
@@ -1230,7 +1280,7 @@ export class StreamHudRenderer {
     const ease = progress * progress * (3 - 2 * progress);
     const scale = 1 + 0.045 * Math.sin(nowSec * 3);
     ctx.save();
-    ctx.translate(HUD_CENTER, BOTTOM_HUD_TOP + 205);
+    ctx.translate(HUD_CENTER, centerY + 27);
     ctx.rotate(this.tiltFrom + (this.tiltTo - this.tiltFrom) * ease);
     ctx.scale(scale, scale);
     ctx.textAlign = 'center';
@@ -1256,19 +1306,26 @@ export class StreamHudRenderer {
     const t = HYPER_ARCADE_THEME;
     ctx.save();
     ctx.textBaseline = 'middle';
-    if (st?.teams && st.phase !== 'INTERMISSION') {
-      this.drawRoster(ctx, st.teams.team_a, HUD_MARGIN, t.teamA, nowSec);
-      this.drawRoster(ctx, st.teams.team_b, HUD_CENTER + 16, t.teamB, nowSec);
+    const teams = st?.phase === 'INTERMISSION' ? null : st?.teams;
+    if (teams) {
+      this.drawRoster(ctx, teams.team_a, HUD_MARGIN, t.teamA, nowSec);
+      this.drawRoster(ctx, teams.team_b, HUD_CENTER + 16, t.teamB, nowSec);
     }
-    ctx.textAlign = 'center';
-    this.drawPlayPrompt(ctx, nowSec);
-    this.drawDomain(ctx, nowSec);
     const credits = st?.game && getGameClient(st.game.id)?.credits;
+    const top = BOTTOM_HUD_TOP + (teams ? ROSTER_HEIGHT : 0);
+    const bottom = credits ? CREDITS_Y - 15 : STREAM_HEIGHT;
+    const centerY = (top + bottom) / 2;
+    ctx.textAlign = 'center';
+    this.drawPlayPrompt(ctx, nowSec, centerY);
+    this.drawDomain(ctx, nowSec, centerY);
     if (credits) {
       const label = [credits.source, credits.author, credits.license].join('     ');
       ctx.font = this.bodyFont(600, 25);
-      ctx.fillStyle = t.text;
-      ctx.fillText(label, HUD_CENTER, BOTTOM_HUD_TOP + 263, HUD_WIDTH);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#080E20BB';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.fillText(label, HUD_CENTER, CREDITS_Y, HUD_WIDTH);
     }
     ctx.restore();
   }

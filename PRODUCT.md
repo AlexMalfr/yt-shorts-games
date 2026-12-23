@@ -172,9 +172,9 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 │                                 │
 │                                 │
 ├─────────────────────────────────┤  ~1440 px
-│  Équipes, domaine et crédits    │  HUD Bas utile (~280 px)
+│  Équipes puis invitation        │  HUD bas
 │  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
-│  Marge safe zone UI TikTok/YT   │  (~200 px réservés à l'overlay app)
+│  bimz.top puis crédits          │  Zone sous les contrôles TikTok/YT
 └─────────────────────────────────┘  1920 px
 ```
 
