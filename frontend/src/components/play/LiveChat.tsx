@@ -1,14 +1,20 @@
 import { useState } from 'react';
-import { ChatCircleDots, GameController, TiktokLogo, YoutubeLogo } from '@phosphor-icons/react';
+import {
+  ChatCircleDots,
+  GameController,
+  HandWaving,
+  TiktokLogo,
+  YoutubeLogo,
+} from '@phosphor-icons/react';
 import type { FeedItem } from '../../sdk/types';
 import { PlayerAvatar } from '../sdk/PlayerAvatar';
 import styles from './LiveChat.module.css';
 
-export function LiveChat({ feed }: { feed: FeedItem[] }) {
-  const [all, setAll] = useState(false);
+export function LiveChat({ feed, expanded = false }: { feed: FeedItem[]; expanded?: boolean }) {
+  const [all, setAll] = useState(expanded);
   const items = all ? feed : feed.filter((item) => !item.is_command);
   return (
-    <section className={styles['chat']} aria-label="Chat du live">
+    <section className={styles['chat']} data-expanded={expanded} aria-label="Chat du live">
       <header className={styles['heading']}>
         <h2>
           <ChatCircleDots aria-hidden weight="fill" size={20} /> Chat
@@ -31,7 +37,11 @@ export function LiveChat({ feed }: { feed: FeedItem[] }) {
                 {item.platform === 'youtube' && <YoutubeLogo aria-label="YouTube" weight="fill" />}
                 {item.platform === 'tiktok' && <TiktokLogo aria-label="TikTok" weight="fill" />}
                 <bdi className={styles['name']}>{item.username}</bdi>{' '}
-                {item.is_command ? (
+                {item.is_join ? (
+                  <span className={styles['join']}>
+                    {item.text} <HandWaving weight="fill" aria-hidden />
+                  </span>
+                ) : item.is_command ? (
                   <span className={styles['command']}>
                     <GameController weight="fill" aria-label="Commande" /> {item.text}
                   </span>

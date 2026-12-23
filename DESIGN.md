@@ -29,12 +29,12 @@ flowchart LR
 
     subgraph Users["Navigateurs / Mobiles"]
         PLAY["/play (WS bidirectionnel)"]
-        WEB["/leaderboard · /profile · /admin"]
+        WEB["/leaderboard / /profile / /admin"]
     end
 
     subgraph Docker["Docker Compose (Serveur 24/7)"]
         FE["frontend (Caddy)<br/>SPA React + TLS + Proxy /api & /ws"]
-        BE["backend (FastAPI asyncio)<br/>ChatHub · Orchestrator · Games · DB"]
+        BE["backend (FastAPI asyncio)<br/>ChatHub / Orchestrator / Games / DB"]
         ST["streamer<br/>Chromium headless + FFmpeg<br/>Canvas 1080×1920"]
         DB[("SQLite WAL<br/>(Alembic)")]
     end
@@ -268,18 +268,22 @@ erDiagram
 
 ## 6. Architecture Frontend (`frontend/src/`)
 
-- **Langage, Styling & Routing** : **TypeScript strict (`.ts`/`.tsx`)**, **CSS Modules** adossés aux tokens de `frontend/src/styles/theme.css`, icônes **`@phosphor-icons/react`** (voir section 8.2) et `react-router-dom` avec 5 routes : `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
+- **BIMZ** utilise l’avatar jaune sur fond violet de la chaîne. Le logo renvoie à `/` et `/?clean` conserve la capture verticale. Sur le stream, `bimz.top` reste dans la zone lisible sous les commandes, avec un dégradé arc-en-ciel continu, un zoom léger et une rotation interpolée. Toutes les cinq secondes, une courte phrase rappelle un avantage du site, le classement, une commande contextuelle ou les statistiques.
+
+- **Langage, Styling & Routing** : **TypeScript strict (`.ts`/`.tsx`)**, **CSS Modules** adossés aux tokens de `frontend/src/styles/theme.css`, icônes **`@phosphor-icons/react`** (voir section 8.2) et `react-router-dom` avec six routes dont l’accueil BIMZ `/`, puis `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
 - **Hook temps réel partagé (`useGameSocket`)** : gère la connexion WebSocket typée (`StateUpdatePayload`), la reconnexion automatique avec backoff silencieux (pas de modale d'erreur sur `/stream`), et expose l'état courant.
 - **Registre de rendu partagé (`registerGame` / Canvas 2D)** : chaque mini-jeu enregistre sous son `game_id` une `GameClientDefinition` (voir [GAME_SDK.md](GAME_SDK.md)) combinant un **moteur de rendu Canvas 2D** (`createRenderer`, carré 1080×1080) réutilisé à l'identique sur `/stream` et `/play`, et un composant React optionnel `Controls` pour `/play` (`onCommand`) :
   - Sur `/stream`, le moteur Canvas 2D du jeu dessine directement dans le carré central 1080×1080 du `<canvas data-stream-canvas>` global 1080×1920 (rendu 100 % passif / lecture seule).
   - Sur `/play`, le même moteur Canvas 2D rend le plateau 1:1 dans la vue joueur et les contrôles interactifs React associés (boutons A/B/C/D, actions rapides, clics sur la grille) émettent sur `/ws/play` exactement les mêmes commandes texte normalisées que le chat.
 - **Spécificités `/stream` (rendu intégral sur `<canvas>`)** :
   - Canvas natif verrouillé en **1080×1920** (`<canvas data-stream-canvas>`, mis à l'échelle par CSS en dev local sans altérer sa résolution interne) afin d'être capturé directement par `streamer/` via `canvas.captureStream()`.
-  - Composition complète dans le Canvas 2D : HUD haut, carré de jeu 1:1, HUD bas (commandes et crédits du jeu, sans chat) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
-  - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
+  - Composition complète dans le Canvas 2D : HUD haut (commandes du chat au-dessus du plateau, entre x=120 et x=960), carré de jeu 1:1, HUD bas (équipes, domaine et crédits du jeu, sans chat) et avatars/PP avec fallback graphique déterministe (initiales + couleur dérivée du pseudo) en cas d'échec de chargement ou de blocage CORS.
+  - Sur /stream, prolonger la première et la dernière ligne de pixels du plateau par un fondu derrière les deux bandeaux. Les textes et les commandes restent nets.
+  - Sur le stream et sur /play, limiter les consignes à environ six mots et privilégier les pictogrammes. Éviter les points médians dans toute l’interface.
+  - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, aucune commande dans les 200 px du bas couverts par TikTok ou YouTube Shorts, invitation centrée sous les équipes et crédits blancs au bord inférieur, marges symétriques de 120 px pour centrer les deux bandeaux et éviter les icônes sociales).
   - **Audio** : les SFX et la musique d'antenne (fichiers locaux CC0 préchargés dans `frontend/public/audio/`) sont routés vers la destination Web Audio fournie par le service de diffusion via l'événement `broadcastaudio`.
 - **Spécificités `/play` & pages compagnon** :
-  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), des zones tactiles sur le plateau et le bouton `Ready`. Le chat Web est en lecture seule. Le serveur conserve séparément les 20 dernières discussions et les 20 dernières commandes publiques. Il les ordonne par `seq` dans `recent_feed`. Le filtre « Discussions » masque les entrées marquées `is_command`. Les votes restent côté serveur jusqu’au bilan et les crédits se placent sous le carré.
+  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), des zones tactiles sur le plateau et le bouton `Ready`. Le chat Web est en lecture seule. Les avatars des deux équipes flottent légèrement au-dessus des commandes, ou en dessous sur mobile. Le lien bleu vers le classement porte une flèche de sortie et ouvre un nouvel onglet. Le serveur conserve séparément les 20 derniers messages, les 20 dernières arrivées humaines et les 20 dernières commandes publiques. Il les ordonne par `seq` dans `recent_feed`. « Discussions » inclut les arrivées (is_join) et masque les commandes (is_command). Une première action acceptée ou un premier ready génère une seule annonce par joueur et par manche. Le quiz affiche les pions et le total par réponse en direct. La solution et les gains du quiz ainsi que les votes du potager restent côté serveur jusqu’au bilan. Les crédits se placent sous le carré.
   - Identité invitée persistée dans `localStorage` (`session_id`, `username`, `avatar_seed`), modifiable à tout moment.
 
 ---

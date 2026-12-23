@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 
+type IdentityStore = 'localStorage' | 'sessionStorage';
+
 const STORAGE_KEY = 'ytsg_identity_v1';
 const MAX_USERNAME_LENGTH = 24;
 const MAX_AVATAR_SEED_LENGTH = 64;
@@ -86,21 +88,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function saveIdentityToStorage(identity: PlayerIdentity): void {
+function saveIdentityToStorage(identity: PlayerIdentity, store: IdentityStore): void {
   if (typeof window === 'undefined') {
     return;
   }
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(identity));
+    window[store].setItem(STORAGE_KEY, JSON.stringify(identity));
   } catch {
     // Ignore storage failures (private mode / quota exceeded)
   }
 }
 
-function loadIdentityFromStorage(): PlayerIdentity {
+function loadIdentityFromStorage(store: IdentityStore): PlayerIdentity {
   if (typeof window !== 'undefined') {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = window[store].getItem(STORAGE_KEY);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (isRecord(parsed)) {
@@ -125,18 +127,18 @@ function loadIdentityFromStorage(): PlayerIdentity {
         }
       }
     } catch {
-      // Ignore malformed localStorage payload and fall back to fresh identity
+      // Ignore malformed stored identity and fall back to fresh identity
     }
   }
 
   const fresh = createFreshIdentity();
-  saveIdentityToStorage(fresh);
+  saveIdentityToStorage(fresh, store);
   return fresh;
 }
 
-export function usePlayerIdentity(): UsePlayerIdentityResult {
+export function usePlayerIdentity(store: IdentityStore = 'localStorage'): UsePlayerIdentityResult {
   const [identity, setIdentity] = useState<PlayerIdentity>(() =>
-    loadIdentityFromStorage(),
+    loadIdentityFromStorage(store),
   );
 
   const updateIdentity = useCallback((username: string, avatarSeed?: string) => {
@@ -156,16 +158,16 @@ export function usePlayerIdentity(): UsePlayerIdentityResult {
         username: nextUsername,
         avatarSeed: nextAvatarSeed,
       };
-      saveIdentityToStorage(next);
+      saveIdentityToStorage(next, store);
       return next;
     });
-  }, []);
+  }, [store]);
 
   const regenerate = useCallback(() => {
     const next = createFreshIdentity();
-    saveIdentityToStorage(next);
+    saveIdentityToStorage(next, store);
     setIdentity(next);
-  }, []);
+  }, [store]);
 
   return { identity, updateIdentity, regenerate };
 }

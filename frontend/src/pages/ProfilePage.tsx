@@ -314,7 +314,6 @@ export function ProfilePage() {
                           match.winner_username,
                         )}
                       </span>
-                      <span>·</span>
                       <span>{formatDateTime(match.ended_at)}</span>
                     </div>
                   </div>

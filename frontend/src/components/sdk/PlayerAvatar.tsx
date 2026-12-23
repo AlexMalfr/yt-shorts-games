@@ -23,7 +23,7 @@ export function PlayerAvatar({
 
   const avatarUrl = player.avatar_url ?? null;
   const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
-  const seed = player.player_key || player.username;
+  const seed = player.avatar_seed || player.player_key || player.username;
   const palette = getAvatarColor(seed);
   const initials = getAvatarInitials(player.username);
 

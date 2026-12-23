@@ -32,12 +32,13 @@
   color: var(--text);
 }
 .brandBadge {
-  color: var(--primary);
-  transform: rotate(-12deg);
+  border-radius: 50%;
 }
 .brandText {
-  font: 400 1.18rem var(--font-display);
-  letter-spacing: 0.02em;
+  font: 400 1.72rem/1 var(--font-display);
+  color: var(--score);
+  text-shadow: 0 3px #6209e8;
+  transform: rotate(-4deg);
 }
 .links {
   align-self: stretch;
@@ -81,8 +82,12 @@
     padding: 0 14px;
     min-height: 50px;
   }
+  .brandBadge {
+    width: 34px;
+    height: 34px;
+  }
   .brandText {
-    font-size: 1rem;
+    font-size: 1.35rem;
   }
   .link {
     font-size: 0.9rem;
@@ -90,7 +95,7 @@
   }
 }
 
-@media (max-width: 470px) {
+@media (max-width: 335px) {
   .brandText {
     display: none;
   }

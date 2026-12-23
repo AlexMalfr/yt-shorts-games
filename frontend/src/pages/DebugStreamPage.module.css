@@ -1,0 +1,146 @@
+.page {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(315px, 30vw, 430px);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 18px 22px max(20px, env(safe-area-inset-bottom));
+  border-left: 1px solid var(--line);
+  background: linear-gradient(175deg, #11243090, transparent 30%);
+}
+.header,
+.status,
+.entry,
+.identity,
+.receipt,
+.header span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.header,
+.status {
+  justify-content: space-between;
+}
+.header {
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  font: 800 0.78rem var(--font-body);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.header span::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.header span[data-connected='true']::before {
+  background: var(--primary);
+}
+.header a {
+  display: flex;
+  color: inherit;
+}
+.composer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 16px;
+}
+.panel button {
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: 700 1rem var(--font-body);
+}
+.identity {
+  min-width: 0;
+  padding-left: 4px;
+}
+.identity bdi,
+.receipt bdi {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.header a:hover,
+.identity:hover {
+  color: var(--primary);
+}
+.receipt {
+  font-size: 0.88rem;
+  font-weight: 700;
+  gap: 5px;
+  color: var(--primary);
+  max-width: 50%;
+  overflow-wrap: anywhere;
+}
+.receipt svg {
+  flex-shrink: 0;
+}
+.receipt[data-error='true'] {
+  color: var(--warning);
+}
+.entry {
+  margin-top: 12px;
+}
+.entry input {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  border: none;
+  background: transparent;
+  border-bottom: 2px solid var(--line);
+  font: 500 16px var(--font-body);
+  padding: 12px 0;
+}
+.entry input:focus {
+  outline: none;
+  border-color: var(--team-a);
+}
+.entry input::placeholder {
+  color: var(--text-muted);
+}
+.entry button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--primary);
+  color: var(--on-bright);
+  border-radius: 50%;
+}
+.entry button:disabled {
+  color: var(--text-muted);
+  background: var(--surface);
+  cursor: default;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .page {
+    grid-template-columns: 100%;
+    grid-template-rows: 53dvh minmax(0, 1fr);
+  }
+  .panel {
+    padding: 10px 16px max(8px, env(safe-area-inset-bottom));
+    border: none;
+    border-top: 1px solid var(--line);
+  }
+  .header {
+    margin-bottom: 4px;
+  }
+  .composer {
+    margin-top: 5px;
+    padding-top: 9px;
+  }
+  .entry {
+    margin-top: 4px;
+  }
+}

@@ -41,7 +41,7 @@ export function useGameSocket(
   const [lastFeedback, setLastFeedback] = useState<ActionFeedbackPayload | null>(null);
 
   useEffect(() => {
-    if (!lastFeedback || lastFeedback.accepted) return;
+    if (!lastFeedback) return;
     const timeout = window.setTimeout(() => setLastFeedback(null), 2000);
     return () => window.clearTimeout(timeout);
   }, [lastFeedback]);
@@ -177,6 +177,7 @@ export function useGameSocket(
       if (!trimmed) {
         return;
       }
+      setLastFeedback(null);
       sendPayload({
         type: 'chat',
         text: trimmed.slice(0, MAX_CHAT_TEXT_LENGTH),

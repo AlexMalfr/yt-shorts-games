@@ -91,9 +91,16 @@ function camp(c: Ctx, team: TeamSnapshot, x: number, time: number, me?: MeState)
     }
   });
   if (!labels) {
-    const detail = mine ? '★  TON ÉQUIPE' : team.rule ? `Nouveaux joueurs · ${team.rule}` : '';
+    const detail = mine ? '★  TON ÉQUIPE' : team.rule ? `Pseudos ${team.rule}` : '';
     text(c, detail, center, 818, 25, mine ? T.score : color, 450, false);
   }
+}
+
+export function raceRecap(results: StateUpdatePayload['results']) {
+  const summary = results?.['summary'] as Record<string, unknown> | undefined;
+  if (!summary?.['maze']) return null;
+  const timedOut = summary['inactive'] ? ' (inactivité)' : '';
+  return `Éclairs ${summary['team_a']}  –  ${summary['team_b']} Comètes${timedOut}`;
 }
 
 /** Shared 1080px square for the companion page and vertical capture. */
@@ -121,12 +128,17 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
     c.lineTo(i + 1080, 1080);
     c.fill();
   }
-  text(c, end ? 'RÉSULTATS' : 'PROCHAINE MANCHE', 445, 52, 32, T.primary, 790, false);
-  const title = end
-    ? victory
-      ? `Victoire · ${victory}`
-      : 'Match nul'
-    : (next?.name ?? 'Les équipes');
+  text(
+    c,
+    end ? (victory ? 'VICTOIRE' : 'RÉSULTATS') : 'PROCHAINE MANCHE',
+    445,
+    52,
+    32,
+    T.primary,
+    790,
+    false,
+  );
+  const title = end ? (victory ?? 'Match nul') : (next?.name ?? 'Les équipes');
   text(c, title.toUpperCase(), 445, 122, 68, T.text, 810);
   text(c, `${seconds} s`, 957, 98, 64, seconds <= 3 ? T.warning : T.score, 186);
   camp(c, teams.team_a, 26, time, st.me);
@@ -140,29 +152,14 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream 
       49,
       T.score,
     );
-    text(c, 'La prochaine partie arrive…', 540, 1010, 38, T.text, 975, false);
+    text(c, raceRecap(st.results) ?? 'Prochaine manche bientôt', 540, 1010, 38, T.text, 975, false);
   } else {
     const action = mine
-      ? `TON ÉQUIPE · ${teams[mine].name.toUpperCase()}`
+      ? `Ton équipe   ${teams[mine].name}`
       : stream
-        ? 'TAPE READY POUR REJOINDRE'
-        : 'APPUIE SUR « JE SUIS PRÊT »';
-    text(c, action, 540, 925, 48, mine ? T.score : T.primary, 980);
-    if (stream) {
-      const commands = next?.usage ? `COMMANDES EN JEU · ${next.usage}` : '/play';
-      text(c, commands, 540, 1022, 35, T.text, 930, false);
-    } else {
-      text(
-        c,
-        mine ? 'Ton pion est entouré de jaune' : 'Ton équipe sera attribuée automatiquement',
-        540,
-        1022,
-        34,
-        T.text,
-        930,
-        false,
-      );
-    }
+        ? 'Rejoins ton équipe !'
+        : 'Prêt à jouer ?';
+    text(c, action.toUpperCase(), 540, 956, 58, mine ? T.score : T.primary, 940);
   }
   c.restore();
 }

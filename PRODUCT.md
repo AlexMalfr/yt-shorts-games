@@ -140,15 +140,22 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 
 ---
 
+### Labyrinthes en équipe
+
+- **Chacun son pion**. Guider sa photo au drapeau. Les inscriptions se ferment à la première arrivée. Chaque adversaire devancé rapporte un point au camp du coureur. Fin de manche au dernier coureur restant.
+- **Pion partagé**. Un pion par équipe, une voix par joueur et un déplacement majoritaire toutes les trois secondes. La première équipe sortie gagne. Les arrivées simultanées donnent un nul.
+- Le serveur génère un plateau connecté à chaque manche. Le temps de jeu reste libre tant que les joueurs bougent. Après une période d’inactivité proportionnelle au parcours, le serveur conserve les scores acquis et passe aux résultats.
+
 ## 7. Pages du site compagnon
 
 | Route | Public | Rôle & contenu principal |
 | --- | --- | --- |
-| **`/stream`** | Capture serveur (Chromium headless) | Vue **1080×1920** plein écran, 100 % autonome, sans barre de navigation ni popups. Affiche le HUD haut, le carré central `GameStage`, le HUD bas (commandes et crédits du jeu, sans chat) et joue les effets sonores (Web Audio).<br>⇒ Pas censé être ouvert dans un navigateur |
-| **`/play`** | Joueurs web / mobile | **Miroir interactif temps réel** du carré de jeu synchronisé en WebSocket (\< 100 ms, sans flux vidéo lourd car rendu client) : le joueur peut utiliser des contrôles dynamiques du jeu actif (qui émettent les mêmes commandes que le chat), ou agir directement sur le plateau. L’interface propose un bouton `Ready`, un indicateur d'équipe et le score perso. Le chat en lecture seule affiche les discussions par défaut. « Tout » inclut aussi les commandes publiques. Les votes apparaissent au bilan du tour. Les crédits du jeu figurent sous le plateau. |
+| **`/`** | Tous | Accueil BIMZ, accès au jeu et règles des quatre modes. |
+| **`/stream`** | Capture serveur (Chromium headless) | Vue **1080×1920** plein écran, 100 % autonome, sans barre de navigation ni popups. Affiche le HUD haut avec les commandes du chat, le carré central `GameStage`, le HUD bas (équipes, domaine animé bimz.top et crédits du jeu, sans chat) et joue les effets sonores (Web Audio).<br>⇒ Pas censé être ouvert dans un navigateur |
+| **`/play`** | Joueurs web / mobile | **Miroir interactif temps réel** du carré de jeu synchronisé en WebSocket (\< 100 ms, sans flux vidéo lourd car rendu client) : le joueur peut utiliser des contrôles dynamiques du jeu actif (qui émettent les mêmes commandes que le chat), ou agir directement sur le plateau. L’interface propose un bouton `Ready`, un indicateur d'équipe et le score perso. Les avatars animés et les effectifs par équipe apparaissent au-dessus des commandes sur ordinateur et en dessous sur mobile. Le classement s’ouvre dans un nouvel onglet depuis les résultats. Le chat en lecture seule affiche les discussions et les arrivées des joueurs par défaut. « Tout » inclut aussi les commandes publiques. Le quiz montre les votes en direct et révèle la solution au bilan. Les votes du potager apparaissent au bilan du tour. Les crédits du jeu figurent sous le plateau. |
 | **`/leaderboard`** | Tous les spectateurs | Classement global et journalier (PP, pseudo, plateforme, points, victoires), recherche par pseudo, et historique des dernières jeux jouées. Les bots de simulation en sont toujours exclus. |
 | **`/profile/:id`** | Tous les spectateurs | Fiche joueur : PP, plateforme, rang global, points totaux, taux de victoire, historique des manches récentes et badges débloqués. |
-| **`/admin`** | Équipe / Opérateurs (protégé par token) | Panneau de pilotage : **connecter/changer à chaud** les lives externes (ID YouTube, handle TikTok) sans redémarrer le serveur, forcer le passage au jeu suivant / intermission, déclencher un tie-breaker, bannir/muter un joueur, et **simulateur de bots/messages** (0 à 200 bots en mode non-classé pour tests et démos). |
+| **`/admin`** | Équipe / Opérateurs (protégé par token) | Panneau de pilotage : **connecter/changer à chaud** les lives externes (ID YouTube, handle TikTok) sans redémarrer le serveur, forcer le passage au jeu suivant / intermission, déclencher un tie-breaker, bannir/muter un joueur, régler le **minimum de participants** (8 par défaut, 0 pour désactiver) et tester la charge avec le simulateur de chat. Les bots automatiques cèdent leur place aux nouveaux joueurs tant que les inscriptions restent ouvertes. Les manches jouées avec eux sont non classées. |
 
 ### Aperçu du layout `/stream` (9:16 — 1080×1920)
 
@@ -156,7 +163,7 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 ┌─────────────────────────────────┐  0 px
 │  Safe zone haute (notif/status) │
 │  [Jeu actif]   [01:42]   [48👥] │  HUD Haut (~360 px)
-│  Équipe A (A–M)  vs  B (N–Z)    │
+│  Commandes du chat              │
 ├─────────────────────────────────┤  ~360 px
 │                                 │
 │                                 │
@@ -165,9 +172,9 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
 │                                 │
 │                                 │
 ├─────────────────────────────────┤  ~1440 px
-│  Commandes · Crédits du jeu    │  HUD Bas utile (~280 px)
+│  Équipes puis invitation        │  HUD bas
 │  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
-│  Marge safe zone UI TikTok/YT   │  (~200 px réservés à l'overlay app)
+│  bimz.top puis crédits          │  Zone sous les contrôles TikTok/YT
 └─────────────────────────────────┘  1920 px
 ```
 
@@ -180,7 +187,7 @@ Pour rendre comparables des mini-jeux très différents (équipe vs solo) dans u
   2. **Quiz de culture G** *(mode individuel, banque de questions)* — valide le mode solo, les réponses rapides et le classement par manche.
 - **Pistes V2 (hors MVP)** :
   - Soumission communautaire de questions (`/submit`) avec pré-filtrage automatique léger.
-  - Nouveaux mini-jeux : Clash Royale-like, Football, Labyrinthe individuel (PP sur la carte), Mots croisés communautaires, Blind test.
+  - Nouveaux mini-jeux : Clash Royale-like, Football, Mots croisés communautaires, Blind test.
   - Authentification OAuth optionnelle (lier son compte YouTube au site).
   - Vote du chat pendant l'intermission pour choisir le prochain mini-jeu.
 

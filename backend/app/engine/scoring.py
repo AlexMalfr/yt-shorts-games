@@ -210,6 +210,7 @@ class ScoringService:
             "player_count": len(players),
             "awards": {
                 pk: {
+                    "pawn_id": players[pk].pawn_id if pk in players else None,
                     "points_awarded": 0 if unranked else pts,
                     "is_winner": is_win,
                     "game_score": result.scores_by_player.get(pk, 0),

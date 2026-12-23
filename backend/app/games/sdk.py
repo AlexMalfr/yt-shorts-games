@@ -34,6 +34,10 @@ class ActivePlayer(BaseModel):
     is_bot: bool = False
     joined_at: datetime
 
+    @property
+    def is_filler(self) -> bool:
+        return self.is_bot and self.platform == "bot" and self.platform_user_id.startswith("auto-")
+
 
 class TeamDefinition(BaseModel):
     """Personnalisation d'un camp par un mini-jeu en équipe."""
@@ -225,8 +229,18 @@ class GameModule(ABC):
     def on_start(self, ctx: GameContext) -> None:
         """Initialise l'état de la manche avec les joueurs déjà ready."""
 
+    def time_remaining(self, elapsed: float) -> float:
+        """A game may replace the fixed countdown with a renewable inactivity limit."""
+        return max(0.0, self.duration_sec - elapsed)
+
+    def accepts_join(self) -> bool:
+        return True
+
     def on_player_join(self, player: ActivePlayer) -> None:
         """Optionnel : appelé quand un joueur rejoint en cours de manche (drop-in)."""
+
+    def on_filler_removed(self, player: ActivePlayer) -> None:
+        """Drop transient state for an automatic bot that yielded its slot."""
 
     def on_player_team_change(
         self, player: ActivePlayer, old_team: TeamId, new_team: TeamId

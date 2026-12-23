@@ -45,6 +45,8 @@ export interface TeamsPayload {
 export interface FeedItem {
   seq: number;
   is_command: boolean;
+  is_join: boolean;
+  avatar_seed?: string | null;
   username: string;
   avatar_url: string | null;
   platform: Platform;
@@ -146,6 +148,8 @@ export interface GameClientDefinition<
   TGameState = Record<string, unknown>,
   TPlayerState = Record<string, unknown>,
 > {
+  /** Short, unprefixed inputs shown above the board on stream. */
+  chatKeys?: ReadonlyArray<{ key: string; color?: string; arrow?: { dx: number; dy: number } }>;
   credits?: {
     source: string;
     url: string;

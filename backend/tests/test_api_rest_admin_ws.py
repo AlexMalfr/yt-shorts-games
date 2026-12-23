@@ -265,6 +265,12 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         assert nxt.status_code == 200
         assert nxt.json()["game_id"] == "garden"
         assert nxt.json()["phase"] == "PLAYING"
+        current = client.get("/api/admin/status", headers=AUTH).json()
+        assert current["human_count"] == 0
+        assert current["filler_count"] == 4
+        changed = client.put("/api/admin/rotation", headers=AUTH, json={"target_player_count": 2})
+        assert changed.json()["queue"] == ["quiz"]
+        assert client.get("/api/admin/status", headers=AUTH).json()["filler_count"] == 2
 
         # Announce
         ann = client.post("/api/admin/announce", headers=AUTH, json={"message": "Hello Stream!"})

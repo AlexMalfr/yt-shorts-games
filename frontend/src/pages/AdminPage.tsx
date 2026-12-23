@@ -198,7 +198,7 @@ export default function AdminPage() {
             />
             <BotSimulatorPanel
               token={token}
-              simulator={status.simulator}
+              status={status}
               onStatusRefresh={() => void refreshStatus()}
             />
             <ChatAdaptersPanel

@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
@@ -168,6 +168,7 @@ class SessionOrchestrator:
         self._time_left: float = self._intermission_duration_sec
         self._elapsed_sec: float = 0.0
         self._hype: int = 0
+        self._used_fillers = False
 
         self._lobby_players: dict[str, ActivePlayer] = {}
         self._players: dict[str, ActivePlayer] = {}
@@ -188,6 +189,7 @@ class SessionOrchestrator:
         self._had_tiebreaker: bool = False
 
         # A burst of votes must not evict the last few conversations.
+        self._joins: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
         self._messages: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
         self._commands: deque[FeedItem] = deque(maxlen=_MAX_FEED_ITEMS)
         self._feed_seq = 0
@@ -243,8 +245,8 @@ class SessionOrchestrator:
         if self._phase == "INTERMISSION":
             self._time_left = max(0.0, self._time_left - dt)
             if self._time_left <= 4.0 and len(self._lobby_players) < self._target_player_count:
-                self._autofill_bots_if_needed()
                 self._sync_lobby()
+                self._balance_fillers(self._lobby_players)
             if self._time_left <= 0.0:
                 await self._start_game(None)
 
@@ -260,7 +262,10 @@ class SessionOrchestrator:
                     )
                     ended = False
             self._elapsed_sec += dt
-            self._time_left = max(0.0, self._time_left - dt)
+            self._time_left = (
+                self._active_game.time_remaining(self._elapsed_sec)
+                if self._active_game else 0.0
+            )
             if ended or self._time_left <= 0.0:
                 self._finish_playing()
 
@@ -326,24 +331,57 @@ class SessionOrchestrator:
             else:
                 player.team = None
 
-    def _autofill_bots_if_needed(self) -> None:
-        if self._target_player_count <= 0:
-            return
-        bot_idx = 1
-        while len(self._lobby_players) < self._target_player_count:
-            pk = f"bot:auto-{bot_idx}"
-            if pk not in self._lobby_players:
-                self._lobby_players[pk] = ActivePlayer(
-                    player_key=pk,
-                    platform="bot",
-                    platform_user_id=f"auto-{bot_idx}",
-                    username=f"Bot_{bot_idx}",
-                    avatar_url=None,
-                    team=None,
-                    is_bot=True,
-                    joined_at=datetime.now(timezone.utc),
-                )
-            bot_idx += 1
+    def _balance_fillers(self, roster: dict[str, ActivePlayer], *, live: bool = False) -> None:
+        """Only automatic bots yield slots. Never evict users or simulator clients."""
+        game = self._active_game if live else None
+        if game and not game.accepts_join():
+            return  # An individual race locks its scoring field at the first finish.
+        manager = self._team_manager
+        if len(roster) > self._target_player_count:
+            slots: dict[TeamId | None, list[ActivePlayer]] = {}
+            totals: Counter = Counter()
+            for player in roster.values():
+                totals[player.team] += 1
+                if player.is_filler:
+                    slots.setdefault(player.team, []).append(player)
+            while slots and len(roster) > self._target_player_count:
+                side = max(slots, key=lambda s: (totals[s], len(slots[s])))
+                bot = slots[side].pop()
+                if not slots[side]:
+                    del slots[side]
+                totals[side] -= 1
+                del roster[bot.player_key]
+                if game:
+                    game.on_filler_removed(bot)
+                if manager:
+                    manager.remove_player(bot.player_key)
+
+        idx = 0
+        while len(roster) < self._target_player_count:
+            idx += 1
+            key = f"bot:auto-{idx}"
+            if key in roster:
+                continue
+            bot = ActivePlayer(
+                player_key=key,
+                platform="bot",
+                platform_user_id=f"auto-{idx}",
+                username=f"Bot_{idx}",
+                is_bot=True,
+                joined_at=datetime.now(timezone.utc),
+            )
+            roster[key] = bot
+            if manager:
+                manager.assign_player(bot)
+            if game:
+                self._used_fillers = True
+                self._safe_on_player_join(bot)
+
+    def _join_match(self, player: ActivePlayer) -> None:
+        self._players[player.player_key] = player
+        self._announce_join(player)
+        self._safe_on_player_join(player)
+        self._balance_fillers(self._players, live=True)
 
     async def _start_game(self, game_id: str | None) -> None:
         target_id = game_id if game_id is not None else self._registry.next_game_id()
@@ -383,6 +421,8 @@ class SessionOrchestrator:
             for player in self._players.values():
                 player.team = None
 
+        self._balance_fillers(self._players)
+        self._used_fillers = any(p.is_filler for p in self._players.values())
         self._lobby_game = None
         self._active_game = module
         self._router = CommandRouter(module, clock=self._clock)
@@ -395,6 +435,7 @@ class SessionOrchestrator:
 
         try:
             module.on_start(self._game_ctx)
+            self._time_left = module.time_remaining(0.0)
         except Exception:
             logger.exception("GameModule.on_start failed for %s", target_id)
             self._add_toast(f"Game '{target_id}' failed to start.", kind="error")
@@ -445,7 +486,7 @@ class SessionOrchestrator:
 
         sim_status = self._simulator.status()
         has_bots = any(p.platform == "bot" or p.is_bot for p in self._players.values())
-        unranked = (
+        unranked = self._used_fillers or (
             bool(sim_status.get("unranked", True))
             if sim_status.get("enabled")
             else has_bots
@@ -506,7 +547,6 @@ class SessionOrchestrator:
 
         if self._phase == "INTERMISSION":
             if token == "ready":
-                self._append_feed(event, is_command=True)
                 if player_key in self._lobby_players:
                     player = self._lobby_players[player_key]
                     player.username = clean_username
@@ -524,6 +564,9 @@ class SessionOrchestrator:
                     joined_at=event.timestamp,
                 )
                 self._sync_lobby()
+                self._announce_join(self._lobby_players[player_key])
+                if len(self._lobby_players) > self._target_player_count:
+                    self._balance_fillers(self._lobby_players)
                 self._hype = min(100, self._hype + 10)
                 return ActionFeedback(accepted=True)
             self._append_feed(event, is_command=False)
@@ -551,6 +594,11 @@ class SessionOrchestrator:
                 joined_at=event.timestamp,
             )
 
+            if is_new and not self._active_game.accepts_join():
+                recognized = token == "ready" or self._router.matches_command(event.text)
+                self._append_feed(event, is_command=recognized)
+                return ActionFeedback(accepted=False, reason="race_closed" if recognized else "unmatched")
+
             # 1. Manual team switch / join command
             if self._active_game.mode == "team" and self._team_manager is not None:
                 old_team = player.team
@@ -560,8 +608,7 @@ class SessionOrchestrator:
                 if handled:
                     if new_team is not None:
                         if is_new:
-                            self._players[player_key] = player
-                            self._safe_on_player_join(player)
+                            self._join_match(player)
                         elif old_team is not None and old_team != new_team:
                             self._safe_on_player_team_change(player, old_team, new_team)
                         self._active_action_keys.add(player_key)
@@ -573,10 +620,8 @@ class SessionOrchestrator:
                     self._team_manager.assign_player(player)
 
             if token == "ready":
-                self._append_feed(event, is_command=True)
                 if is_new:
-                    self._players[player_key] = player
-                    self._safe_on_player_join(player)
+                    self._join_match(player)
                 return ActionFeedback(accepted=True)
 
             # 2. Dispatch to GameModule via CommandRouter
@@ -599,8 +644,7 @@ class SessionOrchestrator:
                 return feedback
 
             if is_new:
-                self._players[player_key] = player
-                self._safe_on_player_join(player)
+                self._join_match(player)
 
             self._active_action_keys.add(player_key)
             if feedback.sfx_id:
@@ -660,6 +704,24 @@ class SessionOrchestrator:
                 getattr(self._active_game, "game_id", "unknown"),
             )
 
+    def _announce_join(self, player: ActivePlayer) -> None:
+        # A first move can be a secret ballot. Never echo it in the arrival notice.
+        if player.is_bot:
+            return
+        self._feed_seq += 1
+        self._joins.append(
+            FeedItem(
+                seq=self._feed_seq,
+                is_command=False,
+                is_join=True,
+                username=player.username,
+                avatar_url=player.avatar_url,
+                avatar_seed=player.avatar_seed,
+                platform=player.platform,
+                text="a rejoint la partie",
+            )
+        )
+
     def _append_feed(
         self,
         event: NormalizedChatEvent,
@@ -673,6 +735,7 @@ class SessionOrchestrator:
         if not text:
             return
         self._feed_seq += 1
+        web = self._web_players.get(f"{event.platform}:{event.platform_user_id}")
         target = self._commands if is_command else self._messages
         if pending is not None:
             target = pending
@@ -681,6 +744,7 @@ class SessionOrchestrator:
                 seq=self._feed_seq,
                 is_command=is_command,
                 username=sanitize_username(event.username),
+                avatar_seed=web.avatar_seed if web else None,
                 avatar_url=event.avatar_url,
                 platform=event.platform,
                 text=text,
@@ -714,7 +778,6 @@ class SessionOrchestrator:
         if game_id is not None:
             # Validate existence before transitioning
             self._registry.create(game_id)
-        self._autofill_bots_if_needed()
         await self._start_game(game_id)
 
     def set_rotation(
@@ -731,6 +794,10 @@ class SessionOrchestrator:
             self._target_player_count = max(0, int(target_player_count))
         if self._phase == "INTERMISSION":
             self._sync_lobby()
+            if self._time_left <= 4.0 or len(self._lobby_players) > self._target_player_count:
+                self._balance_fillers(self._lobby_players)
+        elif self._phase == "PLAYING" and target_player_count is not None:
+            self._balance_fillers(self._players, live=True)
         return {
             **self._registry.get_state(),
             "target_player_count": self._target_player_count,
@@ -800,6 +867,10 @@ class SessionOrchestrator:
             else {}
         )
 
+        rate_limit = self._hub.remaining_ms(player.platform, player.platform_user_id)
+        if rate_limit:
+            cooldowns["__chat__"] = rate_limit
+
         me = MeState(
             player_key=player.player_key,
             username=player.username,
@@ -853,7 +924,7 @@ class SessionOrchestrator:
             )
 
         teams_payload = (
-            self._team_manager.to_payload(full_roster=self._phase in ("INTERMISSION", "RESULTS"))
+            self._team_manager.to_payload(full_roster=True)
             if self._team_manager is not None
             else None
         )
@@ -891,7 +962,9 @@ class SessionOrchestrator:
             active_players_count=active_count,
             game=game_payload,
             teams=teams_payload,  # type: ignore[arg-type]
-            recent_feed=sorted((*self._messages, *self._commands), key=lambda item: item.seq),
+            recent_feed=sorted(
+                (*self._messages, *self._joins, *self._commands), key=lambda item: item.seq
+            ),
             sfx_events=list(self._sfx_events),
             toasts=self._active_toasts(),
             intermission=intermission_info,
@@ -917,7 +990,10 @@ class SessionOrchestrator:
         }
 
     def get_admin_status(self) -> dict[str, Any]:
+        roster = self._lobby_players if self._phase == "INTERMISSION" else self._players
         return {
+            "human_count": sum(not p.is_bot for p in roster.values()),
+            "filler_count": sum(p.is_filler for p in roster.values()),
             "phase": self._phase,
             "time_left": round(self._time_left, 3),
             "active_players_count": (

@@ -80,7 +80,7 @@ class GameRegistry:
         cls = self.upcoming()
         if cls is None:
             return None
-        return {"name": cls.display_name, "usage": " · ".join(c.usage for c in cls.get_commands())}
+        return {"name": cls.display_name, "usage": "   ".join(c.usage for c in cls.get_commands())}
 
     def next_game_id(self) -> str:
         if self._queue:
@@ -118,6 +118,7 @@ def discover_builtin_games() -> None:
     """Importe les modules de jeux intégrés pour garantir leur enregistrement."""
     import_module("app.games.garden")
     import_module("app.games.quiz")
+    import_module("app.games.maze")
 
 
 __all__ = [

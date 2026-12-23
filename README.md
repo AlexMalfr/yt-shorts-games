@@ -1,16 +1,18 @@
-# yt-shorts-games
+# BIMZ — Mini-jeux en direct
 
-**Projet APP5 Info** · Lucas Monnier, Alexandre Malfreyt et Julien Rosse
+[Accueil](https://bimz.top) — [Jouer](https://bimz.top/play)
+
+**Projet APP5 Info** — Lucas Monnier, Alexandre Malfreyt et Julien Rosse
 
 Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectateurs jouent depuis le chat du live ou le site compagnon. Le projet vise une diffusion autonome 24 h/24, avec une rotation de jeux courts et un classement commun.
 
 ## Expérience visée
 
 - Entre 2 et environ 200 joueurs partagent le même plateau. Ils peuvent rejoindre une manche en cours depuis YouTube Live, TikTok selon les accès disponibles ou `/play` sans compte.
-- La première rotation associe **Potager vs Horde**, un jeu en équipe, et **Quiz Flash**, un quiz de culture générale par équipes. L’intermission présente les résultats et le jeu suivant. Les bots complètent le groupe selon la configuration de l’opérateur.
+- La rotation propose **Potager vs Horde**, **Quiz Flash** et deux variantes du **Labyrinthe**. L’intermission présente les résultats et le jeu suivant. Les bots complètent le groupe selon la configuration de l’opérateur.
 - Le site compagnon propose une vue de jeu interactive, des classements et des profils. `/admin` sert au pilotage des jeux et de la diffusion.
 
-[Spécification produit](PRODUCT.md) · [Page du projet dans Notion](https://app.notion.com/p/3f2f74572f8780438087d808132d08f3)
+[Spécification produit](PRODUCT.md) — [Page du projet dans Notion](https://app.notion.com/p/3f2f74572f8780438087d808132d08f3)
 
 ## Structure
 
@@ -21,14 +23,26 @@ Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectate
 | [`streamer/`](streamer/) | Service indépendant qui capture `/stream` et transmet le flux aux destinations RTMP(S) configurées. |
 | [`POCs/`](POCs/) | Expérimentations autonomes et notes de validation. |
 
+## Tester le chat sans diffusion
+
+En développement avec Vite, ouvrir [le stream avec chat](http://127.0.0.1:5173/stream?chat). Entrée envoie le message à la partie locale via `/ws/play`. Tester `ready`, puis les touches affichées au-dessus du jeu. Chaque nouvel onglet ouvert séparément dispose de son propre profil de test. Les réponses au quiz apparaissent immédiatement dans le chat. Les votes du potager y apparaissent au bilan. Aucun message n’est envoyé à YouTube. Le paramètre est ignoré dans le build de production.
+
 ## Jouer à deux équipes
 
-Ouvrir `/play` dans deux navigateurs avec des sessions distinctes et `/stream` pour voir le rendu vertical. Sur le Web, cliquer sur « Je suis prêt » ou jouer directement sur le plateau. Toucher une ligne dans Potager vs Horde, une réponse ou sa touche colorée dans Quiz Flash. Sur le stream, envoyer `ready` puis le numéro de ligne ou la lettre de la réponse dans le chat. Une voix par joueur et par tour. Le chat Web est en lecture seule. « Discussions » masque les commandes et « Tout » les inclut. Les votes restent masqués sur le site jusqu’au bilan. Seul `ready` sert à rejoindre la partie. Les commandes s’écrivent sans préfixe. Les messages du chat d’origine restent visibles sur leur plateforme.
+Ouvrir `/play` dans deux navigateurs avec des sessions distinctes et `/stream` pour voir le rendu vertical. Sur le Web, cliquer sur « Je suis prêt » ou jouer directement sur le plateau. Toucher une ligne dans Potager vs Horde, une réponse ou sa touche colorée dans Quiz Flash. Sur le stream, envoyer `ready` puis le numéro de ligne ou la lettre de la réponse dans le chat. Une voix par joueur et par tour. Le chat Web est en lecture seule. « Discussions » affiche les messages et les arrivées des joueurs. « Tout » ajoute les commandes de jeu publiques. Les avatars sont regroupés par équipe, avec un petit robot pour les bots et un contour jaune pour ton pion. Dans Quiz Flash, les pions et le nombre de votes apparaissent en direct sous chaque réponse. La solution, les gains et les votes du potager restent masqués jusqu’au bilan. Seul `ready` sert à rejoindre la partie. Les commandes s’écrivent sans préfixe. Les messages du chat d’origine restent visibles sur leur plateforme.
 
-- **Potager vs Horde** (`garden`) · Voter de `1` à `4` pendant 11 s. Chaque équipe joue sa ligne la plus votée. Un tirage tranche les ex æquo et choisit pour un camp sans vote. Le Potager ajoute une fleur à deux tirs. La Horde envoie deux monstres. Chaque fleur tire une fois par vague, d’abord sur les plus proches. Les fleurs initiales ont un seul tir. Survivre à deux salves donne une intrusion. La Horde gagne à cinq intrusions, sinon le Potager gagne après huit vagues et la dernière salve. Le score personnel compte les votes qui ont emporté la décision.
-- **Quiz Flash** (`quiz`) · Six questions de 15 s suivies chacune de 5 s de correction. Répondre par `A`, `B`, `C` ou `D` (ou de `1` à `4`). Le score de chaque équipe augmente du pourcentage arrondi de bonnes réponses parmi ses votants. Le score personnel compte les bonnes réponses. Une égalité reste un match nul.
+- **Potager vs Horde** (`garden`) — Voter de `1` à `4` pendant 11 s. Chaque équipe joue sa ligne la plus votée. Un tirage tranche les ex æquo et choisit pour un camp sans vote. Le Potager ajoute une fleur à deux tirs. La Horde envoie deux monstres. Chaque fleur tire une fois par vague, d’abord sur les plus proches. Les fleurs initiales ont un seul tir. Survivre à deux salves donne une intrusion. La Horde gagne à cinq intrusions, sinon le Potager gagne après huit vagues et la dernière salve. Le score personnel compte les votes qui ont emporté la décision.
+- **Quiz Flash** (`quiz`) — Six questions de 15 s suivies chacune de 5 s de correction. Répondre par `A`, `B`, `C` ou `D` (ou de `1` à `4`). Le score de chaque équipe augmente du pourcentage arrondi de bonnes réponses parmi ses votants. Le score personnel compte les bonnes réponses. Une égalité reste un match nul.
+- **Laby individuel** (`maze`) — Rejoindre avant la première arrivée. Guider sa photo jusqu’au drapeau. Chaque adversaire encore en piste à l’arrivée rapporte un point à son équipe. La manche se termine dès qu’il ne reste qu’un coureur.
+- **Laby partagé** (`maze_shared`) — Piloter un pion par équipe. Toutes les 3 secondes, la direction la plus votée est appliquée. En cas d’égalité entre directions, un tirage les départage. Sans vote, le pion reste sur place. La première équipe au drapeau gagne. Deux arrivées au même tour donnent un match nul.
 
-Le classement global utilise le barème commun de la plateforme. Pour une démo sans live externe, régler la cible de joueurs dans `/admin` ou définir `TARGET_PLAYER_COUNT=8` au lancement du backend. Le remplissage automatique produit des parties non classées.
+Dans les deux labyrinthes, utiliser les flèches du clavier, la croix directionnelle ou une case voisine. Dans le chat, envoyer `H`, `G`, `B` ou `D` pour haut, gauche, bas ou droite. Le chronomètre mesure le temps écoulé. La rotation reprend après une période d’inactivité au moins égale à trois secondes par pas du chemin le plus court, avec un minimum de 60 s en individuel et de 90 s en partagé. Les 15 dernières secondes sont signalées. Un déplacement valide ou un vote valide relance le délai.
+
+Le classement global utilise le barème commun de la plateforme. Dans `/admin`, le panneau **Bots automatiques** règle le minimum de participants (`TARGET_PLAYER_COUNT=8` au démarrage, 0 pour désactiver). Quatre secondes avant le départ, les bots occupent les places libres. Avec trois joueurs inscrits, cinq bots complètent le groupe. Chaque nouvel arrivant remplace un bot, y compris en cours de jeu. Le nombre de joueurs humains peut dépasser le minimum.
+
+La présence est déterminée par les inscriptions et les commandes valides de la manche. Les spectateurs ne comptent pas. Les participants conservent leur place en cas de reconnexion. La course individuelle verrouille les inscriptions à la première arrivée. Le nombre de participants repart de zéro à chaque intermission.
+
+Une manche jouée avec des bots automatiques reste non classée, même après leur remplacement. Le simulateur de chat avancé reste disponible pour les tests. Ses participants occupent aussi des places.
 
 ### Crédits du quiz
 

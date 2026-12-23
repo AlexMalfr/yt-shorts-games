@@ -159,6 +159,8 @@ const PLATFORM_LABELS: Record<string, string> = {
 const GAME_NAMES: Record<string, string> = {
   garden: 'Potager vs Horde',
   quiz: 'Quiz Flash',
+  maze: 'Laby individuel',
+  maze_shared: 'Laby partagé',
 }
 
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat('fr-FR', {

@@ -156,8 +156,19 @@ class GameModule(ABC):
     def on_start(self, ctx: GameContext) -> None:
         """Initialise l'état de la manche avec les joueurs déjà ready."""
 
+    def time_remaining(self, elapsed: float) -> float:
+        """Par défaut duration_sec moins le temps écoulé. Les labyrinthes renouvellent ce délai à chaque pas."""
+        return max(0.0, self.duration_sec - elapsed)
+
+    def accepts_join(self) -> bool:
+        """Refuser les nouvelles inscriptions après la première arrivée en course individuelle."""
+        return True
+
     def on_player_join(self, player: ActivePlayer) -> None:
         """Optionnel : appelé quand un joueur rejoint en cours de manche (drop-in)."""
+
+    def on_filler_removed(self, player: ActivePlayer) -> None:
+        """Retirer le vote ou le pion du bot remplacé. Les résultats déjà publiés restent figés."""
 
     def on_player_team_change(self, player: ActivePlayer, old_team: TeamId, new_team: TeamId) -> None:
         """Optionnel : appelé si un joueur change d'équipe manuellement."""

@@ -7,18 +7,40 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { NavBar } from './components/NavBar'
-import AdminPage from './pages/AdminPage'
+import { lazy, Suspense } from 'react'
+import { LandingPage } from './pages/LandingPage'
 import { LeaderboardPage } from './pages/LeaderboardPage'
 import { PlayPage } from './pages/PlayPage'
 import { ProfilePage } from './pages/ProfilePage'
 import StreamPage from './pages/StreamPage'
+
+const AdminPage = lazy(() => import('./pages/AdminPage'))
+
+const DebugStream = import.meta.env.DEV ? lazy(() => import('./pages/DebugStreamPage')) : null
+
+function StreamRoute() {
+  const [params] = useSearchParams()
+  if (DebugStream && params.has('chat')) {
+    return (
+      <Suspense fallback={null}>
+        <DebugStream />
+      </Suspense>
+    )
+  }
+  return <StreamPage />
+}
 
 function HomeRoute() {
   const [searchParams] = useSearchParams()
   if (searchParams.has('clean')) {
     return <StreamPage />
   }
-  return <Navigate to="/play" replace />
+  return (
+    <>
+      <NavBar />
+      <LandingPage />
+    </>
+  )
 }
 
 function CompanionLayout() {
@@ -35,12 +57,12 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomeRoute />} />
-        <Route path="/stream" element={<StreamPage />} />
+        <Route path="/stream" element={<StreamRoute />} />
         <Route element={<CompanionLayout />}>
           <Route path="/play" element={<PlayPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<Suspense fallback={null}><AdminPage /></Suspense>} />
         </Route>
         <Route path="*" element={<Navigate to="/play" replace />} />
       </Routes>

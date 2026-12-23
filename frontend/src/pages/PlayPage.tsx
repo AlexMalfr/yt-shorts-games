@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Fire, HandWaving, PencilSimple, Trophy } from '@phosphor-icons/react';
+import {
+  ArrowSquareOut,
+  Clock,
+  Fire,
+  HandWaving,
+  PencilSimple,
+  Trophy,
+} from '@phosphor-icons/react';
+import { PlayerRoster } from '../components/play/PlayerRoster';
 import { LiveChat } from '../components/play/LiveChat';
 import { IdentityModal } from '../components/play/IdentityModal';
 import { GameCanvasStage } from '../components/sdk/GameCanvasStage';
@@ -102,7 +110,9 @@ export function PlayPage() {
         ? styles['teamB']
         : styles['teamSolo'];
 
-  const isUrgentTimer = state !== null && state.time_left <= 10 && phase !== 'RESULTS';
+  const elapsed = game?.state['elapsed'];
+  const isUrgentTimer =
+    typeof elapsed !== 'number' && state !== null && state.time_left <= 10 && phase !== 'RESULTS';
   return (
     <div className={styles['page']}>
       <header className={styles['header']}>
@@ -118,14 +128,16 @@ export function PlayPage() {
           <span className={[styles['phaseLabel'], getPhaseClass(phase)].join(' ')}>
             {getPhaseLabel(phase)}
           </span>
-          <h1 className={styles['gameTitle']}>{game?.name ?? 'Arène Arcade'}</h1>
+          <h1 className={styles['gameTitle']}>{game?.name ?? 'BIMZ'}</h1>
           <span
             className={[styles['timer'], isUrgentTimer ? styles['timerUrgent'] : undefined]
               .filter(Boolean)
               .join(' ')}
           >
             <Clock size={16} weight="bold" />
-            <span>{formatTimeLeft(state?.time_left ?? 0)}</span>
+            <span>
+              {formatTimeLeft(typeof elapsed === 'number' ? elapsed : (state?.time_left ?? 0))}
+            </span>
           </span>
         </div>
 
@@ -175,9 +187,7 @@ export function PlayPage() {
               <a href={credits.url} target="_blank" rel="noreferrer">
                 {credits.source}
               </a>
-              {' · '}
-              {credits.author}
-              {' · '}
+              <span>{credits.author}</span>
               <a href={credits.licenseUrl} target="_blank" rel="noreferrer">
                 {credits.license}
               </a>
@@ -186,6 +196,7 @@ export function PlayPage() {
         </section>
 
         <aside className={styles['sidebar']}>
+          {teams && <PlayerRoster teams={teams} me={me} />}
           {phase === 'INTERMISSION' ? (
             <section className={styles['controls']}>
               <button
@@ -254,9 +265,16 @@ export function PlayPage() {
               <div className={styles['reward']}>
                 <Trophy size={30} weight="fill" />+{pointsAwarded} pts
               </div>
-              <Link to="/leaderboard" data-cta className={styles['leaderboardLink']}>
-                <Trophy size={20} weight="fill" />
+              <Link
+                to="/leaderboard"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Voir le classement (nouvel onglet)"
+                data-cta
+                className={styles['leaderboardLink']}
+              >
                 <span>Voir le classement</span>
+                <ArrowSquareOut size={21} weight="bold" aria-hidden />
               </Link>
             </section>
           ) : null}
