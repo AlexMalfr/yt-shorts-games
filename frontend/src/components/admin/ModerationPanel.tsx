@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { Prohibit, UserCheck } from '@phosphor-icons/react'
-import { type BanEntry, fetchBans, postBan } from '../../api/adminClient'
+import { type BanEntry, deleteBan, fetchBans, putBan } from '../../api/adminClient'
 import styles from './AdminPanels.module.css'
 
 export interface ModerationPanelProps {
@@ -59,11 +59,7 @@ export function ModerationPanel({ token }: ModerationPanelProps) {
     setError('')
     setNotice('')
     try {
-      await postBan(token, {
-        platform,
-        platform_user_id: trimmedId,
-        banned: true,
-      })
+      await putBan(token, platform, trimmedId)
       setUserId('')
       setNotice(`Utilisateur ${platform}:${trimmedId} banni.`)
       await reloadBans()
@@ -79,11 +75,7 @@ export function ModerationPanel({ token }: ModerationPanelProps) {
     setError('')
     setNotice('')
     try {
-      await postBan(token, {
-        platform: entry.platform,
-        platform_user_id: entry.platform_user_id,
-        banned: false,
-      })
+      await deleteBan(token, entry.platform, entry.platform_user_id)
       setNotice(`Utilisateur ${entry.platform}:${entry.platform_user_id} débanni.`)
       await reloadBans()
     } catch (failure: unknown) {

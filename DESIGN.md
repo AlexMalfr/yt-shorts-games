@@ -196,12 +196,18 @@ FastAPI expose le schéma OpenAPI des routes implémentées (`/openapi.json`). L
 - `GET /api/players/{player_id}` — Profil joueur (stats agrégées, rang, badges, 20 dernières manches).
 - `GET /api/matches?limit=20` — Historique récent des manches jouées.
 - `POST /api/admin/next-game` *(Bearer `ADMIN_TOKEN`)* — Forcer la transition vers le jeu suivant (ou un `game_id` précis).
+- `GET /api/admin/rotation` *(Bearer `ADMIN_TOKEN`)* — Lire la rotation de jeux active (`registered_games`, `pool`, `queue`, `target_player_count`).
+- `PUT /api/admin/rotation` *(Bearer `ADMIN_TOKEN`)* — Mettre à jour la rotation de jeux.
+- `POST /api/admin/tiebreaker` *(Bearer `ADMIN_TOKEN`)* — Déclencher un tiebreaker sur la manche en cours (`409 Conflict` hors manche active).
+- `POST /api/admin/announce` *(Bearer `ADMIN_TOKEN`)* — Diffuser une annonce sur le stream.
 - `GET /api/admin/streams` *(Bearer `ADMIN_TOKEN`)* — Lister les destinations RTMP de YouTube et TikTok, leur activation souhaitée et la présence d’une clé.
 - `PUT /api/admin/streams/{platform}` *(Bearer `ADMIN_TOKEN`)* — Gérer l’adresse, l’activation et la clé d’une destination. La clé est chiffrée en SQLite et le contrat la définit en écriture seule.
 - `GET /api/admin/streams/status` *(Bearer `ADMIN_TOKEN`)* — Lire l’état des encodeurs et la présence du worker.
 - `PUT /api/admin/adapters/{platform}` *(Bearer `ADMIN_TOKEN`)* — Connecter, déconnecter ou reconfigurer à chaud un adapter externe (`youtube` : `video_id`, `live_chat_id` ou `@handle` ; `tiktok` : `unique_id` ; `twitch` réservé V2) sans redémarrer le backend.
-- `POST /api/admin/simulator` *(Bearer `ADMIN_TOKEN`)* — Démarrer/arrêter/configurer les bots simulés (`count`: 0–200, `rate_per_sec`, `unranked`: true par défaut).
-- `POST /api/admin/ban` *(Bearer `ADMIN_TOKEN`)* — Bannir/débannir un `(platform, platform_user_id)`.
+- `PUT /api/admin/simulator` *(Bearer `ADMIN_TOKEN`)* — Démarrer/arrêter/configurer les bots simulés (`count`: 0–200, `rate_per_sec`, `unranked`: true par défaut).
+- `GET /api/admin/bans` *(Bearer `ADMIN_TOKEN`)* — Lister les utilisateurs bannis.
+- `PUT /api/admin/bans/{platform}/{platform_user_id}` *(Bearer `ADMIN_TOKEN`)* — Bannir un utilisateur (idempotent).
+- `DELETE /api/admin/bans/{platform}/{platform_user_id}` *(Bearer `ADMIN_TOKEN`)* — Débannir un utilisateur (`204 No Content`, idempotent).
 - `GET /api/admin/status` *(Bearer `ADMIN_TOKEN`)* — Santé détaillée des adapters chat, nombre de connexions WS, état de la boucle.
 
 ---

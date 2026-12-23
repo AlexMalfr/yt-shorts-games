@@ -242,7 +242,7 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         assert status_res.headers["Cache-Control"] == "no-store"
         assert status_res.json()["phase"] == "INTERMISSION"
 
-        # Rotation
+        # Rotation (PUT + GET)
         rot = client.put(
             "/api/admin/rotation",
             headers=AUTH,
@@ -252,6 +252,13 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         assert rot.headers["Cache-Control"] == "no-store"
         assert rot.json()["queue"] == ["quick_guess"]
         assert rot.json()["target_player_count"] == 4
+        rot_get = client.get("/api/admin/rotation", headers=AUTH)
+        assert rot_get.status_code == 200
+        assert rot_get.json()["queue"] == ["quick_guess"]
+        assert rot_get.json()["target_player_count"] == 4
+
+        # Tiebreaker outside PLAYING returns 409 Conflict
+        assert client.post("/api/admin/tiebreaker", headers=AUTH).status_code == 409
 
         # Next game
         nxt = client.post("/api/admin/next-game", headers=AUTH, json={"game_id": "tug_of_war"})
@@ -263,8 +270,8 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         ann = client.post("/api/admin/announce", headers=AUTH, json={"message": "Hello Stream!"})
         assert ann.status_code == 200
 
-        # Simulator
-        sim = client.post(
+        # Simulator (PUT)
+        sim = client.put(
             "/api/admin/simulator",
             headers=AUTH,
             json={"enabled": True, "count": 5, "rate_per_sec": 2.0, "unranked": True},
@@ -272,7 +279,7 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         assert sim.status_code == 200
         assert sim.json()["enabled"] is True
         assert sim.json()["count"] == 5
-        sim_off = client.post(
+        sim_off = client.put(
             "/api/admin/simulator",
             headers=AUTH,
             json={"enabled": False, "count": 0, "rate_per_sec": 1.0, "unranked": True},
@@ -280,18 +287,26 @@ def test_admin_endpoints_auth_and_operations(api_db, monkeypatch):
         assert sim_off.status_code == 200
         assert sim_off.json()["enabled"] is False
 
-        # Ban & bans list
-        ban_res = client.post(
-            "/api/admin/ban",
-            headers=AUTH,
-            json={"platform": "youtube", "platform_user_id": "bad-user", "banned": True},
-        )
+        # Bans list, ban (PUT) & unban (DELETE)
+        ban_res = client.put("/api/admin/bans/youtube/bad-user", headers=AUTH)
         assert ban_res.status_code == 200
+        assert ban_res.json() == {
+            "platform": "youtube",
+            "platform_user_id": "bad-user",
+            "banned": True,
+        }
         bans = client.get("/api/admin/bans", headers=AUTH)
         assert bans.status_code == 200
         assert any(
             b["platform"] == "youtube" and b["platform_user_id"] == "bad-user"
             for b in bans.json()
+        )
+        unban_res = client.delete("/api/admin/bans/youtube/bad-user", headers=AUTH)
+        assert unban_res.status_code == 204
+        bans_after = client.get("/api/admin/bans", headers=AUTH)
+        assert not any(
+            b["platform"] == "youtube" and b["platform_user_id"] == "bad-user"
+            for b in bans_after.json()
         )
 
         # Adapter hot-swap (disable / enable)

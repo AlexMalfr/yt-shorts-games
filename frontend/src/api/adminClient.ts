@@ -87,14 +87,7 @@ export interface SimulatorConfigRequest {
   unranked: boolean
 }
 
-export interface BanRequest {
-  platform: string
-  platform_user_id: string
-  banned: boolean
-}
-
-export interface BanResponse {
-  ok: boolean
+export interface BanStatusResponse {
   platform: string
   platform_user_id: string
   banned: boolean
@@ -131,7 +124,7 @@ async function adminRequest<T>(
   path: string,
   token: string,
   options: {
-    method?: 'GET' | 'POST' | 'PUT'
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
     body?: unknown
     signal?: AbortSignal | undefined
   } = {},
@@ -156,6 +149,9 @@ async function adminRequest<T>(
   }
 
   const response = await fetch(path, init)
+  if (response.status === 204 && response.ok) {
+    return undefined as T
+  }
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok || payload === null) {
     const fallback = `Erreur serveur (${response.status}).`
@@ -216,12 +212,12 @@ export function putAdapterConfig(
   })
 }
 
-export function postSimulatorConfig(
+export function putSimulatorConfig(
   token: string,
   body: SimulatorConfigRequest,
 ): Promise<SimulatorStatus> {
   return adminRequest<SimulatorStatus>('/api/admin/simulator', token, {
-    method: 'POST',
+    method: 'PUT',
     body,
   })
 }
@@ -230,9 +226,26 @@ export function fetchBans(token: string, signal?: AbortSignal): Promise<BanEntry
   return adminRequest<BanEntry[]>('/api/admin/bans', token, { signal })
 }
 
-export function postBan(token: string, body: BanRequest): Promise<BanResponse> {
-  return adminRequest<BanResponse>('/api/admin/ban', token, {
-    method: 'POST',
-    body,
-  })
+export function putBan(
+  token: string,
+  platform: string,
+  platformUserId: string,
+): Promise<BanStatusResponse> {
+  return adminRequest<BanStatusResponse>(
+    `/api/admin/bans/${encodeURIComponent(platform)}/${encodeURIComponent(platformUserId)}`,
+    token,
+    { method: 'PUT' },
+  )
+}
+
+export function deleteBan(
+  token: string,
+  platform: string,
+  platformUserId: string,
+): Promise<void> {
+  return adminRequest<void>(
+    `/api/admin/bans/${encodeURIComponent(platform)}/${encodeURIComponent(platformUserId)}`,
+    token,
+    { method: 'DELETE' },
+  )
 }

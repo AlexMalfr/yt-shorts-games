@@ -5,6 +5,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app.chat.base import AdapterRuntimeStatus
+
 
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
@@ -121,3 +123,66 @@ class BanEntryOut(BaseModel):
     platform: str
     platform_user_id: str
     username: str | None = None
+
+
+class AdminApiError(BaseModel):
+    detail: str
+
+
+class RotationStateOut(BaseModel):
+    registered_games: list[str]
+    pool: list[str]
+    queue: list[str]
+    pool_index: int
+    current_game_id: str | None = None
+
+
+class RotationOut(RotationStateOut):
+    target_player_count: int
+
+
+class WsClientCountsOut(BaseModel):
+    stream: int
+    play: int
+
+
+class SimulatorStatusOut(BaseModel):
+    enabled: bool
+    count: int
+    rate_per_sec: float
+    unranked: bool
+    running: bool
+    emitted_count: int
+
+
+class AdminStatusOut(BaseModel):
+    phase: str
+    time_left: float
+    active_players_count: int
+    current_game_id: str | None = None
+    target_player_count: int
+    rotation: RotationStateOut
+    ws_clients: WsClientCountsOut
+    simulator: SimulatorStatusOut
+    adapters: dict[str, AdapterRuntimeStatus] = Field(default_factory=dict)
+
+
+class NextGameOut(BaseModel):
+    ok: bool
+    phase: str
+    game_id: str | None = None
+
+
+class TiebreakerOut(BaseModel):
+    ok: bool
+    phase: str
+
+
+class AnnounceOut(BaseModel):
+    ok: bool
+
+
+class BanStatusOut(BaseModel):
+    platform: str
+    platform_user_id: str
+    banned: bool
