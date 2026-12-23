@@ -24,6 +24,14 @@ const HUD_LEFT = 32;
 const TOP_HUD_WIDTH = STREAM_WIDTH - HUD_LEFT * 2; // 1016px, centered at 540px with GameStage
 const HUD_WIDTH = STREAM_WIDTH - HUD_LEFT - RIGHT_SAFE_MARGIN; // 928px (bottom HUD safe margin for YT/TikTok icons)
 
+const PLAY_HINTS: Record<string, string> = {
+  garden: 'Touche ta ligne directement sur',
+  quiz: 'Réponds en un clic sur',
+  maze: 'Déplace ton pion au clavier sur',
+  maze_shared: 'Vote avec les flèches sur',
+};
+const PROMPT_SECONDS = 5;
+
 const CONFETTI_COLORS = [
   HYPER_ARCADE_THEME.primary,
   HYPER_ARCADE_THEME.teamA,
@@ -1147,6 +1155,34 @@ export class StreamHudRenderer {
     ctx.fillText(truncateText(ctx, message, bannerW - 48), STAGE_SIZE / 2, 59);
   }
 
+  private drawPlayPrompt(ctx: CanvasRenderingContext2D, nowSec: number) {
+    const game = this.state?.game;
+    const hint = game && this.state?.phase === 'PLAYING' ? PLAY_HINTS[game.id] : undefined;
+    const messages = [
+      'Joue sans le décalage du live sur',
+      'Consulte le classement sur',
+      hint ?? 'Rejoins la partie sans inscription sur',
+      'Retrouve tes stats sur',
+    ];
+    const step = Math.floor(nowSec / PROMPT_SECONDS);
+    const age = nowSec % PROMPT_SECONDS;
+    const visibility = Math.min(1, age / 0.24, (PROMPT_SECONDS - age) / 0.24);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = this.bodyFont(800, 42);
+    ctx.fillStyle = HYPER_ARCADE_THEME.text;
+    ctx.globalAlpha *= visibility;
+    const y = BOTTOM_HUD_TOP + 97 + (age < 1 ? 1 : -1) * (1 - visibility) * 9;
+    ctx.fillText(
+      messages[step % messages.length] ?? '',
+      HUD_LEFT + HUD_WIDTH / 2,
+      y,
+      HUD_WIDTH - 40,
+    );
+    ctx.restore();
+  }
+
   private tiltFrom = 0;
   private tiltTo = 0;
   private tiltSince = -2;
@@ -1162,12 +1198,12 @@ export class StreamHudRenderer {
     const ease = progress * progress * (3 - 2 * progress);
     const scale = 1 + 0.045 * Math.sin(nowSec * 3);
     ctx.save();
-    ctx.translate(HUD_LEFT + HUD_WIDTH / 2, BOTTOM_HUD_TOP + 161);
+    ctx.translate(HUD_LEFT + HUD_WIDTH / 2, BOTTOM_HUD_TOP + 176);
     ctx.rotate(this.tiltFrom + (this.tiltTo - this.tiltFrom) * ease);
     ctx.scale(scale, scale);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = this.displayFont(102);
+    ctx.font = this.displayFont(92);
     const domain = 'bimz.top';
     const half = ctx.measureText(domain).width / 2;
     const rainbow = ctx.createLinearGradient(-half, 0, half, 0);
@@ -1185,7 +1221,7 @@ export class StreamHudRenderer {
 
   private drawBottomHud(ctx: CanvasRenderingContext2D, nowSec: number): void {
     const st = this.state;
-    const y = BOTTOM_HUD_TOP + 49;
+    const y = BOTTOM_HUD_TOP + 37;
     const t = HYPER_ARCADE_THEME;
     const commands =
       st?.phase === 'TIEBREAKER'
@@ -1203,10 +1239,8 @@ export class StreamHudRenderer {
       ctx.fillStyle = t.primary;
       ctx.font = this.displayFont(46);
       ctx.fillText(commands, HUD_LEFT + 250, y, HUD_WIDTH - 250);
-    } else {
-      ctx.textAlign = 'center';
-      ctx.fillText('REJOINS LA PARTIE SUR', HUD_LEFT + HUD_WIDTH / 2, y);
     }
+    this.drawPlayPrompt(ctx, nowSec);
     this.drawDomain(ctx, nowSec);
     const credits = st?.game && getGameClient(st.game.id)?.credits;
     if (credits) {

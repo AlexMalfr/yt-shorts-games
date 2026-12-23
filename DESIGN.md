@@ -268,7 +268,7 @@ erDiagram
 
 ## 6. Architecture Frontend (`frontend/src/`)
 
-- **BIMZ** utilise l’avatar jaune sur fond violet de la chaîne. Le logo renvoie à `/` et `/?clean` conserve la capture verticale. Sur le stream, `bimz.top` reste dans la zone lisible sous les commandes, avec un dégradé arc-en-ciel continu, un zoom léger et une rotation interpolée.
+- **BIMZ** utilise l’avatar jaune sur fond violet de la chaîne. Le logo renvoie à `/` et `/?clean` conserve la capture verticale. Sur le stream, `bimz.top` reste dans la zone lisible sous les commandes, avec un dégradé arc-en-ciel continu, un zoom léger et une rotation interpolée. Toutes les cinq secondes, une courte phrase rappelle un avantage du site, le classement, une commande contextuelle ou les statistiques.
 
 - **Langage, Styling & Routing** : **TypeScript strict (`.ts`/`.tsx`)**, **CSS Modules** adossés aux tokens de `frontend/src/styles/theme.css`, icônes **`@phosphor-icons/react`** (voir section 8.2) et `react-router-dom` avec six routes dont l’accueil BIMZ `/`, puis `/stream`, `/play`, `/leaderboard`, `/profile/:id`, `/admin`.
 - **Hook temps réel partagé (`useGameSocket`)** : gère la connexion WebSocket typée (`StateUpdatePayload`), la reconnexion automatique avec backoff silencieux (pas de modale d'erreur sur `/stream`), et expose l'état courant.
