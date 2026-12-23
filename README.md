@@ -54,6 +54,23 @@ npm run dev
 
 Les [instructions du service de diffusion](streamer/README.md) expliquent comment activer l’administration et lancer Chromium et FFmpeg.
 
+## Déploiement production (Docker Compose)
+
+Le [`docker-compose.yml`](docker-compose.yml) lance les trois services (`backend`, `frontend`, `streamer`) et expose un unique port HTTP (par défaut `127.0.0.1:8080`) destiné à être placé derrière un reverse proxy Traefik qui gère le TLS (HTTPS/WSS).
+
+1. Copier [`.env.example`](.env.example) vers `.env` et renseigner `PUBLIC_BASE_URL`, `CORS_ORIGINS`, `ADMIN_TOKEN`, `STREAMER_TOKEN` et `STREAM_CREDENTIAL_KEY` (ainsi que `BIND_ADDR`/`HTTP_PORT` si nécessaire).
+2. Construire et démarrer la stack :
+
+```bash
+docker compose up -d --build
+```
+
+- `backend` applique les migrations Alembic (`alembic upgrade head`) au démarrage et stocke la base SQLite WAL dans le volume `backend_data`. Il reste sur le réseau privé Docker.
+- `frontend` sert le build statique React via Caddy en HTTP pur sur `:8080`, proxifie `/api/*` et `/ws/*` vers `backend:8000` et bloque tout accès public à `/internal*` (`403`).
+- `streamer` capture `http://frontend:8080/stream` et lit `/internal/streamer/*` sur `http://backend:8000` en interne. Ajuster `STREAM_FPS`, `STREAM_BITRATE` et `STREAM_PRESET` selon la capacité CPU du VPS. Si le runtime conteneur bloque le sandbox Chromium, passer `STREAM_CHROMIUM_SANDBOX=false`.
+
+Conserver `STREAM_CREDENTIAL_KEY` avec les sauvegardes du volume `backend_data` pour pouvoir déchiffrer les clés RTMP.
+
 ## Documentation et tests
 
 - [PRODUCT.md](PRODUCT.md) détaille les objectifs et les parcours.

@@ -26,6 +26,51 @@ const POLL_INTERVAL = 2_000
 const RETRY_INTERVAL = 5_000
 const ENCODER_TIMEOUT = 20_000
 const CONFIG_TIMEOUT = 15_000
+const ALLOWED_PRESETS = new Set([
+  'ultrafast',
+  'superfast',
+  'veryfast',
+  'faster',
+  'fast',
+  'medium',
+  'slow',
+  'slower',
+  'veryslow',
+])
+
+function parseFps(raw: string | undefined): number {
+  if (!raw) return 30
+  const parsed = Number(raw)
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 120) {
+    throw new Error('STREAM_FPS doit être un entier entre 1 et 120.')
+  }
+  return parsed
+}
+
+function parseBitrate(raw: string | undefined): { bitrate: string; bufsize: string } {
+  const value = raw?.trim() || '4500k'
+  const match = /^([1-9]\d*)([kKmM]?)$/.exec(value)
+  if (!match) {
+    throw new Error('STREAM_BITRATE doit être de la forme <nombre>[k|M] (ex. 4500k).')
+  }
+  const amount = Number(match[1])
+  const unit = match[2] ?? ''
+  return { bitrate: `${amount}${unit}`, bufsize: `${amount * 2}${unit}` }
+}
+
+function parsePreset(raw: string | undefined): string {
+  const value = raw?.trim() || 'veryfast'
+  if (!ALLOWED_PRESETS.has(value)) {
+    throw new Error(`STREAM_PRESET invalide : ${value}.`)
+  }
+  return value
+}
+
+const STREAM_FPS = parseFps(process.env['STREAM_FPS'])
+const STREAM_GOP = String(STREAM_FPS * 2)
+const { bitrate: STREAM_BITRATE, bufsize: STREAM_BUFSIZE } = parseBitrate(process.env['STREAM_BITRATE'])
+const STREAM_PRESET = parsePreset(process.env['STREAM_PRESET'])
+
 const backend = new URL(process.env['STREAM_API_URL'] || 'http://127.0.0.1:8000')
 const pageUrl = new URL(process.env['STREAM_PAGE_URL'] || 'http://localhost:5173/stream')
 const rawToken = process.env['STREAMER_TOKEN']
@@ -111,25 +156,25 @@ function encoder(target: WorkerDestination): EncoderOutput {
       '-c:v',
       'libx264',
       '-preset',
-      'veryfast',
+      STREAM_PRESET,
       '-tune',
       'zerolatency',
       '-pix_fmt',
       'yuv420p',
       '-r',
-      '30',
+      String(STREAM_FPS),
       '-g',
-      '60',
+      STREAM_GOP,
       '-sc_threshold',
       '0',
       '-b:v',
-      '4500k',
+      STREAM_BITRATE,
       '-minrate',
-      '4500k',
+      STREAM_BITRATE,
       '-maxrate',
-      '4500k',
+      STREAM_BITRATE,
       '-bufsize',
-      '9000k',
+      STREAM_BUFSIZE,
       '-nal-hrd',
       'cbr',
       '-c:a',
@@ -269,7 +314,7 @@ async function applyTargets(targets: WorkerDestination[]): Promise<void> {
 
   if (!capture) {
     try {
-      capture = await openCapture(pageUrl.href, writeChunk, captureFailed)
+      capture = await openCapture(pageUrl.href, writeChunk, captureFailed, STREAM_FPS)
     } catch {
       console.error('Page de diffusion indisponible. Nouvelle tentative prévue.')
       for (const { platform } of pending) retries.set(platform, Date.now() + RETRY_INTERVAL)

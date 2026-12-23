@@ -26,9 +26,11 @@ export async function openCapture(
   url: string,
   onChunk: (id: string, chunk: Buffer) => Promise<void> | void,
   onFailure: (id: string) => void,
+  fps = 30,
 ): Promise<CaptureSession> {
+  const chromiumSandbox = process.env['STREAM_CHROMIUM_SANDBOX'] !== 'false'
   const launchOptions: LaunchOptions = {
-    chromiumSandbox: true,
+    chromiumSandbox,
     args: ['--autoplay-policy=no-user-gesture-required'],
   }
   const executablePath = process.env['STREAM_CHROMIUM_PATH']
@@ -61,7 +63,7 @@ export async function openCapture(
     if (!response?.ok()) throw new Error('Page de rendu indisponible.')
     await page.locator('canvas[data-stream-canvas]').waitFor({ timeout: 10_000 })
 
-    await page.evaluate(({ width, height }) => {
+    await page.evaluate(({ width, height, targetFps }) => {
       const canvas = document.querySelector('canvas[data-stream-canvas]')
       if (!(canvas instanceof HTMLCanvasElement) || canvas.width !== width || canvas.height !== height) {
         throw new Error('Canvas de diffusion invalide.')
@@ -79,7 +81,7 @@ export async function openCapture(
         }),
       )
       const stream = new MediaStream([
-        ...canvas.captureStream(30).getVideoTracks(),
+        ...canvas.captureStream(targetFps).getVideoTracks(),
         ...destination.stream.getAudioTracks(),
       ])
       const recorders = new Map<string, MediaRecorder>()
@@ -136,7 +138,7 @@ export async function openCapture(
           if (recorder?.state === 'recording') recorder.stop()
         },
       }
-    }, VIEWPORT)
+    }, { ...VIEWPORT, targetFps: fps })
     usable = true
 
     return {
