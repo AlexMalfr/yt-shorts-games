@@ -1,3 +1,5 @@
+import { CheckCircle, HandTap, HourglassMedium } from '@phosphor-icons/react';
+import { BoardButton } from './BoardButton';
 import { pawnRow } from '../sdk/pawns';
 import { HYPER_ARCADE_THEME as T } from '../sdk/canvas';
 import type { GameClientDefinition } from '../sdk/types';
@@ -155,21 +157,29 @@ function lane(c: Ctx, s: Garden, i: number, y: number, t: number, selected: bool
   }
 }
 
+const countLabel = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+const laneY = (index: number) => 284 + index * 166;
+
+// Use the actual pieces so the player recognises their move on the board.
+function drawPieces(team: 'team_a' | 'team_b' | null) {
+  return (canvas: HTMLCanvasElement | null) => {
+    const ctx = canvas?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 260, 150);
+    if (team !== 'team_b') bloom(ctx, team ? 130 : 68, 78, 0, 0);
+    if (team !== 'team_a') critter(ctx, 192, 78, 0);
+    if (team === 'team_b') critter(ctx, 68, 78, 0.3);
+  };
+}
+const pieces = {
+  team_a: drawPieces('team_a'),
+  team_b: drawPieces('team_b'),
+  both: drawPieces(null),
+};
+
 export const garden: GameClientDefinition<Garden, Personal> = {
   createRenderer: () => ({
-    onPointerDown(x, y, { state, phase, me }, send) {
-      if (
-        phase !== 'PLAYING' ||
-        state.revealed ||
-        typeof me?.game_state?.choice === 'number' ||
-        x < 24 ||
-        x > 1056
-      ) {
-        return;
-      }
-      for (let i = 0; i < 4; i++) if (Math.abs(y - 284 - i * 166) < 74) send(String(i + 1));
-    },
-    render(c, { state: s, me, nowSec }) {
+    render(c, { state: s, me, nowSec, isStreamView }) {
       const t = reduced.matches ? 0 : nowSec;
       const choice = me?.game_state?.choice;
       board(
@@ -181,11 +191,11 @@ export const garden: GameClientDefinition<Garden, Personal> = {
         t,
         me?.game_state?.pawn,
       );
-      for (let i = 0; i < 4; i++) lane(c, s, i, 284 + i * 166, t, choice === i);
+      for (let i = 0; i < 4; i++) lane(c, s, i, laneY(i), t, choice === i);
       // Draw over the seams after all lanes, so the next row cannot clip a token.
       for (let i = 0; i < 4; i++) {
         const local = choice === i ? me?.game_state?.pawn : undefined;
-        pawnRow(c, s.tokens?.[i] ?? [], 540, 205 + i * 166, 316, 22, t, local);
+        pawnRow(c, s.tokens?.[i] ?? [], 540, laneY(i) - 79, 316, 22, t, local);
       }
       const b = s.battle;
       const hit = b ? s.breaches - b.previous : 0;
@@ -195,7 +205,13 @@ export const garden: GameClientDefinition<Garden, Personal> = {
           ? `PLANTE L${b.plant + 1}   /   HORDE L${b.attack + 1}`
           : typeof choice === 'number'
             ? `LIGNE ${choice + 1} ENREGISTRÉE`
-            : 'CHOISIS UNE LIGNE  ·  1 À 4',
+            : isStreamView
+              ? 'CHOISIS UNE LIGNE  ·  1 À 4'
+              : me?.team === 'team_a'
+                ? 'PLANTE UNE FLEUR'
+                : me?.team === 'team_b'
+                  ? 'ENVOIE DEUX MONSTRES'
+                  : 'CHOISIS UNE LIGNE',
         540,
         915,
         48,
@@ -208,7 +224,9 @@ export const garden: GameClientDefinition<Garden, Personal> = {
           ? hit
             ? `+${hit} intrusion${hit > 1 ? 's' : ''}`
             : 'Aucune intrusion'
-          : 'Potager +1 fleur     •     Horde +2 monstres',
+          : isStreamView
+            ? 'Potager +1 fleur     •     Horde +2 monstres'
+            : 'Chaque camp joue sa ligne la plus votée',
         540,
         977,
         39,
@@ -228,55 +246,45 @@ export const garden: GameClientDefinition<Garden, Personal> = {
       );
     },
   }),
+  BoardControls({ state: s, me, onCommand }) {
+    const choice = me?.game_state?.choice;
+    return (
+      <>
+        {s.flowers.map((row, i) => (
+          <BoardButton
+            key={laneY(i)}
+            x={24}
+            y={laneY(i) - 74}
+            width={1032}
+            height={148}
+            label={`Ligne ${i + 1} · ${countLabel(row.length, 'fleur')} · ${countLabel(s.incoming[i] ?? 0, 'monstre')} en approche`}
+            command={String(i + 1)}
+            onCommand={onCommand}
+            selected={choice === i}
+            disabled={s.revealed || typeof choice === 'number'}
+          />
+        ))}
+      </>
+    );
+  },
   Controls({ state: s, me, onCommand }) {
     const choice = me?.game_state?.choice;
-    const role = s.revealed
-      ? 'Bilan de la vague'
-      : me?.team === 'team_a'
-        ? 'Plante une fleur'
-        : me?.team === 'team_b'
-          ? 'Envoie deux monstres'
-          : 'Choisis une ligne';
+    const team = me?.team;
+    const locked = typeof choice === 'number';
+    const Icon = s.revealed ? HourglassMedium : locked ? CheckCircle : HandTap;
     return (
-      <div className="game-vote">
-        <strong>
-          {role} · {Math.ceil(s.remaining)} s
-        </strong>
-        {!me?.team && (
+      <div className="garden-guide" data-team={team}>
+        <canvas aria-hidden ref={pieces[team ?? 'both']} width={260} height={150} />
+        {team ? (
+          <output>
+            <Icon weight="fill" size={28} aria-hidden />
+            {s.revealed ? 'Combat en cours' : locked ? 'Vote validé' : 'Touche une ligne'}
+          </output>
+        ) : (
           <button type="button" onClick={() => onCommand('!ready')}>
-            Rejoindre pour connaître mon camp
+            Rejoindre une équipe
           </button>
         )}
-        <div className="game-vote-grid">
-          {s.flowers.map((row, i) => (
-            <button
-              type="button"
-              key={['north', 'upper', 'lower', 'south'][i]}
-              aria-pressed={choice === i}
-              disabled={typeof choice === 'number' || s.revealed}
-              onClick={() => onCommand(String(i + 1))}
-            >
-              <b>{i + 1}</b>
-              {row.length} fleur{row.length !== 1 ? 's' : ''} · {s.incoming[i]} en approche
-            </button>
-          ))}
-        </div>
-        <output>
-          {s.revealed
-            ? `Horde · ${s.breaches}/${s.goal} intrusions`
-            : typeof choice === 'number'
-              ? `Vote enregistré pour la ligne ${choice + 1}`
-              : 'Clique sur une ligne ou tape 1, 2, 3 ou 4.'}
-        </output>
-        <small>
-          Chaque camp joue sa ligne la plus votée. Les fleurs de départ ont un tir, les nouvelles en
-          ont deux. Une fleur tire une fois par vague. Un monstre qui survit à deux salves entre
-          dans le potager.
-        </small>
-        <small>
-          Le Potager compte les monstres éliminés. La Horde gagne à {s.goal} intrusions. Sinon, le
-          Potager gagne après la 8ᵉ vague.
-        </small>
       </div>
     );
   },

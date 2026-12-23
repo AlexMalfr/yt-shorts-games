@@ -401,7 +401,7 @@ export interface GameClientDefinition<
 ### Cycle de vie Canvas côté plateforme
 
 - **Sur `/stream`** : la plateforme dessine le HUD haut et bas dans l'unique `<canvas data-stream-canvas>` (1080×1920), fait `ctx.save()`, translate et clippe la zone centrale **1080×1080**, puis appelle `renderer.render(ctx, frame)` à chaque `requestAnimationFrame` (`dt` borné à `0.1 s`, `isStreamView = true`). Le mini-jeu dessine toujours dans `(0, 0) → (1080, 1080)` sans se soucier du HUD autour.
-- **Sur `/play`** : la plateforme monte un `<canvas width={1080} height={1080}>` responsive piloté par le **même `renderer`** (`isStreamView = false`), convertit automatiquement les clics/taps en coordonnées `0..1080` pour `onPointerDown`, et rend le composant React `Controls` à côté ou sous le plateau lorsqu'il est défini.
+- **Sur `/play`** : la plateforme monte un `<canvas width={1080} height={1080}>` responsive piloté par le **même `renderer`** (`isStreamView = false`), convertit automatiquement les clics/taps en coordonnées `0..1080` pour `onPointerDown`, et rend le composant React `Controls` à côté ou sous le plateau lorsqu'il est défini. Pour les jeux à zones cliquables, `BoardControls` remplace `onPointerDown` par des contrôles React superposés au carré. Le composant reçoit les mêmes props que `Controls`. Utiliser des boutons natifs activés au clic pour permettre le défilement tactile et le jeu au clavier. Garder les indications du chat sur le stream et éviter de répéter le contenu du plateau dans les commandes Web.
 
 ### Enregistrement côté Frontend (`frontend/src/sdk/registry.ts`)
 

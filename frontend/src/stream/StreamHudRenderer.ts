@@ -854,7 +854,7 @@ export class StreamHudRenderer {
     nowSec: number,
   ): void {
     if (st.teams) {
-      drawLineup(ctx, st, nowSec);
+      drawLineup(ctx, st, nowSec, true);
       return;
     }
     // Arena gradient background

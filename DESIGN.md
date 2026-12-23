@@ -279,7 +279,7 @@ erDiagram
   - Respect strict des **safe zones** mobiles (bande haute libre pour l'UI plateforme, ~200 px bas réservés à l'overlay chat TikTok/YT Shorts, marge droite pour les icônes sociales).
   - **Audio** : les SFX et la musique d'antenne (fichiers locaux CC0 préchargés dans `frontend/public/audio/`) sont routés vers la destination Web Audio fournie par le service de diffusion via l'événement `broadcastaudio`.
 - **Spécificités `/play` & pages compagnon** :
-  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), un champ chat libre et le bouton `Ready`.
+  - Responsive (mobile-first et 16:9 desktop) : affiche le plateau Canvas 1:1 partagé, les contrôles interactifs du jeu actif (`onCommand`), un bandeau compact (mon équipe, mon score, timer), le composant React `<PlayerAvatar />` (avec fallback SVG déterministe pour `/play`, `/leaderboard`, `/profile/:id`), des zones tactiles sur le plateau et le bouton `Ready`. Les commandes textuelles sont réservées au chat du stream.
   - Identité invitée persistée dans `localStorage` (`session_id`, `username`, `avatar_seed`), modifiable à tout moment.
 
 ---

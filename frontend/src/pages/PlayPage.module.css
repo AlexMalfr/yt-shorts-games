@@ -1,5 +1,4 @@
 .page {
-  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -186,30 +185,29 @@
 }
 
 .main {
-  flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: center;
   width: 100%;
   max-width: 1360px;
   margin: 0 auto;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 820px) {
   .page {
     padding: 16px 20px;
   }
 
   .main {
-    grid-template-columns: minmax(360px, 640px) minmax(380px, 440px);
+    grid-template-columns: minmax(360px, clamp(380px, 100dvh - 190px, 810px)) minmax(250px, 320px);
     justify-content: center;
-    align-items: start;
+    gap: clamp(14px, 2vw, 36px);
   }
 }
 
 .stageCard {
-  width: min(100%, max(330px, calc(100dvh - 190px)));
+  width: min(100%, max(380px, calc(100dvh - 190px)));
   box-sizing: border-box;
   justify-self: center;
   background: var(--surface);
@@ -232,9 +230,13 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  width: min(100%, 440px);
+  justify-self: center;
 }
 
 .card {
+  margin: 0;
+  min-width: 0;
   background: var(--surface);
   border: 3px solid var(--border-arcade);
   border-radius: var(--radius-card);
@@ -247,23 +249,6 @@
 
 .intermissionCard {
   background: var(--gradient-arena);
-}
-
-.intermissionCard .mutedText {
-  color: var(--text);
-}
-
-.sectionTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  color: var(--text);
-}
-
-.mutedText {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--text-muted);
 }
 
 .readyBtn {
@@ -369,47 +354,13 @@
   background: linear-gradient(135deg, var(--surface) 0%, rgba(45, 91, 255, 0.28) 100%);
 }
 
-.winnerBanner {
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 2.5px solid var(--border-arcade);
-  background: var(--score);
-  color: var(--on-bright);
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  text-align: center;
-  box-shadow: 3px 3px 0 var(--border-arcade);
-}
-
-.statsGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.statTile {
+.reward {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 10px 8px;
-  border-radius: 12px;
-  border: 2px solid var(--border-arcade);
-  background: var(--bg);
-}
-
-.statLabel {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
-
-.statVal {
-  font-family: var(--font-mono);
-  font-size: 1.1rem;
-  font-weight: 800;
+  justify-content: center;
+  gap: 12px;
   color: var(--score);
+  font: 400 2rem var(--font-display);
 }
 
 .leaderboardLink {
@@ -429,49 +380,71 @@
   box-shadow: var(--shadow-arcade);
 }
 
-.feedCard {
-  gap: 10px;
-}
-
-.feedTitle {
-  margin: 0;
-  font-size: 0.85rem;
+.error {
+  text-align: center;
+  color: var(--warning);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.feedList {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  max-height: 220px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--surface-elevated) var(--bg);
 }
 
-.feedItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.86rem;
-  line-height: 1.3;
+@media (max-width: 819px) {
+  .page {
+    padding: 8px;
+    gap: 10px;
+  }
+  .main {
+    gap: 10px;
+  }
+  .header {
+    gap: 4px;
+    padding: 6px 9px;
+  }
+  .headerLeft,
+  .headerRight {
+    gap: 5px;
+  }
+  .gameTitle {
+    font-size: 1rem;
+  }
+  .identityName,
+  .phaseBadge {
+    display: none;
+  }
+  .identityBtn {
+    padding: 2px 6px 2px 2px;
+    gap: 3px;
+  }
+  .teamBadge,
+  .scorePill,
+  .timerChip {
+    padding: 4px 6px;
+    font-size: 0.74rem;
+  }
+  .scoreGroup {
+    gap: 4px;
+  }
+  .scorePill {
+    gap: 3px;
+  }
+  .scoreValue {
+    font-size: 0.78rem;
+  }
+  .stageCard {
+    padding: 4px;
+    width: min(100%, max(300px, calc(100dvh - 345px)));
+  }
+  .card {
+    padding: 10px;
+  }
 }
 
-.feedUser {
-  font-weight: 800;
-  color: var(--text);
-  flex-shrink: 0;
-}
-
-.feedText {
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (max-width: 615px) {
+  .headerLeft,
+  .headerRight {
+    width: 100%;
+  }
+  .identityBtn,
+  .timerChip {
+    margin-left: auto;
+  }
 }

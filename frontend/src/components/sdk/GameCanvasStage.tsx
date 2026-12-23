@@ -74,7 +74,7 @@ function drawStandbyFrame(
     subtitle = payload.results?.['unranked'] ? 'Partie non classée' : 'Résultats de la manche';
   } else if (payload?.phase === 'INTERMISSION') {
     title = next?.name ?? 'Prochaine manche';
-    subtitle = `Début dans ${Math.ceil(payload.time_left)} s   ·   ${next?.usage ?? '!ready'}`;
+    subtitle = `Début dans ${Math.ceil(payload.time_left)} s`;
   } else if (payload?.game) {
     title = payload.game.name;
     subtitle = 'Initialisation du rendu…';
@@ -221,7 +221,12 @@ export function GameCanvasStage({
   };
 
   const stageClasses = [styles['stage'], className].filter(Boolean).join(' ');
-  const canvasClasses = [styles['canvas'], onCommand ? styles['interactive'] : undefined]
+  const BoardControls = gameId ? getGameClient(gameId)?.BoardControls : undefined;
+  const interactive = onCommand && !resolvedIsStreamView && state?.phase === 'PLAYING';
+  const canvasClasses = [
+    styles['canvas'],
+    interactive && !BoardControls ? styles['interactive'] : undefined,
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -232,9 +237,20 @@ export function GameCanvasStage({
         width={STAGE_SIZE}
         height={STAGE_SIZE}
         className={canvasClasses}
-        onPointerDown={onCommand ? handlePointerDown : undefined}
+        onPointerDown={interactive && !BoardControls ? handlePointerDown : undefined}
         aria-label={state?.game ? state.game.name : 'Scène de jeu'}
       />
+      {interactive && BoardControls && state?.game && onCommand && (
+        <BoardControls
+          state={state.game.state}
+          teams={state.teams}
+          commands={state.game.commands}
+          timeLeft={state.time_left}
+          phase={state.phase}
+          me={state.me}
+          onCommand={onCommand}
+        />
+      )}
     </div>
   );
 }

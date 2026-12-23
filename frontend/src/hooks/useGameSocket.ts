@@ -40,6 +40,12 @@ export function useGameSocket(
   const [connected, setConnected] = useState(false);
   const [lastFeedback, setLastFeedback] = useState<ActionFeedbackPayload | null>(null);
 
+  useEffect(() => {
+    if (!lastFeedback || lastFeedback.accepted) return;
+    const timeout = window.setTimeout(() => setLastFeedback(null), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [lastFeedback]);
+
   const wsRef = useRef<WebSocket | null>(null);
   const modeRef = useRef<GameSocketMode>(mode);
   const identityRef = useRef<PlayerIdentity | undefined>(identity);

@@ -145,5 +145,7 @@ export interface GameClientDefinition<
   TPlayerState = Record<string, unknown>,
 > {
   createRenderer: () => GameCanvasRenderer<TGameState, TPlayerState>;
+  /** Native hit areas positioned over the square, available only to web players. */
+  BoardControls?: ComponentType<GameControlsProps<TGameState, TPlayerState>> | undefined;
   Controls?: ComponentType<GameControlsProps<TGameState, TPlayerState>> | undefined;
 }

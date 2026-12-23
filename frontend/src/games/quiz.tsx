@@ -1,3 +1,5 @@
+import { CheckCircle, XCircle } from '@phosphor-icons/react';
+import { BoardButton } from './BoardButton';
 import { pawnRow } from '../sdk/pawns';
 import { HYPER_ARCADE_THEME as T } from '../sdk/canvas';
 import type { GameClientDefinition } from '../sdk/types';
@@ -17,18 +19,7 @@ const badges = [T.teamA, T.score, T.teamB, T.warning];
 
 export const quiz: GameClientDefinition<Quiz, Personal> = {
   createRenderer: () => ({
-    onPointerDown(x, y, { state, phase, me }, send) {
-      if (phase !== 'PLAYING' || state.revealed || typeof me?.game_state?.choice === 'number') {
-        return;
-      }
-      state.options.forEach((_, i) => {
-        const pos = tile(i);
-        if (x >= pos.x && x <= pos.x + 505 && y >= pos.y && y <= pos.y + 162) {
-          send(letters.charAt(i));
-        }
-      });
-    },
-    render(c, { state: s, me, nowSec }) {
+    render(c, { state: s, me, nowSec, isStreamView }) {
       const choice = me?.game_state?.choice;
       board(
         c,
@@ -83,7 +74,9 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
           c,
           typeof choice === 'number'
             ? `VOTE ENREGISTRÉ  ·  ${letters[choice]}`
-            : 'TAPE A, B, C OU D',
+            : isStreamView
+              ? 'TAPE A, B, C OU D'
+              : 'CHOISIS TA RÉPONSE',
           540,
           904,
           53,
@@ -112,55 +105,57 @@ export const quiz: GameClientDefinition<Quiz, Personal> = {
       );
     },
   }),
+  BoardControls({ state: s, me, onCommand }) {
+    return (
+      <>
+        {s.options.map((option, i) => (
+          <BoardButton
+            key={letters[i]}
+            {...tile(i)}
+            width={505}
+            height={162}
+            label={option}
+            command={letters.charAt(i)}
+            onCommand={onCommand}
+            mirrored
+            disabled={s.revealed || typeof me?.game_state?.choice === 'number'}
+          />
+        ))}
+      </>
+    );
+  },
   Controls({ state: s, me, onCommand }) {
     const choice = me?.game_state?.choice;
     return (
-      <div className="game-vote">
-        <strong>
-          Question {s.turn}/{s.total} · {Math.ceil(s.remaining)} s
-        </strong>
-        <span>{s.question}</span>
-        <div className="game-vote-grid">
-          {s.options.map((o, i) => (
+      <div className="quiz-pad">
+        {s.options.map((option, i) => {
+          const chosen = choice === i;
+          const correct = s.correct === i;
+          const marked = chosen || correct;
+          const Mark = chosen && s.revealed && !correct ? XCircle : CheckCircle;
+          return (
             <button
-              key={o}
               type="button"
-              aria-pressed={choice === i}
-              className={s.correct === i ? 'correct' : ''}
+              key={letters[i]}
+              style={{ backgroundColor: badges[i] }}
+              aria-label={`${letters[i]} · ${option}${correct ? ' · Bonne réponse' : ''}`}
+              aria-pressed={chosen}
+              data-correct={correct}
               disabled={typeof choice === 'number' || s.revealed}
               onClick={() => onCommand(letters.charAt(i))}
             >
-              <b>{letters[i]}</b>
-              {o}
+              {letters[i]}
+              {marked && <Mark aria-hidden size={30} weight="fill" />}
             </button>
-          ))}
-        </div>
-        <output>
-          {s.correct !== null
-            ? `${s.correct === choice ? 'Bravo ! ' : ''}Réponse ${letters[s.correct]} · ${
-                s.options[s.correct]
-              }`
+          );
+        })}
+        <output className="game-sr">
+          {s.revealed && s.correct !== null
+            ? `Bonne réponse · ${s.options[s.correct]}`
             : typeof choice === 'number'
-              ? `Réponse ${letters[choice]} enregistrée`
-              : 'Clique ou envoie A, B, C ou D dans le chat.'}
+              ? `Vote enregistré · ${s.options[choice]}`
+              : s.question}
         </output>
-        <small>
-          Chaque équipe gagne son pourcentage de bonnes réponses en points. Une seule réponse par
-          personne.
-        </small>
-        <small>
-          <a href="https://www.openquizzdb.org/" target="_blank" rel="noreferrer">
-            OpenQuizzDB
-          </a>{' '}
-          · Philippe Bresoux ·{' '}
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY-SA 4.0
-          </a>
-        </small>
       </div>
     );
   },

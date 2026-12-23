@@ -92,7 +92,7 @@ function camp(c: Ctx, team: TeamSnapshot, x: number, time: number, me?: MeState)
 }
 
 /** Shared 1080px square for the companion page and vertical capture. */
-export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number) {
+export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number, stream = false) {
   const teams = st.teams;
   if (!teams) return;
   c.save();
@@ -140,13 +140,26 @@ export function drawLineup(c: Ctx, st: StateUpdatePayload, time: number) {
   } else {
     const action = mine
       ? `TON ÉQUIPE · ${teams[mine].name.toUpperCase()}`
-      : st.me
-        ? 'CLIQUE SUR PRÊT OU TAPE !READY'
-        : 'TAPE !READY POUR REJOINDRE';
+      : stream
+        ? 'TAPE !READY POUR REJOINDRE'
+        : 'APPUIE SUR « JE SUIS PRÊT »';
     box(c, 44, 878, 992, 88, 25, mine ? T.score : T.primary);
     text(c, action, 540, 925, 42, ink, 942);
-    const commands = next?.usage ? `COMMANDES EN JEU · ${  next.usage}` : '/play';
-    text(c, commands, 540, 1022, 35, T.text, 930, false);
+    if (stream) {
+      const commands = next?.usage ? `COMMANDES EN JEU · ${next.usage}` : '/play';
+      text(c, commands, 540, 1022, 35, T.text, 930, false);
+    } else {
+      text(
+        c,
+        mine ? 'Ton pion est entouré de jaune' : 'Ton équipe sera attribuée automatiquement',
+        540,
+        1022,
+        34,
+        T.text,
+        930,
+        false,
+      );
+    }
   }
   c.restore();
 }
