@@ -3,7 +3,7 @@ import { Play, Robot, Stop } from '@phosphor-icons/react'
 import {
   type SimulatorConfigRequest,
   type SimulatorStatus,
-  postSimulatorConfig,
+  putSimulatorConfig,
 } from '../../api/adminClient'
 import styles from './AdminPanels.module.css'
 
@@ -45,7 +45,7 @@ export function BotSimulatorPanel({
     try {
       const clampedCount = Math.max(0, Math.min(200, Math.trunc(count)))
       const clampedRate = Math.max(0, Math.min(50, ratePerSec))
-      await postSimulatorConfig(token, {
+      await putSimulatorConfig(token, {
         enabled: nextEnabled,
         count: clampedCount,
         rate_per_sec: clampedRate,

@@ -2,23 +2,31 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Path, Request, Response
 from fastapi.routing import APIRoute
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
+from app.chat.base import AdapterRuntimeStatus
 from app.config import settings
 from app.database import get_db
 from app.models import Player
 from app.schemas.api import (
     AdapterConfigRequest,
+    AdminApiError,
+    AdminStatusOut,
+    AnnounceOut,
     AnnounceRequest,
     BanEntryOut,
-    BanRequest,
+    BanStatusOut,
+    NextGameOut,
     NextGameRequest,
+    RotationOut,
     RotationUpdateRequest,
     SimulatorConfigRequest,
+    SimulatorStatusOut,
+    TiebreakerOut,
 )
 
 
@@ -39,35 +47,79 @@ router = APIRouter(
     tags=["Administration"],
     dependencies=[Depends(require_admin)],
     route_class=AdminNoStoreRoute,
+    responses={
+        401: {"model": AdminApiError, "description": "Token administrateur manquant ou invalide."},
+        503: {"model": AdminApiError, "description": "Configuration serveur requise."},
+    },
 )
 Database = Annotated[Session, Depends(get_db)]
 
 
-@router.get("/status")
+def _set_player_ban(
+    request: Request,
+    db: Session,
+    platform: str,
+    platform_user_id: str,
+    banned: bool,
+) -> None:
+    hub = request.app.state.hub
+    hub.set_banned(platform, platform_user_id, banned)
+
+    player = db.scalar(
+        select(Player).where(
+            Player.platform == platform,
+            Player.platform_user_id == platform_user_id,
+        )
+    )
+    if player is not None:
+        player.is_banned = banned
+        db.commit()
+
+
+@router.get("/status", response_model=AdminStatusOut, summary="Lire l’état global de la plateforme")
 def get_admin_status(request: Request) -> dict[str, Any]:
     return request.app.state.orchestrator.get_admin_status()
 
 
-@router.post("/next-game")
+@router.post(
+    "/next-game",
+    response_model=NextGameOut,
+    summary="Forcer la transition vers le jeu suivant",
+    responses={404: {"model": AdminApiError, "description": "Jeu introuvable."}},
+)
 async def force_next_game(
     request: Request,
     body: NextGameRequest = Body(default_factory=NextGameRequest),
-) -> dict[str, Any]:
+) -> NextGameOut:
     orchestrator = request.app.state.orchestrator
     try:
         await orchestrator.force_next_game(body.game_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
-    return {
-        "ok": True,
-        "phase": orchestrator._phase,
-        "game_id": orchestrator._active_game.game_id
+    return NextGameOut(
+        ok=True,
+        phase=orchestrator._phase,
+        game_id=orchestrator._active_game.game_id
         if orchestrator._active_game is not None
         else None,
-    }
+    )
 
 
-@router.put("/rotation")
+@router.get("/rotation", response_model=RotationOut, summary="Lire la rotation de jeux active")
+def get_rotation(request: Request) -> RotationOut:
+    orchestrator = request.app.state.orchestrator
+    return RotationOut(
+        **orchestrator._registry.get_state(),
+        target_player_count=orchestrator._target_player_count,
+    )
+
+
+@router.put(
+    "/rotation",
+    response_model=RotationOut,
+    summary="Mettre à jour la rotation de jeux",
+    responses={422: {"model": AdminApiError, "description": "Configuration de rotation invalide."}},
+)
 def update_rotation(
     request: Request, body: RotationUpdateRequest
 ) -> dict[str, Any]:
@@ -82,29 +134,47 @@ def update_rotation(
         raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
-@router.post("/tiebreaker")
-def trigger_tiebreaker(request: Request) -> dict[str, Any]:
+@router.post(
+    "/tiebreaker",
+    response_model=TiebreakerOut,
+    summary="Déclencher un tiebreaker sur la manche en cours",
+    responses={
+        409: {
+            "model": AdminApiError,
+            "description": "Aucune manche active ne permet de déclencher un tiebreaker.",
+        }
+    },
+)
+def trigger_tiebreaker(request: Request) -> TiebreakerOut:
     orchestrator = request.app.state.orchestrator
-    ok = orchestrator.trigger_tiebreaker()
-    return {"ok": ok, "phase": orchestrator._phase}
+    if not orchestrator.trigger_tiebreaker():
+        raise HTTPException(
+            status_code=409,
+            detail="Impossible de déclencher un tiebreaker hors d’une manche en cours.",
+        )
+    return TiebreakerOut(ok=True, phase=orchestrator._phase)
 
 
-@router.post("/announce")
-def announce(request: Request, body: AnnounceRequest) -> dict[str, bool]:
+@router.post("/announce", response_model=AnnounceOut, summary="Diffuser une annonce sur le stream")
+def announce(request: Request, body: AnnounceRequest) -> AnnounceOut:
     request.app.state.orchestrator.announce(body.message)
-    return {"ok": True}
+    return AnnounceOut(ok=True)
 
 
-@router.put("/adapters/{platform}")
+@router.put(
+    "/adapters/{platform}",
+    response_model=AdapterRuntimeStatus,
+    summary="Configurer ou arrêter un adapter de chat",
+    responses={404: {"model": AdminApiError, "description": "Adapter introuvable."}},
+)
 async def configure_adapter(
     platform: Literal["youtube", "tiktok"],
     body: AdapterConfigRequest,
     request: Request,
-) -> dict[str, Any]:
+) -> AdapterRuntimeStatus:
     hub = request.app.state.hub
     if not body.enabled:
-        status = await hub.stop_adapter(platform)
-        return status.model_dump()
+        return await hub.stop_adapter(platform)
 
     config: dict[str, Any] = {}
     if body.video_id is not None:
@@ -119,13 +189,16 @@ async def configure_adapter(
         config["api_key"] = settings.youtube_api_key.get_secret_value()
 
     try:
-        status = await hub.configure_adapter(platform, config)
+        return await hub.configure_adapter(platform, config)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
-    return status.model_dump()
 
 
-@router.post("/simulator")
+@router.put(
+    "/simulator",
+    response_model=SimulatorStatusOut,
+    summary="Configurer le simulateur de bots",
+)
 async def configure_simulator(
     request: Request, body: SimulatorConfigRequest
 ) -> dict[str, Any]:
@@ -137,30 +210,7 @@ async def configure_simulator(
     )
 
 
-@router.post("/ban")
-def set_ban(request: Request, body: BanRequest, db: Database) -> dict[str, Any]:
-    hub = request.app.state.hub
-    hub.set_banned(body.platform, body.platform_user_id, body.banned)
-
-    player = db.scalar(
-        select(Player).where(
-            Player.platform == body.platform,
-            Player.platform_user_id == body.platform_user_id,
-        )
-    )
-    if player is not None:
-        player.is_banned = body.banned
-        db.commit()
-
-    return {
-        "ok": True,
-        "platform": body.platform,
-        "platform_user_id": body.platform_user_id,
-        "banned": body.banned,
-    }
-
-
-@router.get("/bans", response_model=list[BanEntryOut])
+@router.get("/bans", response_model=list[BanEntryOut], summary="Lister les utilisateurs bannis")
 def list_bans(request: Request, db: Database) -> list[BanEntryOut]:
     hub = request.app.state.hub
     db_banned = db.scalars(select(Player).where(Player.is_banned.is_(True))).all()
@@ -180,3 +230,37 @@ def list_bans(request: Request, db: Database) -> list[BanEntryOut]:
                 username=None,
             )
     return list(entries.values())
+
+
+@router.put(
+    "/bans/{platform}/{platform_user_id}",
+    response_model=BanStatusOut,
+    summary="Bannir un utilisateur",
+)
+def ban_player(
+    request: Request,
+    db: Database,
+    platform: Annotated[str, Path(min_length=1, max_length=20)],
+    platform_user_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> BanStatusOut:
+    _set_player_ban(request, db, platform, platform_user_id, True)
+    return BanStatusOut(
+        platform=platform,
+        platform_user_id=platform_user_id,
+        banned=True,
+    )
+
+
+@router.delete(
+    "/bans/{platform}/{platform_user_id}",
+    status_code=204,
+    summary="Débannir un utilisateur",
+)
+def unban_player(
+    request: Request,
+    db: Database,
+    platform: Annotated[str, Path(min_length=1, max_length=20)],
+    platform_user_id: Annotated[str, Path(min_length=1, max_length=128)],
+) -> Response:
+    _set_player_ban(request, db, platform, platform_user_id, False)
+    return Response(status_code=204)

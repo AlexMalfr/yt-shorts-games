@@ -1,0 +1,2286 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "yt-shorts-games API",
+    "description": "Jeu temps réel, API publique et administration de la plateforme.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/leaderboard": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "summary": "Get Leaderboard",
+        "operationId": "get_leaderboard_api_leaderboard_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "daily",
+                "weekly"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/players/{player_id}": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "summary": "Get Player Profile",
+        "operationId": "get_player_profile_api_players__player_id__get",
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Player Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "summary": "Get Matches",
+        "operationId": "get_matches_api_matches_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MatchSummaryOut"
+                  },
+                  "title": "Response Get Matches Api Matches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/status": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lire l’état global de la plateforme",
+        "operationId": "get_admin_status_api_admin_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/next-game": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Forcer la transition vers le jeu suivant",
+        "operationId": "force_next_game_api_admin_next_game_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextGameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextGameOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jeu introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/rotation": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lire la rotation de jeux active",
+        "operationId": "get_rotation_api_admin_rotation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Mettre à jour la rotation de jeux",
+        "operationId": "update_rotation_api_admin_rotation_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotationUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Configuration de rotation invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/tiebreaker": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Déclencher un tiebreaker sur la manche en cours",
+        "operationId": "trigger_tiebreaker_api_admin_tiebreaker_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiebreakerOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aucune manche active ne permet de déclencher un tiebreaker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/announce": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Diffuser une annonce sur le stream",
+        "operationId": "announce_api_admin_announce_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnounceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnounceOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/adapters/{platform}": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Configurer ou arrêter un adapter de chat",
+        "operationId": "configure_adapter_api_admin_adapters__platform__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "youtube",
+                "tiktok"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdapterConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdapterRuntimeStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Adapter introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/simulator": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Configurer le simulateur de bots",
+        "operationId": "configure_simulator_api_admin_simulator_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatorConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorStatusOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/bans": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lister les utilisateurs bannis",
+        "operationId": "list_bans_api_admin_bans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BanEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Bans Api Admin Bans Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/bans/{platform}/{platform_user_id}": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Bannir un utilisateur",
+        "operationId": "ban_player_api_admin_bans__platform___platform_user_id__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "platform_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Platform User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BanStatusOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Débannir un utilisateur",
+        "operationId": "unban_player_api_admin_bans__platform___platform_user_id__delete",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "platform_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Platform User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/streams/status": {
+      "get": {
+        "tags": [
+          "Administration des streams"
+        ],
+        "summary": "Lire l’état du service de diffusion",
+        "operationId": "get_worker_status_api_admin_streams_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamerStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/streams": {
+      "get": {
+        "tags": [
+          "Administration des streams"
+        ],
+        "summary": "Lister les destinations",
+        "operationId": "list_streams_api_admin_streams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StreamDestinationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Streams Api Admin Streams Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/streams/{platform}": {
+      "put": {
+        "tags": [
+          "Administration des streams"
+        ],
+        "summary": "Configurer une destination et gérer sa clé",
+        "operationId": "configure_stream_api_admin_streams__platform__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StreamPlatform"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamDestinationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamDestinationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Adresse ou clé requise pour la mise à jour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Plateforme ou configuration invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdapterConfigRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          },
+          "live_chat_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Chat Id"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handle"
+          },
+          "unique_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "AdapterConfigRequest"
+      },
+      "AdapterRuntimeStatus": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "tiktok",
+              "twitch",
+              "web",
+              "bot"
+            ],
+            "title": "Platform"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "stopped",
+              "connecting",
+              "connected",
+              "reconnecting",
+              "error"
+            ],
+            "title": "State",
+            "default": "stopped"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "retry_count": {
+            "type": "integer",
+            "title": "Retry Count",
+            "default": 0
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "last_event_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Event At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform"
+        ],
+        "title": "AdapterRuntimeStatus",
+        "description": "Runtime supervision status of a ChatAdapter."
+      },
+      "AdminApiError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "AdminApiError"
+      },
+      "AdminStatusOut": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "time_left": {
+            "type": "number",
+            "title": "Time Left"
+          },
+          "active_players_count": {
+            "type": "integer",
+            "title": "Active Players Count"
+          },
+          "current_game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Game Id"
+          },
+          "target_player_count": {
+            "type": "integer",
+            "title": "Target Player Count"
+          },
+          "rotation": {
+            "$ref": "#/components/schemas/RotationStateOut"
+          },
+          "ws_clients": {
+            "$ref": "#/components/schemas/WsClientCountsOut"
+          },
+          "simulator": {
+            "$ref": "#/components/schemas/SimulatorStatusOut"
+          },
+          "adapters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AdapterRuntimeStatus"
+            },
+            "type": "object",
+            "title": "Adapters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase",
+          "time_left",
+          "active_players_count",
+          "target_player_count",
+          "rotation",
+          "ws_clients",
+          "simulator"
+        ],
+        "title": "AdminStatusOut"
+      },
+      "AnnounceOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "AnnounceOut"
+      },
+      "AnnounceRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "AnnounceRequest"
+      },
+      "ApiError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ApiError"
+      },
+      "BadgeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "BadgeOut"
+      },
+      "BanEntryOut": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "platform_user_id": {
+            "type": "string",
+            "title": "Platform User Id"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_user_id"
+        ],
+        "title": "BanEntryOut"
+      },
+      "BanStatusOut": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "platform_user_id": {
+            "type": "string",
+            "title": "Platform User Id"
+          },
+          "banned": {
+            "type": "boolean",
+            "title": "Banned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_user_id",
+          "banned"
+        ],
+        "title": "BanStatusOut"
+      },
+      "EncoderState": {
+        "type": "string",
+        "enum": [
+          "starting",
+          "encoding",
+          "retrying"
+        ],
+        "title": "EncoderState"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "db_ok": {
+            "type": "boolean",
+            "title": "Db Ok"
+          },
+          "adapters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Adapters"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "active_game": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Game"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "db_ok",
+          "phase"
+        ],
+        "title": "HealthResponse"
+      },
+      "LeaderboardEntry": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "total_points": {
+            "type": "integer",
+            "title": "Total Points"
+          },
+          "games_played": {
+            "type": "integer",
+            "title": "Games Played"
+          },
+          "games_won": {
+            "type": "integer",
+            "title": "Games Won"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "id",
+          "platform",
+          "username",
+          "total_points",
+          "games_played",
+          "games_won"
+        ],
+        "title": "LeaderboardEntry"
+      },
+      "LeaderboardResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardEntry"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "LeaderboardResponse"
+      },
+      "MatchSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "game_id": {
+            "type": "string",
+            "title": "Game Id"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "winner_label": {
+            "type": "string",
+            "title": "Winner Label"
+          },
+          "winner_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Username"
+          },
+          "had_tiebreaker": {
+            "type": "boolean",
+            "title": "Had Tiebreaker"
+          },
+          "player_count": {
+            "type": "integer",
+            "title": "Player Count"
+          },
+          "unranked": {
+            "type": "boolean",
+            "title": "Unranked"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At"
+          },
+          "summary_json": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Json"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "game_id",
+          "mode",
+          "winner_label",
+          "had_tiebreaker",
+          "player_count",
+          "unranked",
+          "started_at",
+          "ended_at"
+        ],
+        "title": "MatchSummaryOut"
+      },
+      "NextGameOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "phase"
+        ],
+        "title": "NextGameOut"
+      },
+      "NextGameRequest": {
+        "properties": {
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          }
+        },
+        "type": "object",
+        "title": "NextGameRequest"
+      },
+      "PlayerProfileResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "platform_user_id": {
+            "type": "string",
+            "title": "Platform User Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "total_points": {
+            "type": "integer",
+            "title": "Total Points"
+          },
+          "games_played": {
+            "type": "integer",
+            "title": "Games Played"
+          },
+          "games_won": {
+            "type": "integer",
+            "title": "Games Won"
+          },
+          "is_banned": {
+            "type": "boolean",
+            "title": "Is Banned"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeOut"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "recent_matches": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerRecentMatch"
+            },
+            "type": "array",
+            "title": "Recent Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "platform_user_id",
+          "username",
+          "total_points",
+          "games_played",
+          "games_won",
+          "is_banned",
+          "created_at",
+          "last_seen_at",
+          "rank"
+        ],
+        "title": "PlayerProfileResponse"
+      },
+      "PlayerRecentMatch": {
+        "properties": {
+          "match_id": {
+            "type": "integer",
+            "title": "Match Id"
+          },
+          "game_id": {
+            "type": "string",
+            "title": "Game Id"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "winner_label": {
+            "type": "string",
+            "title": "Winner Label"
+          },
+          "winner_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Username"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "game_score": {
+            "type": "integer",
+            "title": "Game Score"
+          },
+          "points_awarded": {
+            "type": "integer",
+            "title": "Points Awarded"
+          },
+          "is_winner": {
+            "type": "boolean",
+            "title": "Is Winner"
+          },
+          "unranked": {
+            "type": "boolean",
+            "title": "Unranked"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_id",
+          "game_id",
+          "mode",
+          "winner_label",
+          "game_score",
+          "points_awarded",
+          "is_winner",
+          "unranked",
+          "ended_at"
+        ],
+        "title": "PlayerRecentMatch"
+      },
+      "RotationOut": {
+        "properties": {
+          "registered_games": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Registered Games"
+          },
+          "pool": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pool"
+          },
+          "queue": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Queue"
+          },
+          "pool_index": {
+            "type": "integer",
+            "title": "Pool Index"
+          },
+          "current_game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Game Id"
+          },
+          "target_player_count": {
+            "type": "integer",
+            "title": "Target Player Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "registered_games",
+          "pool",
+          "queue",
+          "pool_index",
+          "target_player_count"
+        ],
+        "title": "RotationOut"
+      },
+      "RotationStateOut": {
+        "properties": {
+          "registered_games": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Registered Games"
+          },
+          "pool": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pool"
+          },
+          "queue": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Queue"
+          },
+          "pool_index": {
+            "type": "integer",
+            "title": "Pool Index"
+          },
+          "current_game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Game Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "registered_games",
+          "pool",
+          "queue",
+          "pool_index"
+        ],
+        "title": "RotationStateOut"
+      },
+      "RotationUpdateRequest": {
+        "properties": {
+          "pool": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool"
+          },
+          "queue": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue"
+          },
+          "target_player_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Player Count"
+          }
+        },
+        "type": "object",
+        "title": "RotationUpdateRequest"
+      },
+      "SimulatorConfigRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Count",
+            "default": 0
+          },
+          "rate_per_sec": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Rate Per Sec",
+            "default": 1.0
+          },
+          "unranked": {
+            "type": "boolean",
+            "title": "Unranked",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "SimulatorConfigRequest"
+      },
+      "SimulatorStatusOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "rate_per_sec": {
+            "type": "number",
+            "title": "Rate Per Sec"
+          },
+          "unranked": {
+            "type": "boolean",
+            "title": "Unranked"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "emitted_count": {
+            "type": "integer",
+            "title": "Emitted Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "count",
+          "rate_per_sec",
+          "unranked",
+          "running",
+          "emitted_count"
+        ],
+        "title": "SimulatorStatusOut"
+      },
+      "StreamDestinationIn": {
+        "properties": {
+          "server_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Url",
+            "description": "Adresse du serveur RTMP(S), sans clé ni paramètres.",
+            "examples": [
+              "rtmps://a.rtmps.youtube.com/live2"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "stream_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Key",
+            "description": "Omettre pour conserver la clé, envoyer null pour la supprimer.",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "server_url",
+          "enabled"
+        ],
+        "title": "StreamDestinationIn"
+      },
+      "StreamDestinationOut": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/StreamPlatform"
+          },
+          "server_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Url"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Activation souhaitée de la destination."
+          },
+          "has_stream_key": {
+            "type": "boolean",
+            "title": "Has Stream Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "server_url",
+          "enabled",
+          "has_stream_key"
+        ],
+        "title": "StreamDestinationOut"
+      },
+      "StreamPlatform": {
+        "type": "string",
+        "enum": [
+          "youtube",
+          "tiktok"
+        ],
+        "title": "StreamPlatform"
+      },
+      "StreamerStatus": {
+        "properties": {
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
+          "destinations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EncoderState"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/StreamPlatform"
+            },
+            "type": "object",
+            "title": "Destinations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "online"
+        ],
+        "title": "StreamerStatus"
+      },
+      "TiebreakerOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "phase"
+        ],
+        "title": "TiebreakerOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WsClientCountsOut": {
+        "properties": {
+          "stream": {
+            "type": "integer",
+            "title": "Stream"
+          },
+          "play": {
+            "type": "integer",
+            "title": "Play"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stream",
+          "play"
+        ],
+        "title": "WsClientCountsOut"
+      }
+    },
+    "securitySchemes": {
+      "AdminBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
