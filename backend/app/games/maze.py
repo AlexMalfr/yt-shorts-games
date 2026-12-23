@@ -97,8 +97,18 @@ class Maze(GameModule):
     def on_player_join(self, player: ActivePlayer) -> None:
         key = self._key(player)
         self.positions.setdefault(key, START)
-        if player.is_bot and player.platform_user_id.startswith("auto-"):
+        if player.is_filler:
             self.bot_due[player.player_key] = self.clock + random.uniform(1, 4)
+
+    def on_filler_removed(self, player: ActivePlayer) -> None:
+        self.bot_due.pop(player.player_key, None)
+        self.votes.pop(player.player_key, None)
+        self.scores.pop(player.player_key, None)
+        if self.shared and any(p.team == player.team for p in self.ctx.players.values()):
+            return  # The team keeps its progress even if its last bot leaves.
+        key = self._key(player)
+        self.positions.pop(key, None)
+        self.best.pop(key, None)
 
     def _done(self) -> bool:
         return bool(self.ranks) and len(self.positions) - len(self.ranks) <= 1

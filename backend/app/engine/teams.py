@@ -95,9 +95,18 @@ class TeamManager:
             self._strategy = "ALPHA_SPLIT"
             self._pivot = self._compute_median_pivot()
 
-        # Bot names all start with B. Balance them even after the public split.
-        if self._strategy == "LIST" or player.is_bot:
-            team: TeamId = (
+        # Fillable slots belong to a team. Prefer a slot on the side with fewer
+        # fixed participants so consecutive arrivals don't all end up on the same side.
+        slots = set() if player.is_filler else {
+            p.team for p in self._players.values() if p.is_filler
+        }
+        if slots:
+            fixed_a = sum(not p.is_filler for p in self.get_members("team_a"))
+            fixed_b = sum(not p.is_filler for p in self.get_members("team_b"))
+            prefer_a = "team_a" in slots and ("team_b" not in slots or fixed_a <= fixed_b)
+            team: TeamId = "team_a" if prefer_a else "team_b"
+        elif self._strategy == "LIST" or player.is_bot:
+            team = (
                 "team_a" if self.count("team_a") <= self.count("team_b") else "team_b"
             )
         else:

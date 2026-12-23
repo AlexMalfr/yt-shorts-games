@@ -23,7 +23,7 @@ def test_settings_platform_defaults():
     assert s.results_duration_sec == 10.0
     assert s.tiebreaker_duration_sec == 12.0
     assert s.tick_rate_hz == 10
-    assert s.target_player_count == 0
+    assert s.target_player_count == 8
     assert s.youtube_api_key is None
 
 

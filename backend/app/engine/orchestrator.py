@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
@@ -168,6 +168,7 @@ class SessionOrchestrator:
         self._time_left: float = self._intermission_duration_sec
         self._elapsed_sec: float = 0.0
         self._hype: int = 0
+        self._used_fillers = False
 
         self._lobby_players: dict[str, ActivePlayer] = {}
         self._players: dict[str, ActivePlayer] = {}
@@ -243,8 +244,8 @@ class SessionOrchestrator:
         if self._phase == "INTERMISSION":
             self._time_left = max(0.0, self._time_left - dt)
             if self._time_left <= 4.0 and len(self._lobby_players) < self._target_player_count:
-                self._autofill_bots_if_needed()
                 self._sync_lobby()
+                self._balance_fillers(self._lobby_players)
             if self._time_left <= 0.0:
                 await self._start_game(None)
 
@@ -329,24 +330,56 @@ class SessionOrchestrator:
             else:
                 player.team = None
 
-    def _autofill_bots_if_needed(self) -> None:
-        if self._target_player_count <= 0:
-            return
-        bot_idx = 1
-        while len(self._lobby_players) < self._target_player_count:
-            pk = f"bot:auto-{bot_idx}"
-            if pk not in self._lobby_players:
-                self._lobby_players[pk] = ActivePlayer(
-                    player_key=pk,
-                    platform="bot",
-                    platform_user_id=f"auto-{bot_idx}",
-                    username=f"Bot_{bot_idx}",
-                    avatar_url=None,
-                    team=None,
-                    is_bot=True,
-                    joined_at=datetime.now(timezone.utc),
-                )
-            bot_idx += 1
+    def _balance_fillers(self, roster: dict[str, ActivePlayer], *, live: bool = False) -> None:
+        """Only automatic bots yield slots. Never evict users or simulator clients."""
+        game = self._active_game if live else None
+        if game and not game.accepts_join():
+            return  # An individual race locks its scoring field at the first finish.
+        manager = self._team_manager
+        if len(roster) > self._target_player_count:
+            slots: dict[TeamId | None, list[ActivePlayer]] = {}
+            totals: Counter = Counter()
+            for player in roster.values():
+                totals[player.team] += 1
+                if player.is_filler:
+                    slots.setdefault(player.team, []).append(player)
+            while slots and len(roster) > self._target_player_count:
+                side = max(slots, key=lambda s: (totals[s], len(slots[s])))
+                bot = slots[side].pop()
+                if not slots[side]:
+                    del slots[side]
+                totals[side] -= 1
+                del roster[bot.player_key]
+                if game:
+                    game.on_filler_removed(bot)
+                if manager:
+                    manager.remove_player(bot.player_key)
+
+        idx = 0
+        while len(roster) < self._target_player_count:
+            idx += 1
+            key = f"bot:auto-{idx}"
+            if key in roster:
+                continue
+            bot = ActivePlayer(
+                player_key=key,
+                platform="bot",
+                platform_user_id=f"auto-{idx}",
+                username=f"Bot_{idx}",
+                is_bot=True,
+                joined_at=datetime.now(timezone.utc),
+            )
+            roster[key] = bot
+            if manager:
+                manager.assign_player(bot)
+            if game:
+                self._used_fillers = True
+                self._safe_on_player_join(bot)
+
+    def _join_match(self, player: ActivePlayer) -> None:
+        self._players[player.player_key] = player
+        self._safe_on_player_join(player)
+        self._balance_fillers(self._players, live=True)
 
     async def _start_game(self, game_id: str | None) -> None:
         target_id = game_id if game_id is not None else self._registry.next_game_id()
@@ -386,6 +419,8 @@ class SessionOrchestrator:
             for player in self._players.values():
                 player.team = None
 
+        self._balance_fillers(self._players)
+        self._used_fillers = any(p.is_filler for p in self._players.values())
         self._lobby_game = None
         self._active_game = module
         self._router = CommandRouter(module, clock=self._clock)
@@ -449,7 +484,7 @@ class SessionOrchestrator:
 
         sim_status = self._simulator.status()
         has_bots = any(p.platform == "bot" or p.is_bot for p in self._players.values())
-        unranked = (
+        unranked = self._used_fillers or (
             bool(sim_status.get("unranked", True))
             if sim_status.get("enabled")
             else has_bots
@@ -528,6 +563,8 @@ class SessionOrchestrator:
                     joined_at=event.timestamp,
                 )
                 self._sync_lobby()
+                if len(self._lobby_players) > self._target_player_count:
+                    self._balance_fillers(self._lobby_players)
                 self._hype = min(100, self._hype + 10)
                 return ActionFeedback(accepted=True)
             self._append_feed(event, is_command=False)
@@ -569,8 +606,7 @@ class SessionOrchestrator:
                 if handled:
                     if new_team is not None:
                         if is_new:
-                            self._players[player_key] = player
-                            self._safe_on_player_join(player)
+                            self._join_match(player)
                         elif old_team is not None and old_team != new_team:
                             self._safe_on_player_team_change(player, old_team, new_team)
                         self._active_action_keys.add(player_key)
@@ -584,8 +620,7 @@ class SessionOrchestrator:
             if token == "ready":
                 self._append_feed(event, is_command=True)
                 if is_new:
-                    self._players[player_key] = player
-                    self._safe_on_player_join(player)
+                    self._join_match(player)
                 return ActionFeedback(accepted=True)
 
             # 2. Dispatch to GameModule via CommandRouter
@@ -608,8 +643,7 @@ class SessionOrchestrator:
                 return feedback
 
             if is_new:
-                self._players[player_key] = player
-                self._safe_on_player_join(player)
+                self._join_match(player)
 
             self._active_action_keys.add(player_key)
             if feedback.sfx_id:
@@ -723,7 +757,6 @@ class SessionOrchestrator:
         if game_id is not None:
             # Validate existence before transitioning
             self._registry.create(game_id)
-        self._autofill_bots_if_needed()
         await self._start_game(game_id)
 
     def set_rotation(
@@ -740,6 +773,10 @@ class SessionOrchestrator:
             self._target_player_count = max(0, int(target_player_count))
         if self._phase == "INTERMISSION":
             self._sync_lobby()
+            if self._time_left <= 4.0 or len(self._lobby_players) > self._target_player_count:
+                self._balance_fillers(self._lobby_players)
+        elif self._phase == "PLAYING" and target_player_count is not None:
+            self._balance_fillers(self._players, live=True)
         return {
             **self._registry.get_state(),
             "target_player_count": self._target_player_count,
@@ -930,7 +967,10 @@ class SessionOrchestrator:
         }
 
     def get_admin_status(self) -> dict[str, Any]:
+        roster = self._lobby_players if self._phase == "INTERMISSION" else self._players
         return {
+            "human_count": sum(not p.is_bot for p in roster.values()),
+            "filler_count": sum(p.is_filler for p in roster.values()),
             "phase": self._phase,
             "time_left": round(self._time_left, 3),
             "active_players_count": (

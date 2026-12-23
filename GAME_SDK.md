@@ -167,6 +167,9 @@ class GameModule(ABC):
     def on_player_join(self, player: ActivePlayer) -> None:
         """Optionnel : appelé quand un joueur rejoint en cours de manche (drop-in)."""
 
+    def on_filler_removed(self, player: ActivePlayer) -> None:
+        """Retirer le vote ou le pion du bot remplacé. Les résultats déjà publiés restent figés."""
+
     def on_player_team_change(self, player: ActivePlayer, old_team: TeamId, new_team: TeamId) -> None:
         """Optionnel : appelé si un joueur change d'équipe manuellement."""
 

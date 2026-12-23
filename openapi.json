@@ -553,6 +553,72 @@
         ]
       }
     },
+    "/api/admin/chat/send": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Envoyer un message dans le chat des plateformes connectées",
+        "operationId": "send_platform_chat_api_admin_chat_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSendOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token administrateur manquant ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configuration serveur requise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
     "/api/admin/adapters/{platform}": {
       "put": {
         "tags": [
@@ -1254,6 +1320,14 @@
       },
       "AdminStatusOut": {
         "properties": {
+          "human_count": {
+            "type": "integer",
+            "title": "Human Count"
+          },
+          "filler_count": {
+            "type": "integer",
+            "title": "Filler Count"
+          },
           "phase": {
             "type": "string",
             "title": "Phase"
@@ -1300,6 +1374,8 @@
         },
         "type": "object",
         "required": [
+          "human_count",
+          "filler_count",
           "phase",
           "time_left",
           "active_players_count",
@@ -1425,6 +1501,88 @@
           "banned"
         ],
         "title": "BanStatusOut"
+      },
+      "ChatSendOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ChatSendPlatformResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "ChatSendOut"
+      },
+      "ChatSendPlatformResult": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "sent"
+        ],
+        "title": "ChatSendPlatformResult"
+      },
+      "ChatSendRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "platforms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "youtube",
+                    "tiktok"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platforms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatSendRequest"
       },
       "EncoderState": {
         "type": "string",

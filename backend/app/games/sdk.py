@@ -34,6 +34,10 @@ class ActivePlayer(BaseModel):
     is_bot: bool = False
     joined_at: datetime
 
+    @property
+    def is_filler(self) -> bool:
+        return self.is_bot and self.platform == "bot" and self.platform_user_id.startswith("auto-")
+
 
 class TeamDefinition(BaseModel):
     """Personnalisation d'un camp par un mini-jeu en équipe."""
@@ -234,6 +238,9 @@ class GameModule(ABC):
 
     def on_player_join(self, player: ActivePlayer) -> None:
         """Optionnel : appelé quand un joueur rejoint en cours de manche (drop-in)."""
+
+    def on_filler_removed(self, player: ActivePlayer) -> None:
+        """Drop transient state for an automatic bot that yielded its slot."""
 
     def on_player_team_change(
         self, player: ActivePlayer, old_team: TeamId, new_team: TeamId

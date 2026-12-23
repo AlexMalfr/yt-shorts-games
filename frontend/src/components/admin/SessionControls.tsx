@@ -30,7 +30,6 @@ interface QueueEntry {
 interface RotationDraft {
   pool: string[]
   queue: string[]
-  targetPlayers: number
 }
 
 function toQueueEntries(queue: string[]): QueueEntry[] {
@@ -53,7 +52,6 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
 
   const pool = rotationDraft?.pool ?? status.rotation.pool
   const queue = rotationDraft?.queue ?? status.rotation.queue
-  const targetPlayers = rotationDraft?.targetPlayers ?? status.target_player_count
   const rotationDirty = rotationDraft !== null
   const effectiveQueuePick = queuePick || status.rotation.registered_games[0] || ''
 
@@ -61,7 +59,6 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
     setRotationDraft({
       pool,
       queue,
-      targetPlayers,
       ...patch,
     })
   }
@@ -152,10 +149,9 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
       await putRotation(token, {
         pool,
         queue,
-        target_player_count: Math.max(0, Math.min(500, Math.trunc(targetPlayers))),
       })
       setRotationDraft(null)
-      setNotice('Rotation et objectif de joueurs enregistrés.')
+      setNotice('Rotation enregistrée.')
       onStatusRefresh()
     } catch (failure: unknown) {
       setError(failure instanceof Error ? failure.message : 'Erreur lors de la sauvegarde.')
@@ -323,20 +319,6 @@ export function SessionControls({ token, status, onStatusRefresh }: SessionContr
           )}
 
           <div className={styles['row']}>
-            <label className={styles['field']}>
-              <span className={styles['label']}>Objectif de joueurs simultanés (0–500)</span>
-              <input
-                type="number"
-                className={styles['input']}
-                min={0}
-                max={500}
-                value={targetPlayers}
-                onChange={(event) => {
-                  updateRotationDraft({ targetPlayers: Number(event.target.value) })
-                }}
-                disabled={busy}
-              />
-            </label>
             <button type="submit" className={`${styles['btn']} ${styles['btnPrimary']}`} disabled={busy}>
               Enregistrer la rotation
             </button>

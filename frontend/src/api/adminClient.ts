@@ -36,6 +36,8 @@ export interface AdapterRuntimeStatus {
 }
 
 export interface AdminStatusResponse {
+  human_count: number
+  filler_count: number
   phase: string
   time_left: number
   active_players_count: number

@@ -288,3 +288,32 @@
   font-weight: 600;
   color: var(--danger);
 }
+
+.population {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.population strong {
+  color: var(--team-a);
+  font: 400 1.6rem var(--font-display);
+}
+
+.population strong:nth-of-type(2) {
+  color: var(--score);
+}
+
+.simulation {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.simulation summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.simulation[open] > * + * {
+  margin-top: 1rem;
+}

@@ -44,6 +44,10 @@ class VoteGame(GameModule):
         self.votes: dict[str, int] = {}
         self.scores: Counter[str] = Counter()
 
+    def on_filler_removed(self, player: ActivePlayer) -> None:
+        self.votes.pop(player.player_key, None)
+        self.scores.pop(player.player_key, None)
+
     def vote(self, ctx: CommandContext, option: int) -> ActionFeedback:
         key = ctx.player.player_key
         if self.revealed:
@@ -67,8 +71,7 @@ class VoteGame(GameModule):
             if not self.revealed:
                 for p in self.ctx.players.values():
                     if (
-                        p.is_bot
-                        and p.platform_user_id.startswith("auto-")
+                        p.is_filler
                         and p.player_key not in self.votes
                     ):
                         # Stagger the lobby fillers without generating synthetic chat traffic.
@@ -83,6 +86,13 @@ class VoteGame(GameModule):
             if age >= self.voting and not self.revealed:
                 self.revealed = True
                 self.resolve()
+                # Freeze the published ballot even if a real player joins during the reveal.
+                self.revealed_count = len(self.votes)
+                self.revealed_tokens = [[] for _ in self.bot_choices]
+                for key in reversed(self.votes):
+                    row = self.revealed_tokens[self.votes[key]]
+                    if len(row) < 6:
+                        row.append(_pawn(self.ctx.players[key]))
                 self.ctx.reveal_commands()
             if age < self.period or self.index + 1 == self.rounds:
                 return self.clock >= self.duration_sec
@@ -93,14 +103,11 @@ class VoteGame(GameModule):
     def common_state(self) -> dict:
         # Never disclose individual votes or unrevealed answers to spectators.
         avatars = {side: [] for side in SIDES}
-        tokens = [[] for _ in self.bot_choices]
         for key in reversed(self.votes):
             p = self.ctx.players[key]
             avatar = _pawn(p)
             if p.team and len(avatars[p.team]) < 6:
                 avatars[p.team].append(avatar)
-            if self.revealed and len(tokens[self.votes[key]]) < 6:
-                tokens[self.votes[key]].append(avatar)
         # Keep a visible spot for teammates who haven't voted yet.
         for p in self.ctx.players.values():
             if p.team and p.player_key not in self.votes and len(avatars[p.team]) < 6:
@@ -115,8 +122,8 @@ class VoteGame(GameModule):
             ),
             voting=self.voting,
             avatars=avatars,
-            tokens=tokens,
-            count=len(self.votes),
+            tokens=self.revealed_tokens if self.revealed else [[] for _ in self.bot_choices],
+            count=self.revealed_count if self.revealed else len(self.votes),
         )
 
     def get_player_state(self, player_key: str) -> dict:

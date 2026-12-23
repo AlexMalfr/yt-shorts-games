@@ -34,7 +34,11 @@ Ouvrir `/play` dans deux navigateurs avec des sessions distinctes et `/stream` p
 
 Dans les deux labyrinthes, utiliser les flèches du clavier, la croix directionnelle ou une case voisine. Dans le chat, envoyer `H`, `G`, `B` ou `D` pour haut, gauche, bas ou droite. Le chronomètre mesure le temps écoulé. La rotation reprend après une période d’inactivité au moins égale à trois secondes par pas du chemin le plus court, avec un minimum de 60 s en individuel et de 90 s en partagé. Les 15 dernières secondes sont signalées. Un déplacement valide ou un vote valide relance le délai.
 
-Le classement global utilise le barème commun de la plateforme. Pour une démo sans live externe, régler la cible de joueurs dans `/admin` ou définir `TARGET_PLAYER_COUNT=8` au lancement du backend. Le remplissage automatique produit des parties non classées.
+Le classement global utilise le barème commun de la plateforme. Dans `/admin`, le panneau **Bots automatiques** règle le minimum de participants (`TARGET_PLAYER_COUNT=8` au démarrage, 0 pour désactiver). Quatre secondes avant le départ, les bots occupent les places libres. Avec trois joueurs inscrits, cinq bots complètent le groupe. Chaque nouvel arrivant remplace un bot, y compris en cours de jeu. Le nombre de joueurs humains peut dépasser le minimum.
+
+La présence est déterminée par les inscriptions et les commandes valides de la manche. Les spectateurs ne comptent pas. Les participants conservent leur place en cas de reconnexion. La course individuelle verrouille les inscriptions à la première arrivée. Le nombre de participants repart de zéro à chaque intermission.
+
+Une manche jouée avec des bots automatiques reste non classée, même après leur remplacement. Le simulateur de chat avancé reste disponible pour les tests. Ses participants occupent aussi des places.
 
 ### Crédits du quiz
 

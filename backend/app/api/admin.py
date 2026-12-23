@@ -80,7 +80,7 @@ def _set_player_ban(
 
 
 @router.get("/status", response_model=AdminStatusOut, summary="Lire l’état global de la plateforme")
-def get_admin_status(request: Request) -> dict[str, Any]:
+async def get_admin_status(request: Request) -> dict[str, Any]:
     return request.app.state.orchestrator.get_admin_status()
 
 
@@ -123,7 +123,7 @@ def get_rotation(request: Request) -> RotationOut:
     summary="Mettre à jour la rotation de jeux",
     responses={422: {"model": AdminApiError, "description": "Configuration de rotation invalide."}},
 )
-def update_rotation(
+async def update_rotation(
     request: Request, body: RotationUpdateRequest
 ) -> dict[str, Any]:
     orchestrator = request.app.state.orchestrator

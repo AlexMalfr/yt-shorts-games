@@ -172,6 +172,8 @@ class SimulatorStatusOut(BaseModel):
 
 
 class AdminStatusOut(BaseModel):
+    human_count: int
+    filler_count: int
     phase: str
     time_left: float
     active_players_count: int

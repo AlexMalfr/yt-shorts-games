@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     results_duration_sec: float = 10.0
     tiebreaker_duration_sec: float = 12.0
     tick_rate_hz: int = 10
-    target_player_count: int = 0
+    target_player_count: int = Field(default=8, ge=0, le=500)
     youtube_api_key: SecretStr | None = None
     youtube_oauth_access_token: SecretStr | None = None
 
