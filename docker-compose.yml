@@ -1,0 +1,55 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/app.db}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL est requis}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS est requis (tableau JSON)}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN est requis}
+      STREAMER_TOKEN: ${STREAMER_TOKEN:?STREAMER_TOKEN est requis}
+      STREAM_CREDENTIAL_KEY: ${STREAM_CREDENTIAL_KEY:?STREAM_CREDENTIAL_KEY est requis}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      TARGET_PLAYER_COUNT: ${TARGET_PLAYER_COUNT:-0}
+      TEAM_LIST_THRESHOLD: ${TEAM_LIST_THRESHOLD:-20}
+      CHAT_RATE_LIMIT_SEC: ${CHAT_RATE_LIMIT_SEC:-1.0}
+      INTERMISSION_DURATION_SEC: ${INTERMISSION_DURATION_SEC:-10.0}
+      RESULTS_DURATION_SEC: ${RESULTS_DURATION_SEC:-10.0}
+      TIEBREAKER_DURATION_SEC: ${TIEBREAKER_DURATION_SEC:-12.0}
+      TICK_RATE_HZ: ${TICK_RATE_HZ:-10}
+    volumes:
+      - backend_data:/data
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${HTTP_PORT:-8080}:8080"
+
+  streamer:
+    build:
+      context: ./streamer
+    restart: unless-stopped
+    init: true
+    shm_size: 1gb
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    environment:
+      STREAMER_TOKEN: ${STREAMER_TOKEN:?STREAMER_TOKEN est requis}
+      STREAM_API_URL: http://backend:8000
+      STREAM_PAGE_URL: http://frontend:8080/stream
+      STREAM_FPS: ${STREAM_FPS:-30}
+      STREAM_BITRATE: ${STREAM_BITRATE:-4500k}
+      STREAM_PRESET: ${STREAM_PRESET:-veryfast}
+      STREAM_CHROMIUM_SANDBOX: ${STREAM_CHROMIUM_SANDBOX:-true}
+
+volumes:
+  backend_data:

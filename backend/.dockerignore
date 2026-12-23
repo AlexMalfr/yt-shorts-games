@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+tests/
+requirements-dev.txt
+pytest.ini
