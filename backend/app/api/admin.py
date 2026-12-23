@@ -20,6 +20,9 @@ from app.schemas.api import (
     AnnounceRequest,
     BanEntryOut,
     BanStatusOut,
+    ChatSendOut,
+    ChatSendPlatformResult,
+    ChatSendRequest,
     NextGameOut,
     NextGameRequest,
     RotationOut,
@@ -159,6 +162,21 @@ def trigger_tiebreaker(request: Request) -> TiebreakerOut:
 def announce(request: Request, body: AnnounceRequest) -> AnnounceOut:
     request.app.state.orchestrator.announce(body.message)
     return AnnounceOut(ok=True)
+
+
+@router.post(
+    "/chat/send",
+    response_model=ChatSendOut,
+    summary="Envoyer un message dans le chat des plateformes connectées",
+)
+async def send_platform_chat(request: Request, body: ChatSendRequest) -> ChatSendOut:
+    hub = request.app.state.hub
+    raw_results = await hub.send_to_platforms(body.message, platforms=body.platforms)
+    results = [
+        ChatSendPlatformResult(platform=platform, sent=sent, detail=detail)
+        for platform, (sent, detail) in raw_results.items()
+    ]
+    return ChatSendOut(ok=any(r.sent for r in results), results=results)
 
 
 @router.put(

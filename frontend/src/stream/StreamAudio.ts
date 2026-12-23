@@ -16,6 +16,24 @@ interface ToneStep {
 
 const SFX_COOLDOWN_MS = 60;
 
+const MUSIC_TRACKS = {
+  action: [
+    '/audio/music/8bit-battle-loop.ogg',
+    '/audio/music/oldschool-action.mp3',
+    '/audio/music/psycho-punch.ogg',
+  ],
+  tiebreaker: '/audio/music/fast-techno-action.ogg',
+} as const;
+
+const SFX_FILES: Readonly<Record<string, string>> = {};
+
+const MUSIC_GAIN_BY_PHASE: Record<string, number> = {
+  INTERMISSION: 0.08,
+  PLAYING: 0.16,
+  TIEBREAKER: 0.22,
+  RESULTS: 0.09,
+};
+
 const SFX_PRESETS: Record<string, readonly ToneStep[]> = {
   pull: [
     { freqStart: 280, freqEnd: 520, durationSec: 0.09, delaySec: 0, type: 'triangle', gain: 0.16 },
@@ -97,8 +115,16 @@ ensureGlobalBroadcastAudioListener();
 export class StreamAudio {
   private context: AudioContext | null = null;
   private destination: MediaStreamAudioDestinationNode | null = null;
+  private musicGain: GainNode | null = null;
+  private currentMusicSource: AudioBufferSourceNode | null = null;
+  private currentMusicUrl: string | null = null;
+  private currentPhase: string | null = null;
+  private actionTrackIndex = 0;
+  private readonly bufferCache = new Map<string, AudioBuffer>();
+  private readonly loadingUrls = new Set<string>();
   private readonly lastPlayedAt = new Map<string, number>();
   private readonly handleBroadcastAudio: (event: Event) => void;
+  private disposed = false;
 
   constructor() {
     ensureGlobalBroadcastAudioListener();
@@ -123,8 +149,119 @@ export class StreamAudio {
   private attach(detail: BroadcastAudioDetail): void {
     this.context = detail.context;
     this.destination = detail.destination;
+    if (!this.musicGain) {
+      this.musicGain = this.context.createGain();
+      this.musicGain.gain.setValueAtTime(0.1, this.context.currentTime);
+      this.musicGain.connect(this.destination);
+    }
     if (this.context.state === 'suspended') {
       void this.context.resume().catch(() => {});
+    }
+    void this.preloadAll();
+    if (this.currentPhase) {
+      this.syncMusicForPhase(this.currentPhase);
+    }
+  }
+
+  private async preloadAll(): Promise<void> {
+    const urls: string[] = [
+      ...MUSIC_TRACKS.action,
+      MUSIC_TRACKS.tiebreaker,
+      ...Object.values(SFX_FILES),
+    ];
+    await Promise.all(urls.map((url) => this.loadBuffer(url)));
+  }
+
+  private async loadBuffer(url: string): Promise<AudioBuffer | null> {
+    const cached = this.bufferCache.get(url);
+    if (cached) {
+      return cached;
+    }
+    const ctx = this.context;
+    if (!ctx || this.disposed || this.loadingUrls.has(url)) {
+      return null;
+    }
+    this.loadingUrls.add(url);
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        return null;
+      }
+      const data = await response.arrayBuffer();
+      if (this.disposed || this.context !== ctx) {
+        return null;
+      }
+      const buffer = await ctx.decodeAudioData(data);
+      this.bufferCache.set(url, buffer);
+      if (this.currentPhase && !this.currentMusicSource) {
+        this.syncMusicForPhase(this.currentPhase);
+      }
+      return buffer;
+    } catch {
+      return null;
+    } finally {
+      this.loadingUrls.delete(url);
+    }
+  }
+
+  public setPhase(phase: string): void {
+    const normalized = phase.trim().toUpperCase();
+    if (!normalized) {
+      return;
+    }
+    const changed = normalized !== this.currentPhase;
+    if (changed && normalized === 'PLAYING') {
+      this.actionTrackIndex = (this.actionTrackIndex + 1) % MUSIC_TRACKS.action.length;
+    }
+    this.currentPhase = normalized;
+    this.syncMusicForPhase(normalized);
+  }
+
+  private syncMusicForPhase(phase: string): void {
+    const ctx = this.context;
+    const gainNode = this.musicGain;
+    if (!ctx || !gainNode || this.disposed) {
+      return;
+    }
+
+    const targetGain = MUSIC_GAIN_BY_PHASE[phase] ?? 0.1;
+    gainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.25);
+
+    const desiredUrl =
+      phase === 'TIEBREAKER'
+        ? MUSIC_TRACKS.tiebreaker
+        : (MUSIC_TRACKS.action[this.actionTrackIndex] ?? MUSIC_TRACKS.action[0]);
+
+    if (this.currentMusicUrl === desiredUrl && this.currentMusicSource) {
+      return;
+    }
+
+    const buffer = this.bufferCache.get(desiredUrl);
+    if (!buffer) {
+      void this.loadBuffer(desiredUrl);
+      return;
+    }
+
+    this.stopMusicSource();
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gainNode);
+    source.start(0);
+    this.currentMusicSource = source;
+    this.currentMusicUrl = desiredUrl;
+  }
+
+  private stopMusicSource(): void {
+    if (this.currentMusicSource) {
+      try {
+        this.currentMusicSource.stop();
+        this.currentMusicSource.disconnect();
+      } catch {
+        // Already stopped
+      }
+      this.currentMusicSource = null;
+      this.currentMusicUrl = null;
     }
   }
 
@@ -153,6 +290,22 @@ export class StreamAudio {
 
     if (ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
+    }
+
+    const sfxUrl = SFX_FILES[normalized];
+    if (sfxUrl) {
+      const sfxBuffer = this.bufferCache.get(sfxUrl);
+      if (sfxBuffer) {
+        const source = ctx.createBufferSource();
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(0.32, ctx.currentTime);
+        source.buffer = sfxBuffer;
+        source.connect(gainNode);
+        gainNode.connect(dest);
+        source.start(0);
+        return;
+      }
+      void this.loadBuffer(sfxUrl);
     }
 
     const steps = this.resolveSteps(normalized);
@@ -184,10 +337,22 @@ export class StreamAudio {
   }
 
   public dispose(): void {
+    this.disposed = true;
+    this.stopMusicSource();
+    if (this.musicGain) {
+      try {
+        this.musicGain.disconnect();
+      } catch {
+        // Ignore disconnect error
+      }
+      this.musicGain = null;
+    }
     window.removeEventListener('broadcastaudio', this.handleBroadcastAudio);
     this.context = null;
     this.destination = null;
     this.lastPlayedAt.clear();
+    this.bufferCache.clear();
+    this.loadingUrls.clear();
   }
 
   private resolveSteps(sfxId: string): readonly ToneStep[] {

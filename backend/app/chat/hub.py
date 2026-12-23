@@ -9,9 +9,12 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.chat.base import (
+    DEFAULT_FORBIDDEN_WORDS,
     AdapterRuntimeStatus,
     ChatAdapter,
     NormalizedChatEvent,
+    compile_forbidden_pattern,
+    contains_forbidden_word,
     sanitize_text,
     sanitize_username,
 )
@@ -39,6 +42,7 @@ class ChatIngestionHub:
         rate_limit_sec: float = 1.0,
         dedup_max: int = 2000,
         *,
+        forbidden_words: Iterable[str] | None = None,
         clock: Callable[[], float] | None = None,
         backoff_schedule: tuple[float, ...] | None = None,
     ) -> None:
@@ -47,12 +51,17 @@ class ChatIngestionHub:
         self._dedup_max = max(1, int(dedup_max))
         self._clock = clock or time.monotonic
         self._backoff_schedule = backoff_schedule or self.DEFAULT_BACKOFF_SCHEDULE
+        effective_words = (
+            DEFAULT_FORBIDDEN_WORDS if forbidden_words is None else forbidden_words
+        )
+        self._forbidden_pattern = compile_forbidden_pattern(effective_words)
 
         self._dedup_cache: OrderedDict[str, None] = OrderedDict()
         self._last_seen: dict[tuple[Platform, str], float] = {}
         self._banned: set[tuple[Platform, str]] = set()
 
         self._adapters: dict[Platform, ChatAdapter] = {}
+        self._adapter_configs: dict[Platform, dict[str, Any]] = {}
         self._statuses: dict[Platform, AdapterRuntimeStatus] = {}
         self._tasks: dict[Platform, asyncio.Task[None]] = {}
         self._stop_events: dict[Platform, asyncio.Event] = {}
@@ -69,6 +78,12 @@ class ChatIngestionHub:
         user_key = (event.platform, event.platform_user_id)
         if user_key in self._banned:
             return False, "banned"
+
+        if contains_forbidden_word(clean_text, self._forbidden_pattern):
+            return False, "forbidden_content"
+
+        if contains_forbidden_word(clean_username, self._forbidden_pattern):
+            clean_username = "Player"
 
         if event.event_id in self._dedup_cache:
             return False, "duplicate"
@@ -123,6 +138,7 @@ class ChatIngestionHub:
 
         stop_event = asyncio.Event()
         self._stop_events[platform] = stop_event
+        self._adapter_configs[platform] = dict(config)
         self._statuses[platform] = AdapterRuntimeStatus(
             platform=platform,
             state="connecting",
@@ -172,6 +188,38 @@ class ChatIngestionHub:
         platforms = list(self._tasks.keys())
         for platform in platforms:
             await self.stop_adapter(platform)
+
+    async def send_to_platforms(
+        self,
+        text: str,
+        platforms: Iterable[Platform] | None = None,
+    ) -> dict[str, tuple[bool, str | None]]:
+        """Send an operator message to one or more registered platform chat adapters."""
+        clean_text = sanitize_text(text, max_len=200)
+        if not clean_text:
+            return {}
+
+        targets: list[Platform] = (
+            list(platforms) if platforms is not None else list(self._adapters.keys())
+        )
+        results: dict[str, tuple[bool, str | None]] = {}
+        for platform in targets:
+            adapter = self._adapters.get(platform)
+            if adapter is None:
+                results[str(platform)] = (False, "not_registered")
+                continue
+            status = self._statuses.get(platform)
+            if status is None or status.state == "stopped":
+                results[str(platform)] = (False, "adapter_stopped")
+                continue
+            config = dict(self._adapter_configs.get(platform, {}))
+            try:
+                sent, detail = await adapter.send_message(clean_text, config)
+            except Exception as exc:
+                logger.warning("Failed to send chat message to %s: %s", platform, exc)
+                sent, detail = False, str(exc)
+            results[str(platform)] = (sent, detail)
+        return results
 
     def get_statuses(self) -> dict[str, AdapterRuntimeStatus]:
         """Return a snapshot of all registered adapter statuses."""

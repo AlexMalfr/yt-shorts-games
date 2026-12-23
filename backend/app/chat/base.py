@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import re
+import unicodedata
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -15,6 +16,82 @@ AdapterState = Literal["stopped", "connecting", "connected", "reconnecting", "er
 
 _HTML_TAG_RE = re.compile(r"<[^>]*>")
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_LEET_TRANS = str.maketrans(
+    {
+        "0": "o",
+        "1": "i",
+        "3": "e",
+        "4": "a",
+        "5": "s",
+        "7": "t",
+        "@": "a",
+        "$": "s",
+    }
+)
+
+# Minimal baseline FR/EN moderation list (extended via CHAT_FORBIDDEN_WORDS env var).
+DEFAULT_FORBIDDEN_WORDS: tuple[str, ...] = (
+    "connard",
+    "connasse",
+    "encule",
+    "salope",
+    "putain",
+    "fdp",
+    "ntm",
+    "nique",
+    "merde",
+    "batard",
+    "pd",
+    "fuck",
+    "shit",
+    "bitch",
+    "asshole",
+    "cunt",
+    "nigger",
+    "nigga",
+    "faggot",
+    "retard",
+)
+
+
+def parse_forbidden_words(raw: str | None) -> tuple[str, ...]:
+    """Parse a comma-separated forbidden words string into normalized unique terms."""
+    if not raw:
+        return ()
+    seen: set[str] = set()
+    result: list[str] = []
+    for part in raw.split(","):
+        norm = _normalize_for_filter(part).strip()
+        if norm and norm not in seen:
+            seen.add(norm)
+            result.append(norm)
+    return tuple(result)
+
+
+def _normalize_for_filter(text: str) -> str:
+    """Fold accents, lowercase, and apply light leetspeak normalization."""
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return stripped.lower().translate(_LEET_TRANS)
+
+
+def compile_forbidden_pattern(words: Iterable[str]) -> re.Pattern[str] | None:
+    """Compile a word-boundary regex for forbidden terms."""
+    cleaned = [re.escape(_normalize_for_filter(w).strip()) for w in words if w and w.strip()]
+    if not cleaned:
+        return None
+    # Deduplicate while preserving order
+    unique = list(dict.fromkeys(cleaned))
+    return re.compile(r"\b(?:" + "|".join(unique) + r")\b", re.IGNORECASE)
+
+
+def contains_forbidden_word(
+    text: str, pattern: re.Pattern[str] | None
+) -> bool:
+    """Return True if text matches the compiled forbidden-word pattern."""
+    if pattern is None or not text:
+        return False
+    return pattern.search(_normalize_for_filter(text)) is not None
 
 
 def sanitize_username(raw: str, max_len: int = 24) -> str:
@@ -74,3 +151,15 @@ class ChatAdapter(ABC):
         """Yield normalized chat events until stop_event is set."""
         if False:  # pragma: no cover
             yield
+
+    async def send_message(
+        self,
+        text: str,
+        config: dict[str, Any],
+    ) -> tuple[bool, str | None]:
+        """Send an operator message to the platform live chat.
+
+        Returns (sent, detail_or_error). Adapters that do not support outbound
+        messages leave the default implementation returning unsupported.
+        """
+        return False, "unsupported"

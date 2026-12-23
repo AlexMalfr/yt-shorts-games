@@ -232,3 +232,77 @@ async def test_permanent_adapter_error_sets_error_state_without_retrying():
     assert adapter.calls == 1
 
     await hub.stop_all()
+
+
+def test_forbidden_word_filter_blocks_text_and_handles_accents_and_leet():
+    hub = ChatIngestionHub(
+        rate_limit_sec=0.0,
+        forbidden_words=("encule", "spamword"),
+    )
+
+    ok, reason = hub.ingest(_make_event(event_id="f1", text="sale enculé"))
+    assert ok is False
+    assert reason == "forbidden_content"
+
+    ok, reason = hub.ingest(_make_event(event_id="f2", text="stop sp4mword now"))
+    assert ok is False
+    assert reason == "forbidden_content"
+
+    # Word boundary prevents substring false positive
+    ok, reason = hub.ingest(_make_event(event_id="f3", text="my spamwording is fine"))
+    assert ok is True
+    assert reason is None
+    assert hub.queue.get_nowait().text == "my spamwording is fine"
+
+    # Forbidden username is reset to Player instead of crashing
+    ok, reason = hub.ingest(_make_event(event_id="f4", username="encule123", text="hello"))
+    assert ok is True
+    assert reason is None
+    # Note: encule123 has digits attached so word boundary doesn't match; exact token does:
+    ok, reason = hub.ingest(_make_event(event_id="f5", username="encule 42", text="hello again"))
+    assert ok is True
+    _ = hub.queue.get_nowait()
+    assert hub.queue.get_nowait().username == "Player"
+
+
+class _OutboundMockAdapter(ChatAdapter):
+    platform = "youtube"
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, dict[str, Any]]] = []
+
+    async def listen(
+        self, config: dict[str, Any], stop_event: asyncio.Event
+    ) -> AsyncIterator[NormalizedChatEvent]:
+        await stop_event.wait()
+        if False:  # pragma: no cover
+            yield
+
+    async def send_message(
+        self, text: str, config: dict[str, Any]
+    ) -> tuple[bool, str | None]:
+        self.sent.append((text, config))
+        return True, "delivered"
+
+
+async def test_send_to_platforms_routes_to_active_adapters_and_reports_unsupported():
+    hub = ChatIngestionHub(rate_limit_sec=0.0)
+    yt = _OutboundMockAdapter()
+    tt = TikTokChatAdapter()
+    hub.register_adapter("youtube", yt)
+    hub.register_adapter("tiktok", tt)
+
+    # Stopped adapters report adapter_stopped
+    stopped_res = await hub.send_to_platforms("hi", platforms=["youtube"])
+    assert stopped_res["youtube"] == (False, "adapter_stopped")
+
+    await hub.configure_adapter("youtube", {"live_chat_id": "chat-123"})
+    await hub.configure_adapter("tiktok", {"unique_id": "someuser"})
+    await asyncio.sleep(0.02)
+
+    results = await hub.send_to_platforms("<b>Hello chat!</b>", platforms=["youtube", "tiktok"])
+    assert results["youtube"] == (True, "delivered")
+    assert yt.sent == [("Hello chat!", {"live_chat_id": "chat-123"})]
+    assert results["tiktok"][0] is False
+
+    await hub.stop_all()

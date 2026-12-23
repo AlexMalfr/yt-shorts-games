@@ -98,6 +98,22 @@ class AnnounceRequest(BaseModel):
     message: str = Field(min_length=1, max_length=200)
 
 
+class ChatSendRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=200)
+    platforms: list[Literal["youtube", "tiktok"]] | None = None
+
+
+class ChatSendPlatformResult(BaseModel):
+    platform: str
+    sent: bool
+    detail: str | None = None
+
+
+class ChatSendOut(BaseModel):
+    ok: bool
+    results: list[ChatSendPlatformResult] = Field(default_factory=list)
+
+
 class AdapterConfigRequest(BaseModel):
     enabled: bool
     video_id: str | None = Field(default=None, max_length=128)
