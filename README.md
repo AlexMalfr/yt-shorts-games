@@ -2,7 +2,7 @@
 
 # BIMZ — Mini-jeux en direct
 
-**[Accueil](https://bimz.top) · [Jouer sans inscription](https://bimz.top/play) · [Classement](https://bimz.top/leaderboard)**
+**[Accueil](https://bimz.top) | [Jouer sans inscription](https://bimz.top/play) | [Classement](https://bimz.top/leaderboard) | [YouTube](https://www.youtube.com/@bimzdottop) | [TikTok](https://www.tiktok.com/@bimz.top)**
 
 **Projet APP5 Info** — Lucas Monnier, Alexandre Malfreyt et Julien Rosse
 
@@ -12,9 +12,24 @@ Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectate
 
 | Le direct | Sur mobile | Fin de manche |
 | :---: | :---: | :---: |
-| [![Écran du direct invitant les joueurs à écrire ready avant le Laby partagé](docs/images/direct.webp)](docs/images/direct.webp) | [![Vue mobile du Laby partagé avec les deux pions et le bouton pour rejoindre la course](docs/images/labyrinthe.webp)](docs/images/labyrinthe.webp) | [![Victoire des Éclairs et podium des trois meilleurs joueurs](docs/images/podium.webp)](docs/images/podium.webp) |
+| [![Écran du direct invitant les joueurs à écrire ready avant le Laby partagé](docs/images/direct.webp)](docs/images/direct.webp) | [![Laby partagé sur mobile avec les pions des équipes et les flèches de vote](docs/images/labyrinthe.webp)](docs/images/labyrinthe.webp) | [![Victoire des Éclairs et podium du Laby individuel](docs/images/podium.webp)](docs/images/podium.webp) |
 
 Dans **Laby partagé**, chaque équipe pilote un seul pion. Toutes les trois secondes, le pion avance dans la direction qui a reçu le plus de votes. La première équipe à atteindre le drapeau gagne.
+
+<details>
+<summary>Voir les six captures du site sur ordinateur</summary>
+
+| Accueil | Console opérateur |
+| :---: | :---: |
+| [![Page d’accueil et sélection de jeux](docs/images/accueil.webp)](docs/images/accueil.webp) | [![Commandes de la manche, rotation et réglage des bots](docs/images/gestion.webp)](docs/images/gestion.webp) |
+| **Quiz Flash** | **Potager vs Horde** |
+| [![Votes en direct, boutons de réponse et chat](docs/images/quiz-web.webp)](docs/images/quiz-web.webp) | [![Vote sur la première ligne du potager](docs/images/potager.webp)](docs/images/potager.webp) |
+| **Classement** | **Profil** |
+| [![Classement des joueurs et dernières manches](docs/images/classement.webp)](docs/images/classement.webp) | [![Statistiques, badges et historique de Mila](docs/images/profil.webp)](docs/images/profil.webp) |
+
+Les captures proviennent de parties locales avec des profils de démonstration. Cliquer sur une image pour l’agrandir.
+
+</details>
 
 ## Expérience visée
 
@@ -62,7 +77,7 @@ Une égalité déclenche une seule **revanche** sur le même jeu, après un comp
 
 Dans `/admin`, **Revanche** relance aussi le jeu à la demande. **Terminer la manche** enregistre les scores déjà acquis et revient directement à l’attente, même pendant le compte à rebours. Les votes encore ouverts ne sont pas comptés. Dans le potager, la Horde doit avoir atteint cinq intrusions pour gagner.
 
-**Annonce sur le stream et /play** accepte 200 caractères sur six lignes maximum. Le message des organisateurs apparaît au-dessus du plateau sur `/play` et remplace temporairement l’invitation en bas de `/stream`. Le QR code renvoie vers [bimz.top](https://bimz.top). Le formulaire **Chat des plateformes uniquement** est indépendant.
+**Annonce sur le stream et /play** accepte 200 caractères sur six lignes maximum. Le message des organisateurs apparaît au-dessus du plateau sur `/play` et remplace temporairement l’invitation en bas de `/stream`. Le QR code renvoie vers [bimz.top](https://bimz.top). Son dégradé animé conserve un contraste supérieur à 7:1 sur fond bleu nuit avant compression. Le formulaire **Chat des plateformes uniquement** est indépendant.
 
 ### Crédits du quiz
 

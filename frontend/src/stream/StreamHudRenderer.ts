@@ -237,44 +237,82 @@ function createEdgeBlend() {
 const DOMAIN = 'bimz.top';
 const PROMPT_CENTER = HUD_CENTER + 126;
 
-// Static, whole-pixel modules with a four-module quiet zone for video compression.
+// Only adjacent colours mix. Even their per-channel minima stay above 7:1
+// against the opaque navy quiet zone, independently of the animated backdrop.
+const QR_INK = ['#ff89ce', '#ff995c', '#ffe600', '#c6ff00', '#00efff', '#7bbfff', '#c69bff'];
+const QR_BG = '#070c21';
+const RAINBOW_SPEED = 52;
+
 function createSiteQr() {
   const { modules } = QRCode.create(`https://${DOMAIN}`, { errorCorrectionLevel: 'Q' });
-  const unit = 7;
-  const side = (modules.size + 8) * unit;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = side + 32;
-  const c = canvas.getContext('2d');
-  if (!c) return null;
-  const t = HYPER_ARCADE_THEME;
-  c.translate(12, 12);
-  for (const [offset, color] of [
-    [10, t.borderArcade],
-    [5, t.teamB],
-    [0, t.teamA],
+  const unit = 8;
+  const margin = 4 * unit;
+  const side = modules.size * unit + 2 * margin;
+  const shape = new Path2D();
+  const on = (r: number, c: number) =>
+    r >= 0 && c >= 0 && r < modules.size && c < modules.size && modules.get(r, c);
+  const last = modules.size - 7;
+  for (const [row, col] of [
+    [0, 0],
+    [0, last],
+    [last, 0],
   ] as const) {
-    c.fillStyle = color;
-    traceRoundedRect(c, offset - 6, offset - 6, side + 12, side + 12, 26);
-    c.fill();
-  }
-  c.fillStyle = '#fff';
-  traceRoundedRect(c, 0, 0, side, side, 20);
-  c.fill();
-  for (let row = 0; row < modules.size; row++) {
-    for (let col = 0; col < modules.size; col++) {
-      if (!modules.get(row, col)) continue;
-      const finder =
-        (row < 7 && (col < 7 || col >= modules.size - 7)) || (col < 7 && row >= modules.size - 7);
-      c.fillStyle = finder ? '#4116a4' : '#080e20';
-      c.fillRect((col + 4) * unit, (row + 4) * unit, unit, unit);
+    // Concentric finder rings keep the 1:1:3:1:1 cross-section.
+    for (let inset = 0; inset <= 2; inset++) {
+      const width = (7 - 2 * inset) * unit;
+      shape.roundRect(
+        margin + (col + inset) * unit,
+        margin + (row + inset) * unit,
+        width,
+        width,
+        (1.8 - inset * 0.55) * unit,
+      );
     }
   }
-  return canvas;
+  for (let r = 0; r < modules.size; r++) {
+    for (let c = 0; c < modules.size; c++) {
+      if (!on(r, c) || (r < 7 && (c < 7 || c >= last)) || (r >= last && c < 7)) continue;
+      const up = on(r - 1, c),
+        down = on(r + 1, c),
+        left = on(r, c - 1),
+        right = on(r, c + 1);
+      const radius = unit * 0.36;
+      // Only soften exposed corners so connected cells never acquire gaps.
+      shape.roundRect(margin + c * unit, margin + r * unit, unit, unit, [
+        up || left ? 0 : radius,
+        up || right ? 0 : radius,
+        down || right ? 0 : radius,
+        down || left ? 0 : radius,
+      ]);
+    }
+  }
+  return (ctx: CanvasRenderingContext2D, centerY: number, nowSec: number) => {
+    ctx.save();
+    ctx.translate(HUD_MARGIN, Math.round(centerY - side / 2));
+    ctx.fillStyle = QR_BG;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, side, side, 5 * unit);
+    ctx.fill();
+
+    // Move the ink, never the grid. Two colour intervals span the diagonal.
+    const phase = (nowSec * RAINBOW_SPEED * QR_INK.length) / 360;
+    const index = Math.floor(phase);
+    const start = (-(phase - index) * side) / 2;
+    const end = start + side * 1.5;
+    const gradient = ctx.createLinearGradient(start, start, end, end);
+    for (let i = 0; i < 4; i++) {
+      gradient.addColorStop(i / 3, QR_INK[(index + i) % QR_INK.length] ?? '#00efff');
+    }
+    ctx.fillStyle = gradient;
+    // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- Canvas path.
+    ctx.fill(shape, 'evenodd');
+    ctx.restore();
+  };
 }
 
 export class StreamHudRenderer {
   private readonly blendEdge = createEdgeBlend();
-  private readonly siteQr = createSiteQr();
+  private readonly drawSiteQr = createSiteQr();
   private readonly ctx: CanvasRenderingContext2D;
   private state: StateUpdatePayload | null = null;
   private activeGameId: string | null = null;
@@ -1197,7 +1235,7 @@ export class StreamHudRenderer {
     const half = ctx.measureText(domain).width / 2;
     const rainbow = ctx.createLinearGradient(-half, 0, half, 0);
     for (let i = 0; i <= 8; i++) {
-      rainbow.addColorStop(i / 8, `hsl(${(nowSec * 52 + i * 32) % 360} 100% 68%)`);
+      rainbow.addColorStop(i / 8, `hsl(${(nowSec * RAINBOW_SPEED + i * 32) % 360} 100% 68%)`);
     }
     ctx.lineJoin = 'round';
     ctx.strokeStyle = HYPER_ARCADE_THEME.borderArcade;
@@ -1305,9 +1343,7 @@ export class StreamHudRenderer {
       }
       const top = BOTTOM_HUD_TOP + (teams ? ROSTER_HEIGHT : 0);
       const centerY = (top + bottom) / 2;
-      if (this.siteQr) {
-        ctx.drawImage(this.siteQr, HUD_MARGIN, Math.round(centerY - this.siteQr.height / 2));
-      }
+      this.drawSiteQr(ctx, centerY, nowSec);
       this.drawPlayPrompt(ctx, nowSec, centerY);
       this.drawDomain(ctx, nowSec, centerY);
     }
