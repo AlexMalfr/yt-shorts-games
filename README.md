@@ -1,10 +1,20 @@
+[![BIMZ, mini-jeux en direct](docs/images/bimz.webp)](https://bimz.top)
+
 # BIMZ — Mini-jeux en direct
 
-[Accueil](https://bimz.top) — [Jouer](https://bimz.top/play)
+**[Accueil](https://bimz.top) · [Jouer sans inscription](https://bimz.top/play) · [Classement](https://bimz.top/leaderboard)**
 
 **Projet APP5 Info** — Lucas Monnier, Alexandre Malfreyt et Julien Rosse
 
 Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectateurs jouent depuis le chat du live ou le site compagnon. Le projet vise une diffusion autonome 24 h/24, avec une rotation de jeux courts et un classement commun.
+
+## Aperçu
+
+| Le direct | Sur mobile | Fin de manche |
+| :---: | :---: | :---: |
+| [![Écran du direct invitant les joueurs à écrire ready avant le Laby partagé](docs/images/direct.webp)](docs/images/direct.webp) | [![Vue mobile du Laby partagé avec les deux pions et le bouton pour rejoindre la course](docs/images/labyrinthe.webp)](docs/images/labyrinthe.webp) | [![Victoire des Éclairs et podium des trois meilleurs joueurs](docs/images/podium.webp)](docs/images/podium.webp) |
+
+Dans **Laby partagé**, chaque équipe pilote un seul pion. Toutes les trois secondes, le pion avance dans la direction qui a reçu le plus de votes. La première équipe à atteindre le drapeau gagne.
 
 ## Expérience visée
 
@@ -25,7 +35,7 @@ Une plateforme de mini-jeux interactifs pour les directs verticaux. Les spectate
 
 ## Tester le chat sans diffusion
 
-En développement avec Vite, ouvrir [le stream avec chat](http://127.0.0.1:5173/stream?chat). Entrée envoie le message à la partie locale via `/ws/play`. Tester `ready`, puis les touches affichées au-dessus du jeu. Chaque nouvel onglet ouvert séparément dispose de son propre profil de test. Les réponses au quiz apparaissent immédiatement dans le chat. Les votes du potager y apparaissent au bilan. Aucun message n’est envoyé à YouTube. Le paramètre est ignoré dans le build de production.
+En développement avec Vite, ouvrir [le stream avec chat](http://localhost:5173/stream?chat). Entrée envoie le message à la partie locale via `/ws/play`. Tester `ready`, puis les touches affichées au-dessus du jeu. Chaque nouvel onglet ouvert séparément dispose de son propre profil de test. Les réponses au quiz apparaissent immédiatement dans le chat. Les votes du potager y apparaissent au bilan. Aucun message n’est envoyé à YouTube. Le paramètre est ignoré dans le build de production.
 
 ## Jouer à deux équipes
 
