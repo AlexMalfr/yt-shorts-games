@@ -19,9 +19,10 @@ const TOP_HUD_HEIGHT = 280; // 80..360
 const STAGE_TOP = TOP_SAFE_ZONE + TOP_HUD_HEIGHT; // 360
 const BOTTOM_HUD_TOP = STAGE_TOP + STAGE_SIZE; // 1440
 // 1440..1720 is Bottom HUD (280px); 1720..1920 is the 200px bottom mobile safe zone
-const RIGHT_SAFE_MARGIN = 120;
-const HUD_LEFT = 32;
-const HUD_WIDTH = STREAM_WIDTH - HUD_LEFT - RIGHT_SAFE_MARGIN; // x = 32..960 for both HUDs
+// Mirror the space reserved for platform actions so both HUDs share the board's axis.
+const HUD_CENTER = STREAM_WIDTH / 2;
+const HUD_MARGIN = 120;
+const HUD_WIDTH = STREAM_WIDTH - 2 * HUD_MARGIN;
 
 const PLAY_HINTS: Record<string, string> = {
   garden: 'Touche ta ligne sur',
@@ -505,46 +506,46 @@ export class StreamHudRenderer {
     const title = st?.game?.name ?? (st?.phase === 'RESULTS' ? 'Fin de manche' : 'BIMZ');
     ctx.save();
     ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     ctx.fillStyle = t.text;
     ctx.font = this.displayFont(48);
-    ctx.fillText(title.toUpperCase(), HUD_LEFT, 139, 530);
+    ctx.fillText(title.toUpperCase(), HUD_CENTER, 125, HUD_WIDTH - 360);
 
     const elapsed = readNumber(st?.game?.state, 'elapsed');
     const time = elapsed ?? st?.time_left ?? 0;
-    ctx.textAlign = 'center';
-    ctx.font = this.displayFont(49);
+    ctx.textAlign = 'left';
+    ctx.font = this.displayFont(46);
     ctx.fillStyle = elapsed === null && time > 0 && time <= 10 ? t.warning : t.score;
-    ctx.fillText(formatCountdown(time), 674, 139, 174);
+    ctx.fillText(formatCountdown(time), HUD_MARGIN, 125, 154);
     const count = String(st?.active_players_count ?? 0);
     ctx.font = this.displayFont(40);
     ctx.save();
-    ctx.translate(HUD_LEFT + HUD_WIDTH - Math.min(ctx.measureText(count).width, 88) - 40, 138);
+    ctx.translate(STREAM_WIDTH - HUD_MARGIN - Math.min(ctx.measureText(count).width, 88) - 40, 124);
     ctx.scale(1.7, 1.7);
     drawPeopleIcon(ctx, 0, 0, t.primary);
     ctx.restore();
     ctx.textAlign = 'right';
     ctx.fillStyle = t.text;
-    ctx.fillText(count, HUD_LEFT + HUD_WIDTH, 139, 88);
+    ctx.fillText(count, STREAM_WIDTH - HUD_MARGIN, 125, 88);
 
     if (st && st.phase !== 'RESULTS') {
       this.drawChatKeys(ctx, st);
       if (st.phase === 'INTERMISSION') {
         const hype = Math.max(0, Math.min(100, readNumber(st.intermission, 'hype') ?? 0));
         ctx.fillStyle = '#FFFFFF25';
-        ctx.fillRect(HUD_LEFT, 330, HUD_WIDTH, 10);
-        const grad = ctx.createLinearGradient(HUD_LEFT, 0, HUD_LEFT + HUD_WIDTH, 0);
+        ctx.fillRect(HUD_MARGIN, 330, HUD_WIDTH, 10);
+        const grad = ctx.createLinearGradient(HUD_MARGIN, 0, STREAM_WIDTH - HUD_MARGIN, 0);
         grad.addColorStop(0, t.teamB);
         grad.addColorStop(0.55, t.warning);
         grad.addColorStop(1, t.score);
         ctx.fillStyle = grad;
-        ctx.fillRect(HUD_LEFT, 330, (HUD_WIDTH * hype) / 100, 10);
+        ctx.fillRect(HUD_MARGIN, 330, (HUD_WIDTH * hype) / 100, 10);
       }
     } else {
       ctx.textAlign = 'center';
       ctx.fillStyle = t.primary;
       ctx.font = this.displayFont(48);
-      ctx.fillText(st ? 'PROCHAINE MANCHE' : 'CONNEXION…', HUD_LEFT + HUD_WIDTH / 2, 255);
+      ctx.fillText(st ? 'PROCHAINE MANCHE' : 'CONNEXION…', HUD_CENTER, 255);
     }
     ctx.restore();
   }
@@ -555,14 +556,11 @@ export class StreamHudRenderer {
     const game = st.phase === 'PLAYING' ? st.game : null;
     const keys = game && getGameClient(game.id)?.chatKeys;
     const closed = game?.state['revealed'] === true;
-    const y = 247;
-    const left = HUD_LEFT + 300;
-    const width = HUD_WIDTH - 300;
+    const y = 266;
     ctx.fillStyle = closed ? t.score : t.text;
     ctx.textAlign = 'center';
-    ctx.font = this.bodyFont(800, 41);
-    ctx.fillText(closed ? 'VOTE' : 'ÉCRIS', HUD_LEFT + 135, y - 22, 270);
-    ctx.fillText(closed ? 'TERMINÉ' : 'DANS LE CHAT', HUD_LEFT + 135, y + 23, 270);
+    ctx.font = this.bodyFont(800, 36);
+    ctx.fillText(closed ? 'VOTE TERMINÉ' : 'ÉCRIS DANS LE CHAT', HUD_CENTER, 190, HUD_WIDTH);
     if (!keys?.length) {
       const command =
         st.phase === 'INTERMISSION'
@@ -572,12 +570,12 @@ export class StreamHudRenderer {
             : (game?.commands.map((cmd) => cmd.usage || cmd.name).join('   ') ?? '');
       ctx.font = this.displayFont(85);
       ctx.fillStyle = t.primary;
-      ctx.fillText(command, left + width / 2, y, width);
+      ctx.fillText(command, HUD_CENTER, y, HUD_WIDTH);
       return;
     }
-    const step = width / keys.length;
+    const step = HUD_WIDTH / keys.length;
     keys.forEach(({ key, color, arrow }, i) => {
-      const x = left + (i + 0.5) * step;
+      const x = HUD_MARGIN + (i + 0.5) * step;
       ctx.font = this.displayFont(arrow ? 68 : 86);
       ctx.fillStyle = closed ? t.textMuted : (color ?? t.primary);
       ctx.fillText(key, x - (arrow ? 32 : 0), y, step / 2);
@@ -1213,12 +1211,7 @@ export class StreamHudRenderer {
     ctx.fillStyle = HYPER_ARCADE_THEME.text;
     ctx.globalAlpha *= visibility;
     const y = BOTTOM_HUD_TOP + 138 + (age < 1 ? 1 : -1) * (1 - visibility) * 9;
-    ctx.fillText(
-      messages[step % messages.length] ?? '',
-      HUD_LEFT + HUD_WIDTH / 2,
-      y,
-      HUD_WIDTH - 40,
-    );
+    ctx.fillText(messages[step % messages.length] ?? '', HUD_CENTER, y, HUD_WIDTH - 40);
     ctx.restore();
   }
 
@@ -1237,7 +1230,7 @@ export class StreamHudRenderer {
     const ease = progress * progress * (3 - 2 * progress);
     const scale = 1 + 0.045 * Math.sin(nowSec * 3);
     ctx.save();
-    ctx.translate(HUD_LEFT + HUD_WIDTH / 2, BOTTOM_HUD_TOP + 205);
+    ctx.translate(HUD_CENTER, BOTTOM_HUD_TOP + 205);
     ctx.rotate(this.tiltFrom + (this.tiltTo - this.tiltFrom) * ease);
     ctx.scale(scale, scale);
     ctx.textAlign = 'center';
@@ -1264,10 +1257,10 @@ export class StreamHudRenderer {
     ctx.save();
     ctx.textBaseline = 'middle';
     if (st?.teams && st.phase !== 'INTERMISSION') {
-      this.drawRoster(ctx, st.teams.team_a, HUD_LEFT, t.teamA, nowSec);
-      this.drawRoster(ctx, st.teams.team_b, HUD_LEFT + HUD_WIDTH / 2 + 16, t.teamB, nowSec);
+      this.drawRoster(ctx, st.teams.team_a, HUD_MARGIN, t.teamA, nowSec);
+      this.drawRoster(ctx, st.teams.team_b, HUD_CENTER + 16, t.teamB, nowSec);
     }
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     this.drawPlayPrompt(ctx, nowSec);
     this.drawDomain(ctx, nowSec);
     const credits = st?.game && getGameClient(st.game.id)?.credits;
@@ -1275,7 +1268,7 @@ export class StreamHudRenderer {
       const label = [credits.source, credits.author, credits.license].join('     ');
       ctx.font = this.bodyFont(600, 25);
       ctx.fillStyle = t.text;
-      ctx.fillText(label, HUD_LEFT, BOTTOM_HUD_TOP + 263, HUD_WIDTH);
+      ctx.fillText(label, HUD_CENTER, BOTTOM_HUD_TOP + 263, HUD_WIDTH);
     }
     ctx.restore();
   }
